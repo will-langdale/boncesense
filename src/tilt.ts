@@ -8,12 +8,7 @@ export class TiltGesture {
     this.armed = false
   }
 
-  sample(beta: number | null, gamma: number | null): boolean | undefined {
-    if (beta === null || gamma === null) {
-      this.reset()
-      return
-    }
-
+  sample(beta: number, gamma: number): boolean | undefined {
     // The projection of vertical onto the screen normal works in either orientation.
     const facingUp = Math.cos(beta * Math.PI / 180) * Math.cos(gamma * Math.PI / 180)
     if (Math.abs(facingUp) <= neutralThreshold) this.armed = true
@@ -48,7 +43,7 @@ export function setupTiltOptions() {
     } else if (!orientation || !window.isSecureContext || permission === 'denied') {
       status.textContent = 'Motion access is unavailable. Use the buttons or arrow keys.'
     } else {
-      status.textContent = 'If tilt is unavailable, use the buttons or arrow keys.'
+      status.textContent = 'The buttons stay available until the game detects tilt.'
     }
   }
 
@@ -67,7 +62,6 @@ export function setupTiltOptions() {
     return pending
   }
 
-  document.querySelector('#open-options')!.addEventListener('click', () => dialog.showModal())
   toggle.addEventListener('change', () => {
     try {
       localStorage.setItem(preferenceKey, String(toggle.checked))
@@ -83,7 +77,9 @@ export function setupTiltOptions() {
   return {
     dialog,
     requestAccess,
-    get enabled() { return toggle.checked },
-    get active() { return toggle.checked && permission === 'granted' && !dialog.open },
+    toggle,
+    get active() {
+      return toggle.checked && Boolean(orientation) && window.isSecureContext && permission === 'granted'
+    },
   }
 }
