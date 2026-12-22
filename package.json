@@ -7,13 +7,15 @@
     "dev": "bunx --bun vite",
     "check": "bunx --bun tsc --noEmit",
     "build": "bun run check && bunx --bun vite build",
-    "preview": "bunx --bun vite preview"
+    "preview": "bunx --bun vite preview",
+    "test:e2e": "node --test e2e/*.e2e.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
+    "playwright": "1.62.1",
     "typescript": "5.9.3",
     "vite": "7"
   }
