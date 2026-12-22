@@ -6,7 +6,10 @@ import { preview } from 'vite'
 import { categories, difficulties } from '../src/word-lists.ts'
 
 test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: 60_000 }, async (t) => {
-  const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+  const server = await preview({
+    base: '/boncesense/',
+    preview: { host: '127.0.0.1', port: 0, open: false },
+  })
   t.after(async () => {
     const closed = once(server.httpServer, 'close')
     server.httpServer.close()
@@ -43,6 +46,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   })
 
   const url = server.resolvedUrls.local[0]
+  assert.equal(new URL(url).pathname, '/boncesense/')
   const label = (expected) => page.waitForFunction(
     (text) => Array.from(window.gameLabels.values()).includes(text),
     expected,
@@ -52,6 +56,9 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     (expected) => window.soundDurations.length >= expected, count,
   )
   const best = () => page.evaluate(() => localStorage.getItem('boncesense.best'))
+  const options = page.getByRole('button', { name: 'Options' })
+  const done = page.getByRole('button', { name: 'Done' })
+  const landscape = page.getByRole('checkbox', { name: 'Landscape play' })
   const canvas = page.locator('#game canvas')
   const start = page.getByRole('button', { name: 'Start Game' })
   const category = page.getByLabel('Category')
@@ -93,19 +100,45 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     document.documentElement.requestFullscreen = async () => { throw new Error('Denied') }
   })
   await enter.click()
-  await page.setViewportSize({ width: 960, height: 540 })
-  await page.waitForSelector('#game canvas[height="540"]')
+  await page.waitForSelector('#fullscreen[title="Fullscreen request denied"]')
+
+  await options.tap()
+  await landscape.check()
+  await done.tap()
+  await page.waitForSelector('#game canvas[width="540"][height="960"]')
+  assert.equal(await page.evaluate(() => matchMedia('(orientation: portrait)').matches), true)
+  assert.equal(await page.evaluate(() => document.fullscreenElement), null)
   assert.equal(await prompt(), wordBeforePass)
   await label('Score  1     •     Best  0')
   await page.clock.fastForward(5_000)
   await page.waitForFunction(() => Array.from(window.gameLabels.values()).some(
     (text) => /^TIME LEFT  4[0-5]s$/.test(text),
   ))
-  await canvas.tap({ position: { x: 274, y: 462 } })
+  // Clockwise rotation places Pass above Got it, on the left of the portrait viewport.
+  await page.waitForFunction(() => {
+    const context = document.querySelector('#game canvas').getContext('2d')
+    return Array.from(context.getImageData(55, 274, 1, 1).data).join() === '255,168,151,255' &&
+      Array.from(context.getImageData(55, 686, 1, 1).data).join() === '189,246,131,255'
+  })
+  const rotatedBoard = await canvas.boundingBox()
+  await canvas.tap({ position: { x: rotatedBoard.width * 78 / 540, y: rotatedBoard.height * 274 / 960 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
   await label('Score  1     •     Best  0')
-  await canvas.tap({ position: { x: 686, y: 462 } })
+  await canvas.tap({ position: { x: rotatedBoard.width * 78 / 540, y: rotatedBoard.height * 686 / 960 } })
   await label('Score  2     •     Best  0')
+  const wordAfterRotate = await prompt()
+  await page.setViewportSize({ width: 960, height: 540 })
+  await page.waitForSelector('#game canvas[width="960"][height="540"]')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForSelector('#game canvas[width="540"][height="960"]')
+  await options.tap()
+  await landscape.uncheck()
+  await done.tap()
+  await page.waitForSelector('#game canvas[width="960"][height="1050"]')
+  assert.equal(await prompt(), wordAfterRotate)
+  await label('Score  2     •     Best  0')
+  await page.setViewportSize({ width: 960, height: 540 })
+  await page.waitForSelector('#game canvas[width="960"][height="540"]')
   await waitForSounds(4)
   const [startSound, correctSound, passSound, secondCorrectSound] = await sounds()
   assert.equal(correctSound, secondCorrectSound)
@@ -212,9 +245,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma }))
   }, [beta, gamma])
   const word = () => page.evaluate(() => window.gamePrompt)
-  const options = page.getByRole('button', { name: 'Options' })
   const toggle = page.getByRole('checkbox', { name: 'Tilt controls' })
-  const done = page.getByRole('button', { name: 'Done' })
 
   await page.reload()
   await options.tap()
@@ -292,8 +323,6 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await difficulty.selectOption('Hard')
   await options.tap()
   const roundLength = page.getByLabel('Round length')
-  const landscape = page.getByRole('checkbox', { name: 'Landscape play' })
-  const rotatePrompt = page.getByText('Rotate your phone for landscape play.')
   assert.equal(await roundLength.inputValue(), '60')
   await roundLength.selectOption('30')
   await landscape.check()
@@ -309,12 +338,11 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   await start.tap()
   await label('TIME LEFT  30s')
-  await rotatePrompt.waitFor({ state: 'visible' })
-  await page.waitForSelector('#game canvas[height="540"]')
+  await page.waitForSelector('#game canvas[width="540"][height="960"]')
   const history = categories.find(({ name }) => name === 'British History')
   assert.ok(history.words.Hard.includes(await word()))
   await page.setViewportSize({ width: 960, height: 540 })
-  await rotatePrompt.waitFor({ state: 'hidden' })
+  await page.waitForSelector('#game canvas[width="960"][height="540"]')
   await page.clock.fastForward(31_000)
   await label('ROUND COMPLETE  •  0s')
   await page.keyboard.press('ArrowRight')
@@ -322,11 +350,10 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.ok(history.words.Hard.includes(await word()))
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await rotatePrompt.waitFor({ state: 'visible' })
+  await page.waitForSelector('#game canvas[width="540"][height="960"]')
   await options.tap()
   await landscape.uncheck()
   await done.tap()
-  await rotatePrompt.waitFor({ state: 'hidden' })
   await page.waitForSelector('#game canvas[height="1050"]')
   assert.ok(history.words.Hard.includes(await word()))
   assert.deepEqual(errors, [])

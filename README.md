@@ -5,8 +5,9 @@ A local party guessing game built with Phaser 3, strict TypeScript, Bun 1.5.0 an
 Run `bun install --frozen-lockfile` and `bun run dev`. Choose a category and
 difficulty, then select Start Game to deal the first word and begin the
 countdown. Open Options from setup to change the default 60-second round length,
-choose landscape play, enable tilt or mute sounds. Face the screen toward your
-teammates so they can give clues while you guess. Tap Pass or Got it, or use the
+enable tilt or mute sounds. Enable Landscape play to rotate the board sideways
+when your browser stays in portrait. Face the screen toward your teammates so
+they can give clues while you guess. Tap Pass or Got it, or use the
 left and right arrows. With Tilt controls enabled, hold the phone upright against
 your forehead, then tilt the screen down for Got it or up for Pass. Return it
 upright between cards. Pass and Got it hide once motion is detected. The deck
@@ -19,7 +20,8 @@ The browser saves your best score in localStorage under `boncesense.best`.
 - `bun run check` checks types.
 - `bun run build` checks types and builds static files into dist/.
 - `bun run preview` serves the production build locally.
-- `bun run test:e2e` plays rounds across all difficulties in headless Chromium. Run
+- `bun run test:e2e` plays rounds across all difficulties in headless Chromium,
+  including rotated touch controls under a GitHub Pages-style path. Run
   `bunx playwright install chromium` once and `bun run build` before testing.
 
 ## Adding word lists
