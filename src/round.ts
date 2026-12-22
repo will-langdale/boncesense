@@ -19,7 +19,11 @@ export class GuessingRound {
   }
 
   secondsRemaining(now: number) {
-    return Math.max(0, Math.ceil((this.deadline - now) / 1000))
+    return Math.ceil(this.millisecondsRemaining(now) / 1000)
+  }
+
+  millisecondsRemaining(now: number) {
+    return Math.max(0, this.deadline - now)
   }
 
   answer(correct: boolean, now: number) {

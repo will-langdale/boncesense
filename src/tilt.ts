@@ -1,20 +1,38 @@
 const neutralThreshold = Math.sin(10 * Math.PI / 180)
 const answerThreshold = Math.sin(25 * Math.PI / 180)
+const cooldownMs = 300
+const uprightMs = 120
 
 export class TiltGesture {
   private armed = false
+  private uprightSince?: number
+  private cooldownUntil = 0
 
   reset() {
     this.armed = false
+    this.uprightSince = undefined
   }
 
-  sample(beta: number, gamma: number): boolean | undefined {
+  sample(beta: number, gamma: number, now: number): boolean | undefined {
     // The projection of vertical onto the screen normal works in either orientation.
     const facingUp = Math.cos(beta * Math.PI / 180) * Math.cos(gamma * Math.PI / 180)
-    if (Math.abs(facingUp) <= neutralThreshold) this.armed = true
-    if (!this.armed || Math.abs(facingUp) < answerThreshold) return
+    const tilt = Math.abs(facingUp)
+
+    if (!this.armed) {
+      if (this.uprightSince !== undefined && now - this.uprightSince >= uprightMs) {
+        // Some devices only report changes, so the next sample may leave upright.
+        this.armed = true
+      }
+      if (tilt <= neutralThreshold) {
+        this.uprightSince ??= Math.max(now, this.cooldownUntil)
+      } else {
+        this.uprightSince = undefined
+      }
+    }
+    if (!this.armed || tilt < answerThreshold) return
 
     this.reset()
+    this.cooldownUntil = now + cooldownMs
     return facingUp < 0
   }
 }
