@@ -25,11 +25,13 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
     const labels = new Map()
     window.gameLabels = labels
     window.gamePrompt = ''
+    let promptCanvas
     const fillText = CanvasRenderingContext2D.prototype.fillText
     CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
       fillText.call(this, text, ...args)
       labels.set(this.canvas, text)
-      if (Number(this.font.match(/(\d+)px/)?.[1]) >= 40) window.gamePrompt = text
+      if (this.font.includes('82px')) promptCanvas = this.canvas
+      if (this.canvas === promptCanvas) window.gamePrompt = text
     }
   })
 
@@ -62,6 +64,29 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  0')
   const wordBeforePass = await assertWord('Easy')
+  await page.clock.fastForward(10_000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForSelector('#game canvas[height="1050"]')
+  const enter = page.getByRole('button', { name: 'Fullscreen', exact: true })
+  const exit = page.getByRole('button', { name: 'Exit fullscreen' })
+  await enter.click()
+  await exit.click()
+  await enter.click()
+  await exit.waitFor()
+  await page.evaluate(() => document.exitFullscreen())
+  await enter.waitFor()
+  await page.evaluate(() => {
+    document.documentElement.requestFullscreen = async () => { throw new Error('Denied') }
+  })
+  await enter.click()
+  await page.setViewportSize({ width: 960, height: 540 })
+  await page.waitForSelector('#game canvas[height="540"]')
+  assert.equal(await prompt(), wordBeforePass)
+  await label('Score  1     •     Best  0')
+  await page.clock.fastForward(5_000)
+  await page.waitForFunction(() => Array.from(window.gameLabels.values()).some(
+    (text) => /^TIME LEFT  4[0-5]s$/.test(text),
+  ))
   await canvas.tap({ position: { x: 274, y: 462 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
   await label('Score  1     •     Best  0')

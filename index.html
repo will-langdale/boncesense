@@ -8,7 +8,7 @@
     body { margin: 0; background: #211949; font-family: Arial, sans-serif }
     main { position: relative; height: 100dvh }
     canvas { display: block }
-    #setup { position: absolute; inset: 0; z-index: 1; overflow: auto; display: grid; background: #211949; color: #211949 }
+    #setup { position: absolute; inset: 0; padding-top: 3.5rem; z-index: 1; overflow: auto; display: grid; background: #211949; color: #211949 }
     #setup[hidden] { display: none }
     #setup form {
       width: min(32rem, calc(100% - 2rem)); box-sizing: border-box; margin: auto;
@@ -23,7 +23,14 @@
     }
     #setup button { background: #bdf683; font-weight: bold; cursor: pointer }
     button { border: 0; border-radius: .65rem; padding: .65rem .9rem; font: inherit; font-weight: bold; cursor: pointer }
-    #open-options { position: fixed; z-index: 2; top: .5rem; right: .5rem; background: #c9baff; color: #211949 }
+    header { position: fixed; z-index: 2; inset: .5rem .5rem auto; display: flex; pointer-events: none }
+    header button { pointer-events: auto; background: #c9baff; color: #211949 }
+    #open-options { margin-left: auto }
+    @media (orientation: landscape) and (max-height: 440px) {
+      #setup form { grid-template-columns: 1fr 1fr; gap: .5rem }
+      #setup h1, #setup button { grid-column: 1 / -1 }
+      header button { font-size: .875rem; padding: .55rem }
+    }
     dialog { box-sizing: border-box; max-width: min(28rem, calc(100% - 2rem)); border: 0; border-radius: 1rem; padding: 1.25rem; background: #fff7e6; color: #211949 }
     dialog::backdrop { background: rgb(33 25 73 / 75%) }
     dialog h2 { margin-top: 0 }
@@ -41,7 +48,10 @@
       </form>
     </section>
   </main>
-  <button type="button" id="open-options" aria-haspopup="dialog">Options</button>
+  <header>
+    <button type="button" id="fullscreen" hidden>Fullscreen</button>
+    <button type="button" id="open-options" aria-haspopup="dialog">Options</button>
+  </header>
   <dialog id="options" aria-labelledby="options-title">
     <h2 id="options-title">Options</h2>
     <label><input type="checkbox" id="tilt-enabled"> Tilt controls</label>

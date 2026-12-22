@@ -4,6 +4,24 @@ import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
 
+const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
+if (document.fullscreenEnabled) {
+  fullscreen.hidden = false
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.removeAttribute('title')
+    fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
+  })
+  fullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      // Browsers can deny fullscreen even when the API is available.
+      fullscreen.title = 'Fullscreen request denied'
+    }
+  })
+}
+
 const tiltOptions = setupTiltOptions()
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
@@ -28,10 +46,8 @@ class Round extends Phaser.Scene {
         fontFamily: 'Arial, sans-serif', fontStyle: 'bold', fontSize: size, color
       }).setOrigin(0.5)
 
-    label(480, 65, '🐸 Boncesense', 32, '#c9baff')
+    const title = label(480, 65, '🐸 Boncesense', 32, '#c9baff')
     const board = this.add.graphics()
-    board.fillStyle(0x8672ed).fillRoundedRect(84, 123, 792, 266, 36)
-    board.fillStyle(0xfff7e6).fillRoundedRect(84, 112, 792, 266, 36)
     const status = label(480, 163, '', 24, '#674bc8')
     const prompt = label(480, 247, '', 82)
     const hint = label(480, 332, 'Hold the screen facing your teammates', 24)
@@ -68,13 +84,42 @@ class Round extends Phaser.Scene {
     }
 
     const button = (x: number, color: number, text: string, correct: boolean) => {
-      board.fillStyle(color).fillRoundedRect(x - 190, 420, 380, 84, 26)
-      this.add.zone(x, 462, 380, 84).setInteractive({ useHandCursor: true })
+      const zone = this.add.zone(x, 462, 380, 84).setInteractive({ useHandCursor: true })
         .on('pointerup', () => advance(correct))
-      return label(x, 462, text, 30)
+      const caption = label(x, 462, text, 30)
+      const layout = (portrait: boolean) => {
+        const y = portrait ? 875 : 462
+        const height = portrait ? 148 : 84
+        board.fillStyle(color).fillRoundedRect(x - 190, y - height / 2, 380, height, 26)
+        zone.setY(y).setSize(380, height)
+        caption.setY(y).setFontSize(portrait ? 48 : 30)
+      }
+      return { caption, layout }
     }
-    const pass = button(274, 0xffa897, '←   Pass', false)
-    const got = button(686, 0xbdf683, 'Got it   →', true)
+    const left = button(274, 0xffa897, '←   Pass', false)
+    const right = button(686, 0xbdf683, 'Got it   →', true)
+    const pass = left.caption
+    const got = right.caption
+
+    const orientation = matchMedia('(orientation: portrait)')
+    const layout = () => {
+      const portrait = orientation.matches
+      tilt.reset()
+      this.scale.setGameSize(960, portrait ? 1050 : 540)
+      title.setY(portrait ? 140 : 65).setFontSize(portrait ? 54 : 32)
+      const top = portrait ? 235 : 112
+      const height = portrait ? 475 : 266
+      board.clear()
+      board.fillStyle(0x8672ed).fillRoundedRect(84, top + 11, 792, height, 36)
+      board.fillStyle(0xfff7e6).fillRoundedRect(84, top, 792, height, 36)
+      status.setY(portrait ? 325 : 163).setFontSize(portrait ? 46 : 24)
+      prompt.setY(portrait ? 475 : 247)
+      hint.setY(portrait ? 620 : 332).setFontSize(portrait ? 46 : 24)
+      left.layout(portrait)
+      right.layout(portrait)
+    }
+    layout()
+    orientation.addEventListener('change', layout)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || !setup.hidden) return
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') advance(event.key === 'ArrowRight')
@@ -98,6 +143,7 @@ class Round extends Phaser.Scene {
     start.disabled = false
     this.input.keyboard?.on('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      orientation.removeEventListener('change', layout)
       window.removeEventListener('deviceorientation', onOrientation)
       tiltOptions.dialog.removeEventListener('close', resetTilt)
       form.removeEventListener('submit', submit)
