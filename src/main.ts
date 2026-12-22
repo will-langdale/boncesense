@@ -2,9 +2,17 @@ import Phaser from 'phaser'
 import { GuessingRound } from './round'
 import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
+import { categories, difficulties, type Difficulty } from './word-lists'
 
 const tiltOptions = setupTiltOptions()
-const words = ['Penguin', 'Tornado', 'Popcorn', 'Mermaid', 'Volcano', 'Pirate', 'Robot', 'Rainbow']
+const setup = document.querySelector<HTMLElement>('#setup')!
+const form = setup.querySelector('form')!
+const category = form.querySelector<HTMLSelectElement>('#category')!
+const difficulty = form.querySelector<HTMLSelectElement>('#difficulty')!
+const start = form.querySelector('button')!
+
+category.replaceChildren(...categories.map(({ name }, index) => new Option(name, String(index))))
+difficulty.replaceChildren(...difficulties.map((level) => new Option(level)))
 
 class Round extends Phaser.Scene {
   private refreshRound?: () => void
@@ -29,6 +37,7 @@ class Round extends Phaser.Scene {
     const hint = label(480, 332, 'Hold the screen facing your teammates', 24)
     let best = 0
     let round: GuessingRound | undefined
+    let words: readonly string[]
     let finished = false
     let starting = false
     const tilt = new TiltGesture()
@@ -43,9 +52,13 @@ class Round extends Phaser.Scene {
     }
 
     function advance(correct: boolean) {
-      if (tiltOptions.dialog.open) return
-      if (!round || finished) {
-        if (correct && !starting) void startRound()
+      if (!round || !setup.hidden || starting || tiltOptions.dialog.open) return
+      if (finished) {
+        if (correct) void startRound(words)
+        else {
+          setup.hidden = false
+          category.focus()
+        }
         return
       }
 
@@ -60,12 +73,19 @@ class Round extends Phaser.Scene {
         .on('pointerup', () => advance(correct))
       return label(x, 462, text, 30)
     }
-    const pass = button(274, 0xffa897, '60-second round', false)
-    const got = button(686, 0xbdf683, 'Start round   →', true)
+    const pass = button(274, 0xffa897, '←   Pass', false)
+    const got = button(686, 0xbdf683, 'Got it   →', true)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return
+      if (event.repeat || !setup.hidden) return
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') advance(event.key === 'ArrowRight')
     }
+    const submit = (event: SubmitEvent) => {
+      event.preventDefault()
+      if (starting) return
+      const selected = categories[Number(category.value)]
+      void startRound(selected.words[difficulty.value as Difficulty])
+    }
+
     const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
       if (!round || finished || !tiltOptions.active) return
       const correct = tilt.sample(beta, gamma)
@@ -74,26 +94,34 @@ class Round extends Phaser.Scene {
     const resetTilt = () => tilt.reset()
     window.addEventListener('deviceorientation', onOrientation)
     tiltOptions.dialog.addEventListener('close', resetTilt)
+    form.addEventListener('submit', submit)
+    start.disabled = false
     this.input.keyboard?.on('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.input.keyboard?.off('keydown', onKeyDown)
       window.removeEventListener('deviceorientation', onOrientation)
       tiltOptions.dialog.removeEventListener('close', resetTilt)
+      form.removeEventListener('submit', submit)
+      start.disabled = true
+      this.input.keyboard?.off('keydown', onKeyDown)
       this.refreshRound = undefined
     })
 
-    async function startRound() {
+    async function startRound(deck: readonly string[]) {
       starting = true
+      start.disabled = true
       const access = tiltOptions.requestAccess()
       if (access) await access
-      starting = false
       tilt.reset()
+      words = deck
       const now = performance.now()
       round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now)
       finished = false
       pass.setText('←   Pass')
       got.setText('Got it   →')
       render(now)
+      setup.hidden = true
+      start.disabled = false
+      starting = false
     }
 
     function render(now: number) {
@@ -103,29 +131,24 @@ class Round extends Phaser.Scene {
         finished = true
         saveBest(round.score)
         status.setText('ROUND COMPLETE  •  0s')
-        prompt.setText(String(round.score))
+        prompt.setFontSize(82).setText(String(round.score))
         hint.setText('Personal best  •  ' + best)
-        pass.setText('Final score  ' + round.score)
+        pass.setText('Change list')
         got.setText('Play again')
         return
       }
 
       status.setText('TIME LEFT  ' + seconds + 's')
-      prompt.setText(round.word)
+      if (prompt.text !== round.word) {
+        prompt.setFontSize(82).setText(round.word)
+        if (prompt.width > 720) prompt.setFontSize(Math.floor(82 * 720 / prompt.width))
+      }
       hint.setText('Score  ' + round.score + '     •     Best  ' + best)
     }
 
     saveBest(0)
-    status.setText('READY TO PLAY')
-    prompt.setText('Ready?')
     this.refreshRound = () => {
-      if (!round) {
-        hint.setText(tiltOptions.enabled
-          ? 'Tilt down for Got it, up for Pass. Return upright between cards.'
-          : 'Hold the screen facing your teammates')
-      } else if (!finished) {
-        render(performance.now())
-      }
+      if (!finished) render(performance.now())
     }
   }
 }

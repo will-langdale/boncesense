@@ -2,22 +2,48 @@
 
 A local party guessing game built with Phaser 3, strict TypeScript, Bun 1.5.0 and Vite.
 
-Run `bun install --frozen-lockfile` and `bun run dev`. In landscape, face the screen
-toward your teammates. They give clues while you guess. Tap Pass or Got it,
-or use the left and right arrows. In Options, enable Tilt controls to play
-hands-free. With the phone upright against your forehead, tilt the screen
-down for Got it or up for Pass. Return it upright between cards. Choose
-Start round to deal the first word and begin the 60-second countdown. The deck
-reshuffles when you reach the end. When time runs out, tap Play again or press
-the right arrow for a fresh round.
+Run `bun install --frozen-lockfile` and `bun run dev`. Choose a category and
+difficulty, then select Start Game to deal the first word and begin the
+60-second countdown. In landscape, face the screen toward your teammates.
+They give clues while you guess. Tap Pass or Got it, or use the left and right
+arrows. In Options, enable Tilt controls to play hands-free. With the phone
+upright against your forehead, tilt the screen down for Got it or up for Pass.
+Return it upright between cards. The deck reshuffles when you reach the end.
+When time runs out, select Play again (right arrow) to reuse the list, or
+Change list (left arrow) to pick another difficulty.
 The browser saves your best score in localStorage under `boncesense.best`.
 
 - `bun test` checks round timing, deck cycling and scoring persistence.
 - `bun run check` checks types.
 - `bun run build` checks types and builds static files into dist/.
 - `bun run preview` serves the production build locally.
-- `bun run test:e2e` plays a timed round in headless Chromium. Run
+- `bun run test:e2e` plays rounds across all difficulties in headless Chromium. Run
   `bunx playwright install chromium` once and `bun run build` before testing.
+
+## Adding word lists
+
+Add a category in `src/word-lists.ts` with a display name and arrays for Easy,
+Medium and Hard. The setup screen uses those entries to populate the category
+picker. Each round shuffles a copy of the selected array.
+
+Give these instructions to an LLM when drafting a category. Produce at least
+50 unique, short prompts per difficulty, aiming for 100. Use common display
+names, remove aliases and near-duplicates, and check that each prompt has
+distinct clues a teammate could give quickly. Return one array per difficulty.
+
+- **Easy** — Choose prompts children up to age ten know from daily life,
+  school or stories. For Animals, use names like Cow, Penguin and Butterfly.
+- **Medium** — Choose prompts most adults recognise and can describe with a
+  few familiar clues. For Animals, use names like Ox, Capybara and Narwhal.
+- **Hard** — Choose less familiar names for quiz-loving adults. Each prompt
+  should still have a distinctive clue. For Animals, use names like Ibex,
+  Shoebill and Pangolin.
+
+Browser play-throughs dealt all 100 prompts from each Animals difficulty
+without repeats before reshuffling. That supports keeping the current list
+size. Test the difficulty with children and adult groups before adjusting the
+audience examples. Move prompts when players consistently need specialist
+knowledge or guess them much faster than the rest of the list.
 
 ## GitHub Pages
 
