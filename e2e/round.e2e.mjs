@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { categories, difficulties } from '../src/word-lists.ts'
 
-test('plays each Animals difficulty with touch, keyboard, and optional tilt', { timeout: 60_000 }, async (t) => {
+test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: 60_000 }, async (t) => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
   t.after(async () => {
     const closed = once(server.httpServer, 'close')
@@ -54,6 +54,7 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   const best = () => page.evaluate(() => localStorage.getItem('boncesense.best'))
   const canvas = page.locator('#game canvas')
   const start = page.getByRole('button', { name: 'Start Game' })
+  const category = page.getByLabel('Category')
   const difficulty = page.getByLabel('Difficulty')
   const prompt = () => page.evaluate(() => window.gamePrompt)
   const [animals] = categories
@@ -67,7 +68,7 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   await start.waitFor()
   await page.clock.fastForward(61_000)
   assert.equal(await prompt(), '')
-  assert.equal(await page.getByLabel('Category').locator('option:checked').textContent(), 'Animals')
+  assert.equal(await category.locator('option:checked').textContent(), 'Animals')
   await start.click()
   await label('TIME LEFT  60s')
   await label('Score  0     •     Best  0')
@@ -163,6 +164,36 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
       seen.add(word)
       await canvas.tap({ position: { x: 274, y: 462 } })
       await page.waitForFunction((previous) => window.gamePrompt !== previous, word)
+    }
+  }
+
+  for (const name of ['Movies', 'Food', 'Celebrities']) {
+    const selected = categories.find((entry) => entry.name === name)
+    assert.ok(selected, `Missing category: ${name}`)
+    const seen = new Set()
+    for (const level of difficulties) {
+      await page.clock.fastForward(60_000)
+      await label('ROUND COMPLETE  •  0s')
+      await page.keyboard.press('ArrowLeft')
+      await category.selectOption({ label: name })
+      await difficulty.selectOption(level)
+      await start.click()
+      await label('TIME LEFT  60s')
+
+      const words = selected.words[level]
+      const firstWord = await prompt()
+      assert.ok(words.includes(firstWord), `${firstWord} should be in ${name} / ${level}`)
+      await page.keyboard.press('ArrowLeft')
+      await page.waitForFunction((previous) => window.gamePrompt !== previous, firstWord)
+      const nextWord = await prompt()
+      assert.ok(words.includes(nextWord), `${nextWord} should be in ${name} / ${level}`)
+
+      assert.ok(words.length >= 50, `${name} / ${level} needs at least 50 prompts`)
+      for (const word of words) {
+        const key = word.normalize('NFKC').trim().toLowerCase()
+        assert.ok(key && !seen.has(key), `Empty or duplicate prompt in ${name}: ${word}`)
+        seen.add(key)
+      }
     }
   }
 
