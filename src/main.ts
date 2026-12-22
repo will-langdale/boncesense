@@ -26,7 +26,6 @@ if (document.fullscreenEnabled) {
 
 const tiltOptions = setupTiltOptions()
 const playOptions = setupPlayOptions(tiltOptions.dialog)
-const rotatePrompt = document.querySelector<HTMLElement>('#rotate-prompt')!
 const audio = setupRoundAudio(document.querySelector<HTMLInputElement>('#sound-muted')!)
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
@@ -87,7 +86,7 @@ class Round extends Phaser.Scene {
         orientationLocked = canLockOrientation()
         if (!orientationLocked) screenOrientation.unlock?.()
       } catch {
-        // The rotate prompt provides a fallback when locking is unavailable.
+        // The board rotates within the portrait viewport when locking is unavailable.
       } finally {
         requestingOrientation = false
       }
@@ -144,11 +143,13 @@ class Round extends Phaser.Scene {
 
     const orientation = matchMedia('(orientation: portrait)')
     const layout = () => {
-      const wide = landscapePlay()
-      const portrait = orientation.matches && !wide
-      rotatePrompt.hidden = !wide || !orientation.matches
+      const sideways = orientation.matches && landscapePlay()
+      const portrait = orientation.matches && !sideways
+      const boardHeight = portrait ? 1050 : 540
       buttonsVisible = finished || !tiltOptions.active || !receivedMotion
-      this.scale.setGameSize(960, portrait ? 1050 : 540)
+      this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
+      // Phaser uses the same camera transform for rendering and pointer hit testing.
+      this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
       title.setY(portrait ? 140 : 65).setFontSize(portrait ? 54 : 32)
       const top = portrait ? 235 : 112
       const height = portrait ? (buttonsVisible ? 475 : 635) : (buttonsVisible ? 266 : 365)
