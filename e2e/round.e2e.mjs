@@ -71,19 +71,38 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     return word
   }
 
+  const finishCountdown = async () => {
+    await label('GET READY')
+    await page.clock.fastForward(3_100)
+  }
+  const hearCountdown = async (previousSounds) => {
+    await label('GET READY')
+    assert.equal(await prompt(), '3')
+    await waitForSounds(previousSounds + 1)
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await prompt(), '3')
+    await page.clock.fastForward(1_010)
+    await label('2')
+    await waitForSounds(previousSounds + 2)
+    await page.clock.fastForward(1_000)
+    await label('1')
+    await waitForSounds(previousSounds + 3)
+    await page.clock.fastForward(1_000)
+    await label('TIME LEFT  60s')
+    await waitForSounds(previousSounds + 4)
+  }
+
   await page.goto(url)
   await start.waitFor()
   await page.clock.fastForward(61_000)
   assert.equal(await prompt(), '')
   assert.equal(await category.locator('option:checked').textContent(), 'Animals')
   await start.click()
-  await label('TIME LEFT  60s')
+  await hearCountdown(0)
   await label('Score  0     •     Best  0')
-  await waitForSounds(1)
-
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  0')
-  await waitForSounds(2)
+  await waitForSounds(5)
   const wordBeforePass = await assertWord('Easy')
   await page.clock.fastForward(10_000)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -139,8 +158,9 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await label('Score  2     •     Best  0')
   await page.setViewportSize({ width: 960, height: 540 })
   await page.waitForSelector('#game canvas[width="960"][height="540"]')
-  await waitForSounds(4)
-  const [startSound, correctSound, passSound, secondCorrectSound] = await sounds()
+  await waitForSounds(7)
+  const [three, two, one, startSound, correctSound, passSound, secondCorrectSound] = await sounds()
+  assert.equal(new Set([three, two, one, startSound]).size, 4)
   assert.equal(correctSound, secondCorrectSound)
   assert.equal(new Set([startSound, correctSound, passSound]).size, 3)
   assert.equal(await best(), null)
@@ -150,28 +170,37 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await prompt(), '2')
   await label('Play again')
   assert.equal(await best(), '2')
-  await waitForSounds(5)
-  const endSound = (await sounds())[4]
-  assert.ok(![startSound, correctSound, passSound].includes(endSound))
+  await waitForSounds(8)
+  const endSound = (await sounds())[7]
+  assert.ok(endSound > Math.max(three, two, one, startSound))
 
   await canvas.tap({ position: { x: 686, y: 462 } })
-  await label('TIME LEFT  60s')
+  await hearCountdown(8)
   await label('Score  0     •     Best  2')
-
+  assert.deepEqual((await sounds()).slice(8), [three, two, one, startSound])
   await assertWord('Easy')
-  await waitForSounds(6)
-  await page.clock.fastForward(57_050)
-  await label('TIME LEFT  3s')
-  await waitForSounds(7)
+
+  await page.clock.fastForward(49_000)
+  assert.equal((await sounds()).length, 12)
+  await page.clock.fastForward(1_050)
+  await label('TIME LEFT  10s')
+  await waitForSounds(13)
+  const beat = (await sounds())[12]
+  assert.ok(![startSound, correctSound, passSound, endSound].includes(beat))
+  await page.clock.fastForward(5_000)
+  await label('TIME LEFT  5s')
+  await waitForSounds(14)
+  await page.clock.fastForward(500)
+  await waitForSounds(15)
+  assert.deepEqual((await sounds()).slice(12, 15), [beat, beat, beat])
+  await page.clock.fastForward(3_000)
+  await page.clock.fastForward(2_000)
+  await label('ROUND COMPLETE  •  0s')
+  assert.equal(await prompt(), '0')
+  assert.equal((await sounds()).at(-1), endSound)
+  const afterZeroScore = await sounds()
   await page.clock.fastForward(1_000)
-  await label('TIME LEFT  2s')
-  await waitForSounds(8)
-  await page.clock.fastForward(1_000)
-  await label('TIME LEFT  1s')
-  await waitForSounds(9)
-  const [firstTick, secondTick, thirdTick] = (await sounds()).slice(6)
-  assert.deepEqual([secondTick, thirdTick], [firstTick, firstTick])
-  assert.ok(![startSound, correctSound, passSound, endSound].includes(firstTick))
+  assert.deepEqual(await sounds(), afterZeroScore)
 
   const allWords = new Set()
   for (const level of difficulties) {
@@ -187,6 +216,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await canvas.tap({ position: { x: 274, y: 462 } })
     await difficulty.selectOption(level)
     await start.click()
+    await finishCountdown()
     await label('Score  0     •     Best  2')
 
     // Deal one full shuffled deck using Pass.
@@ -210,6 +240,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
       await category.selectOption({ label: name })
       await difficulty.selectOption(level)
       await start.click()
+      await finishCountdown()
       await label('TIME LEFT  60s')
 
       const words = selected.words[level]
@@ -231,6 +262,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   await page.reload()
   await start.click()
+  await finishCountdown()
   await label('Score  0     •     Best  2')
   await page.addInitScript(() => {
     window.motionPermissionRequests = 0
@@ -254,6 +286,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await motionRequests(), 1)
   await done.tap()
   await start.tap()
+  await finishCountdown()
   await label('Score  0     •     Best  2')
   const deniedWord = await word()
   await tilt(90)
@@ -268,11 +301,14 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await done.tap()
   await page.evaluate(() => { window.motionPermission = 'granted' })
   await start.tap()
+  await finishCountdown()
   await label('Score  0     •     Best  2')
   assert.equal(await motionRequests(), 1)
   const firstWord = await word()
   await tilt(125)
   assert.equal(await word(), firstWord)
+  await tilt(90)
+  await page.clock.fastForward(130)
   await tilt(90)
   await tilt(125)
   await label('Score  1     •     Best  2')
@@ -281,6 +317,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await tilt(125)
   await tilt(55)
   assert.equal(await word(), secondWord)
+  await tilt(0, 90)
+  await tilt(0, 55)
+  assert.equal(await word(), secondWord)
+  await page.clock.fastForward(310)
+  await tilt(0, 90)
+  await page.clock.fastForward(130)
   await tilt(0, 90)
   await tilt(0, 55)
   assert.notEqual(await word(), secondWord)
@@ -306,6 +348,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await mute.isChecked(), true)
   await done.tap()
   await start.tap()
+  await finishCountdown()
   await label('TIME LEFT  60s')
   await page.keyboard.press('ArrowRight')
   await page.clock.fastForward(58_000)
@@ -337,6 +380,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await difficulty.inputValue(), 'Hard')
 
   await start.tap()
+  await finishCountdown()
   await label('TIME LEFT  30s')
   await page.waitForSelector('#game canvas[width="540"][height="960"]')
   const history = categories.find(({ name }) => name === 'British History')
@@ -346,6 +390,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.clock.fastForward(31_000)
   await label('ROUND COMPLETE  •  0s')
   await page.keyboard.press('ArrowRight')
+  await finishCountdown()
   await label('TIME LEFT  30s')
   assert.ok(history.words.Hard.includes(await word()))
 

@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
-import { setupRoundAudio } from './round-audio'
+import { countdownCues, finalBeat, setupRoundAudio } from './round-audio'
 import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
@@ -58,9 +58,11 @@ class Round extends Phaser.Scene {
     let best = 0
     let round: GuessingRound | undefined
     let words: readonly string[]
-    let lastSeconds = 0
+    let lastBeat = -1
     let finished = false
     let starting = false
+    let countdown: { deadline: number; seconds: number; duration: number } | undefined
+    let active = true
     const tilt = new TiltGesture()
     let receivedMotion = false
     let buttonsVisible = true
@@ -146,7 +148,7 @@ class Round extends Phaser.Scene {
       const sideways = orientation.matches && landscapePlay()
       const portrait = orientation.matches && !sideways
       const boardHeight = portrait ? 1050 : 540
-      buttonsVisible = finished || !tiltOptions.active || !receivedMotion
+      buttonsVisible = !starting && (finished || !tiltOptions.active || !receivedMotion)
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
       // Phaser uses the same camera transform for rendering and pointer hit testing.
       this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
@@ -201,7 +203,7 @@ class Round extends Phaser.Scene {
         tilt.reset()
         return
       }
-      const correct = tilt.sample(beta, gamma)
+      const correct = tilt.sample(beta, gamma, performance.now())
       if (correct !== undefined) advance(correct)
     }
     window.addEventListener('deviceorientation', onOrientation)
@@ -210,6 +212,7 @@ class Round extends Phaser.Scene {
     start.disabled = false
     this.input.keyboard?.on('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      active = false
       orientation.removeEventListener('change', updateControls)
       document.removeEventListener('fullscreenchange', updateLandscape)
       playOptions.landscape.removeEventListener('change', updateLandscape)
@@ -231,32 +234,57 @@ class Round extends Phaser.Scene {
       const audioReady = audio.unlock()
       const access = tiltOptions.requestAccess()
       if (access) await access
+      if (!active) return
+
+      audio.stop()
       receivedMotion = false
       words = deck
-      const duration = playOptions.durationSeconds
-      const now = performance.now()
-      const activeRound = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, duration)
-      round = activeRound
-      lastSeconds = 0
-      audio.stop()
-      void audioReady.then(() => {
-        if (round === activeRound && activeRound.secondsRemaining(performance.now()) === duration) {
-          audio.play('start')
-        }
-      })
+      round = undefined
       finished = false
-      pass.setText('←   Pass')
-      got.setText('Got it   →')
-      render(now)
+      const preparation = {
+        deadline: performance.now() + 3000,
+        seconds: 3,
+        duration: playOptions.durationSeconds,
+      }
+      countdown = preparation
+      status.setText('GET READY')
+      prompt.setFontSize(82).setText('3')
+      hint.setText('Hold the screen facing your teammates')
       setup.hidden = true
       updateLandscape()
+      void audioReady.then(() => {
+        if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
+      })
+    }
+
+    function updateCountdown(now: number) {
+      if (!countdown) return
+      const seconds = Math.ceil((countdown.deadline - now) / 1000)
+      if (seconds > 0) {
+        if (seconds !== countdown.seconds) {
+          countdown.seconds = seconds
+          prompt.setText(String(seconds))
+          audio.play(countdownCues[seconds - 1])
+        }
+        return
+      }
+
+      audio.play('start')
+      round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, countdown.duration)
+      countdown = undefined
+      lastBeat = -1
+      pass.setText('←   Pass')
+      got.setText('Got it   →')
       start.disabled = false
       starting = false
+      layout()
+      render(now)
     }
 
     function render(now: number) {
       if (!round) return
-      const seconds = round.secondsRemaining(now)
+      const remaining = round.millisecondsRemaining(now)
+      const seconds = Math.ceil(remaining / 1000)
       if (seconds === 0) {
         finished = true
         audio.stop()
@@ -271,8 +299,11 @@ class Round extends Phaser.Scene {
         return
       }
 
-      if (seconds <= 3 && seconds !== lastSeconds) audio.play('tick')
-      lastSeconds = seconds
+      const beat = finalBeat(remaining)
+      if (beat !== lastBeat) {
+        audio.play('beat')
+        lastBeat = beat
+      }
       status.setText('TIME LEFT  ' + seconds + 's')
       if (prompt.text !== round.word) {
         prompt.setFontSize(82).setText(round.word)
@@ -283,7 +314,9 @@ class Round extends Phaser.Scene {
 
     saveBest(0)
     this.refreshRound = () => {
-      if (!finished) render(performance.now())
+      const now = performance.now()
+      if (countdown) updateCountdown(now)
+      else if (!finished) render(now)
     }
   }
 }
