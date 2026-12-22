@@ -6,10 +6,24 @@
   <title>🐸 Boncesense</title>
   <style>
     body { margin: 0; background: #211949; font-family: Arial, sans-serif }
-    main { height: 100dvh }
+    main { position: relative; height: 100dvh }
     canvas { display: block }
+    #setup { position: absolute; inset: 0; z-index: 1; overflow: auto; display: grid; background: #211949; color: #211949 }
+    #setup[hidden] { display: none }
+    #setup form {
+      width: min(32rem, calc(100% - 2rem)); box-sizing: border-box; margin: auto;
+      display: grid; gap: .75rem; padding: clamp(1rem, 5vmin, 2rem);
+      background: #fff7e6; border-radius: 1.5rem;
+    }
+    #setup h1 { margin: 0; font-size: clamp(1.5rem, 5vmin, 2rem) }
+    #setup label { display: grid; gap: .25rem; font-weight: bold }
+    #setup select, #setup button {
+      min-height: 44px; padding: .5rem .75rem; border: 2px solid #211949;
+      border-radius: .65rem; background: white; color: inherit; font: inherit;
+    }
+    #setup button { background: #bdf683; font-weight: bold; cursor: pointer }
     button { border: 0; border-radius: .65rem; padding: .65rem .9rem; font: inherit; font-weight: bold; cursor: pointer }
-    #open-options { position: fixed; z-index: 1; top: .5rem; right: .5rem; background: #c9baff; color: #211949 }
+    #open-options { position: fixed; z-index: 2; top: .5rem; right: .5rem; background: #c9baff; color: #211949 }
     dialog { box-sizing: border-box; max-width: min(28rem, calc(100% - 2rem)); border: 0; border-radius: 1rem; padding: 1.25rem; background: #fff7e6; color: #211949 }
     dialog::backdrop { background: rgb(33 25 73 / 75%) }
     dialog h2 { margin-top: 0 }
@@ -17,7 +31,16 @@
   </style>
 </head>
 <body>
-  <main id="game" aria-label="Boncesense guessing game"></main>
+  <main id="game" aria-label="Boncesense guessing game">
+    <section id="setup" aria-labelledby="setup-title">
+      <form>
+        <h1 id="setup-title">🐸 Boncesense</h1>
+        <label>Category <select id="category"></select></label>
+        <label>Difficulty <select id="difficulty"></select></label>
+        <button type="submit" disabled>Start Game</button>
+      </form>
+    </section>
+  </main>
   <button type="button" id="open-options" aria-haspopup="dialog">Options</button>
   <dialog id="options" aria-labelledby="options-title">
     <h2 id="options-title">Options</h2>

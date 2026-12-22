@@ -3,8 +3,9 @@ import { once } from 'node:events'
 import { test } from 'node:test'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { categories, difficulties } from '../src/word-lists.ts'
 
-test('plays timed rounds with touch, keyboard, and optional tilt', { timeout: 30_000 }, async (t) => {
+test('plays each Animals difficulty with touch, keyboard, and optional tilt', { timeout: 60_000 }, async (t) => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
   t.after(async () => {
     const closed = once(server.httpServer, 'close')
@@ -28,7 +29,7 @@ test('plays timed rounds with touch, keyboard, and optional tilt', { timeout: 30
     CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
       fillText.call(this, text, ...args)
       labels.set(this.canvas, text)
-      if (this.font.includes('82px')) window.gamePrompt = text
+      if (Number(this.font.match(/(\d+)px/)?.[1]) >= 40) window.gamePrompt = text
     }
   })
 
@@ -39,16 +40,28 @@ test('plays timed rounds with touch, keyboard, and optional tilt', { timeout: 30
   )
   const best = () => page.evaluate(() => localStorage.getItem('boncesense.best'))
   const canvas = page.locator('#game canvas')
+  const start = page.getByRole('button', { name: 'Start Game' })
+  const difficulty = page.getByLabel('Difficulty')
+  const prompt = () => page.evaluate(() => window.gamePrompt)
+  const [animals] = categories
+  const assertWord = async (level) => {
+    const word = await prompt()
+    assert.ok(animals.words[level].includes(word), `${word} should be in Animals / ${level}`)
+    return word
+  }
+
   await page.goto(url)
-  await label('READY TO PLAY')
-  await page.keyboard.press('ArrowRight')
+  await start.waitFor()
+  await page.clock.fastForward(61_000)
+  assert.equal(await prompt(), '')
+  assert.equal(await page.getByLabel('Category').locator('option:checked').textContent(), 'Animals')
+  await start.click()
   await label('TIME LEFT  60s')
   await label('Score  0     •     Best  0')
 
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  0')
-  const wordBeforePass = await page.evaluate(() => window.gamePrompt)
-  assert.match(wordBeforePass, /^[A-Z][a-z]+$/)
+  const wordBeforePass = await assertWord('Easy')
   await canvas.tap({ position: { x: 274, y: 462 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
   await label('Score  1     •     Best  0')
@@ -58,16 +71,46 @@ test('plays timed rounds with touch, keyboard, and optional tilt', { timeout: 30
 
   await page.clock.fastForward(60_000)
   await label('ROUND COMPLETE  •  0s')
-  await label('Final score  2')
+  assert.equal(await prompt(), '2')
   await label('Play again')
-  await page.keyboard.press('ArrowLeft')
-  await label('Final score  2')
   assert.equal(await best(), '2')
 
   await canvas.tap({ position: { x: 686, y: 462 } })
   await label('TIME LEFT  60s')
   await label('Score  0     •     Best  2')
 
+  await assertWord('Easy')
+
+  const allWords = new Set()
+  for (const level of difficulties) {
+    const words = animals.words[level]
+    assert.ok(words.length >= 50)
+    for (const word of words) {
+      assert.ok(!allWords.has(word.toLowerCase()), `Duplicate word: ${word}`)
+      allWords.add(word.toLowerCase())
+    }
+
+    await page.clock.fastForward(60_000)
+    await label('ROUND COMPLETE  •  0s')
+    await canvas.tap({ position: { x: 274, y: 462 } })
+    await difficulty.selectOption(level)
+    await start.click()
+    await label('Score  0     •     Best  2')
+
+    // Deal one full shuffled deck using Pass.
+    const seen = new Set()
+    for (const _ of words) {
+      const word = await assertWord(level)
+      assert.ok(!seen.has(word), `Repeated before reshuffle in ${level} after ${seen.size} cards: ${word}`)
+      seen.add(word)
+      await canvas.tap({ position: { x: 274, y: 462 } })
+      await page.waitForFunction((previous) => window.gamePrompt !== previous, word)
+    }
+  }
+
+  await page.reload()
+  await start.click()
+  await label('Score  0     •     Best  2')
   await page.addInitScript(() => {
     window.motionPermissionRequests = 0
     DeviceOrientationEvent.requestPermission = async () => {
@@ -86,13 +129,12 @@ test('plays timed rounds with touch, keyboard, and optional tilt', { timeout: 30
   const done = page.getByRole('button', { name: 'Done' })
 
   await page.reload()
-  await label('READY TO PLAY')
   await options.tap()
   await toggle.check()
   await page.getByRole('status').filter({ hasText: 'Motion access is unavailable' }).waitFor()
   assert.equal(await motionRequests(), 1)
   await done.tap()
-  await canvas.tap({ position: { x: 686, y: 462 } })
+  await start.tap()
   await label('Score  0     •     Best  2')
   const deniedWord = await word()
   await tilt(90)
@@ -105,9 +147,8 @@ test('plays timed rounds with touch, keyboard, and optional tilt', { timeout: 30
   await options.tap()
   assert.equal(await toggle.isChecked(), true)
   await done.tap()
-  await label('Tilt down for Got it, up for Pass. Return upright between cards.')
   await page.evaluate(() => { window.motionPermission = 'granted' })
-  await canvas.tap({ position: { x: 686, y: 462 } })
+  await start.tap()
   await label('Score  0     •     Best  2')
   assert.equal(await motionRequests(), 1)
   const firstWord = await word()
