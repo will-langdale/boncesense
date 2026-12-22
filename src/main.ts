@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { GuessingRound } from './round'
+import { setupRoundAudio } from './round-audio'
 import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
@@ -23,6 +24,7 @@ if (document.fullscreenEnabled) {
 }
 
 const tiltOptions = setupTiltOptions()
+const audio = setupRoundAudio(document.querySelector<HTMLInputElement>('#sound-muted')!)
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
 const category = form.querySelector<HTMLSelectElement>('#category')!
@@ -54,6 +56,7 @@ class Round extends Phaser.Scene {
     let best = 0
     let round: GuessingRound | undefined
     let words: readonly string[]
+    let lastSeconds = 0
     let finished = false
     let starting = false
     const tilt = new TiltGesture()
@@ -79,7 +82,10 @@ class Round extends Phaser.Scene {
       }
 
       const now = performance.now()
-      round.answer(correct, now)
+      if (round.secondsRemaining(now) > 0) {
+        round.answer(correct, now)
+        audio.play(correct ? 'correct' : 'pass')
+      }
       render(now)
     }
 
@@ -150,17 +156,27 @@ class Round extends Phaser.Scene {
       start.disabled = true
       this.input.keyboard?.off('keydown', onKeyDown)
       this.refreshRound = undefined
+      audio.stop()
     })
 
     async function startRound(deck: readonly string[]) {
       starting = true
       start.disabled = true
+      const audioReady = audio.unlock()
       const access = tiltOptions.requestAccess()
       if (access) await access
       tilt.reset()
       words = deck
       const now = performance.now()
-      round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now)
+      const activeRound = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now)
+      round = activeRound
+      lastSeconds = 0
+      audio.stop()
+      void audioReady.then(() => {
+        if (round === activeRound && activeRound.secondsRemaining(performance.now()) === 60) {
+          audio.play('start')
+        }
+      })
       finished = false
       pass.setText('←   Pass')
       got.setText('Got it   →')
@@ -175,6 +191,8 @@ class Round extends Phaser.Scene {
       const seconds = round.secondsRemaining(now)
       if (seconds === 0) {
         finished = true
+        audio.stop()
+        audio.play('end')
         saveBest(round.score)
         status.setText('ROUND COMPLETE  •  0s')
         prompt.setFontSize(82).setText(String(round.score))
@@ -184,6 +202,8 @@ class Round extends Phaser.Scene {
         return
       }
 
+      if (seconds <= 3 && seconds !== lastSeconds) audio.play('tick')
+      lastSeconds = seconds
       status.setText('TIME LEFT  ' + seconds + 's')
       if (prompt.text !== round.word) {
         prompt.setFontSize(82).setText(round.word)

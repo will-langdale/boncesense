@@ -21,6 +21,13 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   page.on('pageerror', (error) => errors.push(error.message))
   await page.clock.install()
   await page.addInitScript(() => {
+    window.soundDurations = []
+    const startSound = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      startSound.apply(this, args)
+      window.soundDurations.push(Math.round(this.buffer.duration * 1000))
+    }
+
     // Phaser draws its labels into separate canvases, so they have no DOM locators.
     const labels = new Map()
     window.gameLabels = labels
@@ -39,6 +46,10 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   const label = (expected) => page.waitForFunction(
     (text) => Array.from(window.gameLabels.values()).includes(text),
     expected,
+  )
+  const sounds = () => page.evaluate(() => window.soundDurations)
+  const waitForSounds = (count) => page.waitForFunction(
+    (expected) => window.soundDurations.length >= expected, count,
   )
   const best = () => page.evaluate(() => localStorage.getItem('boncesense.best'))
   const canvas = page.locator('#game canvas')
@@ -60,9 +71,11 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   await start.click()
   await label('TIME LEFT  60s')
   await label('Score  0     •     Best  0')
+  await waitForSounds(1)
 
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  0')
+  await waitForSounds(2)
   const wordBeforePass = await assertWord('Easy')
   await page.clock.fastForward(10_000)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -92,6 +105,10 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   await label('Score  1     •     Best  0')
   await canvas.tap({ position: { x: 686, y: 462 } })
   await label('Score  2     •     Best  0')
+  await waitForSounds(4)
+  const [startSound, correctSound, passSound, secondCorrectSound] = await sounds()
+  assert.equal(correctSound, secondCorrectSound)
+  assert.equal(new Set([startSound, correctSound, passSound]).size, 3)
   assert.equal(await best(), null)
 
   await page.clock.fastForward(60_000)
@@ -99,12 +116,28 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   assert.equal(await prompt(), '2')
   await label('Play again')
   assert.equal(await best(), '2')
+  await waitForSounds(5)
+  const endSound = (await sounds())[4]
+  assert.ok(![startSound, correctSound, passSound].includes(endSound))
 
   await canvas.tap({ position: { x: 686, y: 462 } })
   await label('TIME LEFT  60s')
   await label('Score  0     •     Best  2')
 
   await assertWord('Easy')
+  await waitForSounds(6)
+  await page.clock.fastForward(57_050)
+  await label('TIME LEFT  3s')
+  await waitForSounds(7)
+  await page.clock.fastForward(1_000)
+  await label('TIME LEFT  2s')
+  await waitForSounds(8)
+  await page.clock.fastForward(1_000)
+  await label('TIME LEFT  1s')
+  await waitForSounds(9)
+  const [firstTick, secondTick, thirdTick] = (await sounds()).slice(6)
+  assert.deepEqual([secondTick, thirdTick], [firstTick, firstTick])
+  assert.ok(![startSound, correctSound, passSound, endSound].includes(firstTick))
 
   const allWords = new Set()
   for (const level of difficulties) {
@@ -192,5 +225,30 @@ test('plays each Animals difficulty with touch, keyboard, and optional tilt', { 
   assert.notEqual(await word(), secondWord)
   await page.keyboard.press('ArrowRight')
   await label('Score  2     •     Best  2')
+  await options.tap()
+  const mute = page.getByRole('checkbox', { name: 'Mute sound effects' })
+  await mute.check()
+  await done.tap()
+  const soundsBeforeMute = await sounds()
+  await page.clock.fastForward(60_000)
+  await label('ROUND COMPLETE  •  0s')
+  assert.deepEqual(await sounds(), soundsBeforeMute)
+
+  await page.reload()
+  await options.tap()
+  assert.equal(await mute.isChecked(), true)
+  await done.tap()
+  await start.tap()
+  await label('TIME LEFT  60s')
+  await page.keyboard.press('ArrowRight')
+  await page.clock.fastForward(58_000)
+  await page.clock.fastForward(2_000)
+  await label('ROUND COMPLETE  •  0s')
+  assert.deepEqual(await sounds(), [])
+  await options.tap()
+  await mute.uncheck()
+  await done.tap()
+  await canvas.tap({ position: { x: 686, y: 462 } })
+  await waitForSounds(1)
   assert.deepEqual(errors, [])
 })
