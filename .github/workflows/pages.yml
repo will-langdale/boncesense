@@ -1,0 +1,25 @@
+name: Check game
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: bun run build
+      - name: Verify committed Pages build
+        run: |
+          git add -A docs
+          git diff --cached --exit-code --stat -- docs

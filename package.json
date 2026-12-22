@@ -1,0 +1,20 @@
+{
+  "name": "boncesense",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "dev": "bunx --bun vite",
+    "check": "bunx --bun tsc --noEmit",
+    "build": "bun run check && bunx --bun vite build",
+    "preview": "bunx --bun vite preview"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "5.9.3",
+    "vite": "7"
+  }
+}
