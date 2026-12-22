@@ -1,4 +1,4 @@
-# Boncesense
+# 🐸 Boncesense
 
 A local party guessing game built with Phaser 3, strict TypeScript, Bun 1.5.0 and Vite.
 
