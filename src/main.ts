@@ -13,7 +13,7 @@ class Round extends Phaser.Scene {
         fontFamily: 'Arial, sans-serif', fontStyle: 'bold', fontSize: size, color
       }).setOrigin(0.5)
 
-    label(480, 65, '✦   BONCESENSE   ✦', 32, '#c9baff')
+    label(480, 65, '🐸 Boncesense', 32, '#c9baff')
     const board = this.add.graphics()
     board.fillStyle(0x8672ed).fillRoundedRect(84, 123, 792, 266, 36)
     board.fillStyle(0xfff7e6).fillRoundedRect(84, 112, 792, 266, 36)
