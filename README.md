@@ -26,9 +26,9 @@ Add a category in `src/word-lists.ts` with a display name and arrays for Easy,
 Medium and Hard. The setup screen uses those entries to populate the category
 picker. Each round shuffles a copy of the selected array.
 
-Give these instructions to an LLM when drafting a category. Produce at least
-50 unique, short prompts per difficulty, aiming for 100. Use common display
-names, remove aliases and near-duplicates, and check that each prompt has
+Give these instructions to an LLM when drafting a category. Assume players are British and judge familiarity using British
+culture, everyday life and schooling. Produce at least 50 unique, short prompts per difficulty,
+aiming for 100. Use common display names, remove aliases and near-duplicates, and check that each prompt has
 distinct clues a teammate could give quickly. Return one array per difficulty.
 
 - **Easy** — Choose prompts children up to age ten know from daily life,
