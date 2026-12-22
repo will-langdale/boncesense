@@ -2,11 +2,11 @@ export const defaultRoundSeconds = 60
 
 export class GuessingRound {
   private deck: string[]
-  private readonly deadline: number
+  private deadline: number
   private points = 0
 
-  constructor(private readonly shuffleDeck: () => string[], now: number, durationSeconds = defaultRoundSeconds) {
-    this.deck = shuffleDeck()
+  constructor(private readonly shuffleDeck: () => string[], now: number, durationSeconds = defaultRoundSeconds, previousWord?: string) {
+    this.deck = this.deal(previousWord)
     this.deadline = now + durationSeconds * 1000
   }
 
@@ -26,18 +26,25 @@ export class GuessingRound {
     return Math.max(0, this.deadline - now)
   }
 
+  extend(milliseconds: number) {
+    this.deadline += milliseconds
+  }
+
   answer(correct: boolean, now: number) {
     if (now >= this.deadline) return
     if (correct) this.points++
 
     const previousWord = this.deck.pop()
-    if (this.deck.length === 0) {
-      this.deck = this.shuffleDeck()
-      const next = this.deck.length - 1
-      if (next > 0 && this.deck[next] === previousWord) {
-        this.deck[next] = this.deck[0]
-        this.deck[0] = previousWord
-      }
+    if (this.deck.length === 0) this.deck = this.deal(previousWord)
+  }
+
+  private deal(previousWord?: string) {
+    const deck = this.shuffleDeck()
+    const next = deck.length - 1
+    if (next > 0 && deck[next] === previousWord) {
+      deck[next] = deck[0]
+      deck[0] = previousWord
     }
+    return deck
   }
 }

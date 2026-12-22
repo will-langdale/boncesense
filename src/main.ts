@@ -33,6 +33,9 @@ const category = form.querySelector<HTMLSelectElement>('#category')!
 const difficulty = form.querySelector<HTMLSelectElement>('#difficulty')!
 const start = form.querySelector<HTMLButtonElement>('[type=submit]')!
 
+const exitRound = document.querySelector<HTMLButtonElement>('#exit-round')!
+const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
+
 category.replaceChildren(...categories.map(({ name }, index) => new Option(name, String(index))))
 difficulty.replaceChildren(...difficulties.map((level) => new Option(level)))
 
@@ -57,6 +60,8 @@ class Round extends Phaser.Scene {
     const hint = label(480, 332, 'Hold the screen facing your teammates', 24)
     let best = 0
     let round: GuessingRound | undefined
+    let previousWord: string | undefined
+    let exitPromptAt: number | undefined
     let words: readonly string[]
     let lastBeat = -1
     let finished = false
@@ -104,13 +109,11 @@ class Round extends Phaser.Scene {
     }
 
     function advance(correct: boolean) {
-      if (!round || !setup.hidden || starting || tiltOptions.dialog.open) return
+      if (!round || !setup.hidden || starting || exitPromptAt !== undefined || tiltOptions.dialog.open) return
       if (finished) {
         if (correct) void startRound(words)
         else {
-          setup.hidden = false
-          updateControls()
-          category.focus()
+          returnToSetup()
         }
         return
       }
@@ -148,7 +151,10 @@ class Round extends Phaser.Scene {
       const sideways = orientation.matches && landscapePlay()
       const portrait = orientation.matches && !sideways
       const boardHeight = portrait ? 1050 : 540
+      exitRound.hidden = !round || !setup.hidden || finished
       buttonsVisible = !starting && (finished || !tiltOptions.active || !receivedMotion)
+      // The media query can change before Phaser updates its cached parent bounds.
+      this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
       // Phaser uses the same camera transform for rendering and pointer hit testing.
       this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
@@ -169,6 +175,37 @@ class Round extends Phaser.Scene {
       tilt.reset()
       layout()
     }
+    function returnToSetup() {
+      round = undefined
+      receivedMotion = false
+      setup.hidden = false
+      updateLandscape()
+      category.focus()
+    }
+    function openExitPrompt() {
+      if (exitRound.hidden || !round || exitPromptAt !== undefined || tiltOptions.dialog.open) return
+      const now = performance.now()
+      if (round.millisecondsRemaining(now) === 0) {
+        render(now)
+        return
+      }
+      exitPromptAt = now
+      confirmExit.returnValue = ''
+      confirmExit.showModal()
+    }
+    function closeExitPrompt() {
+      if (exitPromptAt === undefined || !round) return
+      const pausedAt = exitPromptAt
+      exitPromptAt = undefined
+      if (confirmExit.returnValue === 'exit') {
+        previousWord = round.word
+        audio.stop()
+        returnToSetup()
+      } else {
+        round.extend(performance.now() - pausedAt)
+        updateControls()
+      }
+    }
     function updateLandscape() {
       updateControls()
       void updateOrientationLock()
@@ -182,8 +219,10 @@ class Round extends Phaser.Scene {
     }
     tiltOptions.toggle.addEventListener('change', updateTilt)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || !setup.hidden) return
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') advance(event.key === 'ArrowRight')
+      if (event.defaultPrevented || event.repeat || !setup.hidden || exitPromptAt !== undefined || tiltOptions.dialog.open) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      advance(event.key === 'ArrowRight')
     }
     const submit = (event: SubmitEvent) => {
       event.preventDefault()
@@ -193,7 +232,7 @@ class Round extends Phaser.Scene {
     }
 
     const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
-      if (!round || finished || starting || !setup.hidden || !tiltOptions.active || tiltOptions.dialog.open) return
+      if (!round || finished || starting || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active || tiltOptions.dialog.open) return
       const usable = beta !== null && gamma !== null && Number.isFinite(beta) && Number.isFinite(gamma)
       if (usable !== receivedMotion) {
         receivedMotion = usable
@@ -206,13 +245,19 @@ class Round extends Phaser.Scene {
       const correct = tilt.sample(beta, gamma, performance.now())
       if (correct !== undefined) advance(correct)
     }
+    exitRound.addEventListener('click', openExitPrompt)
+    confirmExit.addEventListener('close', closeExitPrompt)
     window.addEventListener('deviceorientation', onOrientation)
     tiltOptions.dialog.addEventListener('close', updateControls)
     form.addEventListener('submit', submit)
     start.disabled = false
-    this.input.keyboard?.on('keydown', onKeyDown)
+    window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       active = false
+      exitRound.hidden = true
+      exitRound.removeEventListener('click', openExitPrompt)
+      confirmExit.removeEventListener('close', closeExitPrompt)
+      confirmExit.close()
       orientation.removeEventListener('change', updateControls)
       document.removeEventListener('fullscreenchange', updateLandscape)
       playOptions.landscape.removeEventListener('change', updateLandscape)
@@ -223,7 +268,7 @@ class Round extends Phaser.Scene {
       tiltOptions.dialog.removeEventListener('close', updateControls)
       form.removeEventListener('submit', submit)
       start.disabled = true
-      this.input.keyboard?.off('keydown', onKeyDown)
+      window.removeEventListener('keydown', onKeyDown)
       this.refreshRound = undefined
       audio.stop()
     })
@@ -270,7 +315,8 @@ class Round extends Phaser.Scene {
       }
 
       audio.play('start')
-      round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, countdown.duration)
+      round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, countdown.duration, previousWord)
+      previousWord = undefined
       countdown = undefined
       lastBeat = -1
       pass.setText('←   Pass')
@@ -316,7 +362,7 @@ class Round extends Phaser.Scene {
     this.refreshRound = () => {
       const now = performance.now()
       if (countdown) updateCountdown(now)
-      else if (!finished) render(now)
+      else if (!finished && exitPromptAt === undefined) render(now)
     }
   }
 }
