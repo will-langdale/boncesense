@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
-test('plays a timed round, saves the result, and starts a fresh round', { timeout: 30_000 }, async (t) => {
+test('plays timed rounds with touch, keyboard, and optional tilt', { timeout: 30_000 }, async (t) => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
   t.after(async () => {
     const closed = once(server.httpServer, 'close')
@@ -40,6 +40,8 @@ test('plays a timed round, saves the result, and starts a fresh round', { timeou
   const best = () => page.evaluate(() => localStorage.getItem('boncesense.best'))
   const canvas = page.locator('#game canvas')
   await page.goto(url)
+  await label('READY TO PLAY')
+  await page.keyboard.press('ArrowRight')
   await label('TIME LEFT  60s')
   await label('Score  0     •     Best  0')
 
@@ -66,7 +68,63 @@ test('plays a timed round, saves the result, and starts a fresh round', { timeou
   await label('TIME LEFT  60s')
   await label('Score  0     •     Best  2')
 
+  await page.addInitScript(() => {
+    window.motionPermissionRequests = 0
+    DeviceOrientationEvent.requestPermission = async () => {
+      window.motionPermissionRequests++
+      return window.motionPermission
+    }
+    window.motionPermission = 'denied'
+  })
+  const motionRequests = () => page.evaluate(() => window.motionPermissionRequests)
+  const tilt = (beta, gamma = 0) => page.evaluate(([beta, gamma]) => {
+    window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma }))
+  }, [beta, gamma])
+  const word = () => page.evaluate(() => window.gamePrompt)
+  const options = page.getByRole('button', { name: 'Options' })
+  const toggle = page.getByRole('checkbox', { name: 'Tilt controls' })
+  const done = page.getByRole('button', { name: 'Done' })
+
   await page.reload()
+  await label('READY TO PLAY')
+  await options.tap()
+  await toggle.check()
+  await page.getByRole('status').filter({ hasText: 'Motion access is unavailable' }).waitFor()
+  assert.equal(await motionRequests(), 1)
+  await done.tap()
+  await canvas.tap({ position: { x: 686, y: 462 } })
   await label('Score  0     •     Best  2')
+  const deniedWord = await word()
+  await tilt(90)
+  await tilt(125)
+  assert.equal(await word(), deniedWord)
+  await canvas.tap({ position: { x: 686, y: 462 } })
+  await label('Score  1     •     Best  2')
+
+  await page.reload()
+  await options.tap()
+  assert.equal(await toggle.isChecked(), true)
+  await done.tap()
+  await label('Tilt down for Got it, up for Pass. Return upright between cards.')
+  await page.evaluate(() => { window.motionPermission = 'granted' })
+  await canvas.tap({ position: { x: 686, y: 462 } })
+  await label('Score  0     •     Best  2')
+  assert.equal(await motionRequests(), 1)
+  const firstWord = await word()
+  await tilt(125)
+  assert.equal(await word(), firstWord)
+  await tilt(90)
+  await tilt(125)
+  await label('Score  1     •     Best  2')
+  const secondWord = await word()
+  assert.notEqual(secondWord, firstWord)
+  await tilt(125)
+  await tilt(55)
+  assert.equal(await word(), secondWord)
+  await tilt(0, 90)
+  await tilt(0, 55)
+  assert.notEqual(await word(), secondWord)
+  await page.keyboard.press('ArrowRight')
+  await label('Score  2     •     Best  2')
   assert.deepEqual(errors, [])
 })
