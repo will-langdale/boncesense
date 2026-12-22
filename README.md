@@ -4,13 +4,15 @@ A local party guessing game built with Phaser 3, strict TypeScript, Bun 1.5.0 an
 
 Run `bun install --frozen-lockfile` and `bun run dev`. Choose a category and
 difficulty, then select Start Game to deal the first word and begin the
-60-second countdown. In landscape, face the screen toward your teammates.
-They give clues while you guess. Tap Pass or Got it, or use the left and right
-arrows. In Options, enable Tilt controls to play hands-free. With the phone
-upright against your forehead, tilt the screen down for Got it or up for Pass.
-Return it upright between cards. The deck reshuffles when you reach the end.
-When time runs out, select Play again (right arrow) to reuse the list, or
-Change list (left arrow) to pick another difficulty.
+countdown. Open Options from setup to change the default 60-second round length,
+choose landscape play, enable tilt or mute sounds. Face the screen toward your
+teammates so they can give clues while you guess. Tap Pass or Got it, or use the
+left and right arrows. With Tilt controls enabled, hold the phone upright against
+your forehead, then tilt the screen down for Got it or up for Pass. Return it
+upright between cards. Pass and Got it hide once motion is detected. The deck
+reshuffles when you reach the end. When time runs out, select Play again (right
+arrow) to reuse the list and round settings, or Change list (left arrow) to
+return to setup.
 The browser saves your best score in localStorage under `boncesense.best`.
 
 - `bun test` checks round timing, deck cycling and scoring persistence.

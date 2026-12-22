@@ -1,3 +1,6 @@
+import { britishHistory } from './british-history.ts'
+import { musicCategories } from './music-word-lists.ts'
+
 export const difficulties = ['Easy', 'Medium', 'Hard'] as const
 export type Difficulty = typeof difficulties[number]
 
@@ -171,4 +174,6 @@ export const categories: readonly Category[] = [
       ],
     },
   },
+  ...musicCategories,
+  britishHistory,
 ]

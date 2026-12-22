@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
 import { setupRoundAudio } from './round-audio'
 import { recordBest } from './score'
@@ -24,12 +25,14 @@ if (document.fullscreenEnabled) {
 }
 
 const tiltOptions = setupTiltOptions()
+const playOptions = setupPlayOptions(tiltOptions.dialog)
+const rotatePrompt = document.querySelector<HTMLElement>('#rotate-prompt')!
 const audio = setupRoundAudio(document.querySelector<HTMLInputElement>('#sound-muted')!)
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
 const category = form.querySelector<HTMLSelectElement>('#category')!
 const difficulty = form.querySelector<HTMLSelectElement>('#difficulty')!
-const start = form.querySelector('button')!
+const start = form.querySelector<HTMLButtonElement>('[type=submit]')!
 
 category.replaceChildren(...categories.map(({ name }, index) => new Option(name, String(index))))
 difficulty.replaceChildren(...difficulties.map((level) => new Option(level)))
@@ -60,6 +63,35 @@ class Round extends Phaser.Scene {
     let finished = false
     let starting = false
     const tilt = new TiltGesture()
+    let receivedMotion = false
+    let buttonsVisible = true
+    let orientationLocked = false
+    let requestingOrientation = false
+    const screenOrientation = screen.orientation as (ScreenOrientation & {
+      lock?: (orientation: 'landscape') => Promise<void>
+    }) | undefined
+
+    const landscapePlay = () => setup.hidden && !finished && playOptions.landscape.checked
+    const canLockOrientation = () => landscapePlay() && Boolean(document.fullscreenElement)
+
+    async function updateOrientationLock() {
+      if (!canLockOrientation()) {
+        if (orientationLocked) screenOrientation?.unlock?.()
+        orientationLocked = false
+        return
+      }
+      if (orientationLocked || requestingOrientation || !screenOrientation?.lock) return
+      requestingOrientation = true
+      try {
+        await screenOrientation.lock('landscape')
+        orientationLocked = canLockOrientation()
+        if (!orientationLocked) screenOrientation.unlock?.()
+      } catch {
+        // The rotate prompt provides a fallback when locking is unavailable.
+      } finally {
+        requestingOrientation = false
+      }
+    }
 
     function saveBest(score: number) {
       best = Math.max(best, score)
@@ -76,6 +108,7 @@ class Round extends Phaser.Scene {
         if (correct) void startRound(words)
         else {
           setup.hidden = false
+          updateControls()
           category.focus()
         }
         return
@@ -91,14 +124,16 @@ class Round extends Phaser.Scene {
 
     const button = (x: number, color: number, text: string, correct: boolean) => {
       const zone = this.add.zone(x, 462, 380, 84).setInteractive({ useHandCursor: true })
-        .on('pointerup', () => advance(correct))
+        .on('pointerup', () => { if (buttonsVisible) advance(correct) })
       const caption = label(x, 462, text, 30)
-      const layout = (portrait: boolean) => {
+      const layout = (portrait: boolean, visible: boolean) => {
         const y = portrait ? 875 : 462
         const height = portrait ? 148 : 84
-        board.fillStyle(color).fillRoundedRect(x - 190, y - height / 2, 380, height, 26)
+        if (visible) board.fillStyle(color).fillRoundedRect(x - 190, y - height / 2, 380, height, 26)
+        if (visible) zone.setInteractive({ useHandCursor: true })
+        else zone.disableInteractive()
         zone.setY(y).setSize(380, height)
-        caption.setY(y).setFontSize(portrait ? 48 : 30)
+        caption.setVisible(visible).setY(y).setFontSize(portrait ? 48 : 30)
       }
       return { caption, layout }
     }
@@ -109,23 +144,40 @@ class Round extends Phaser.Scene {
 
     const orientation = matchMedia('(orientation: portrait)')
     const layout = () => {
-      const portrait = orientation.matches
-      tilt.reset()
+      const wide = landscapePlay()
+      const portrait = orientation.matches && !wide
+      rotatePrompt.hidden = !wide || !orientation.matches
+      buttonsVisible = finished || !tiltOptions.active || !receivedMotion
       this.scale.setGameSize(960, portrait ? 1050 : 540)
       title.setY(portrait ? 140 : 65).setFontSize(portrait ? 54 : 32)
       const top = portrait ? 235 : 112
-      const height = portrait ? 475 : 266
+      const height = portrait ? (buttonsVisible ? 475 : 635) : (buttonsVisible ? 266 : 365)
       board.clear()
       board.fillStyle(0x8672ed).fillRoundedRect(84, top + 11, 792, height, 36)
       board.fillStyle(0xfff7e6).fillRoundedRect(84, top, 792, height, 36)
       status.setY(portrait ? 325 : 163).setFontSize(portrait ? 46 : 24)
-      prompt.setY(portrait ? 475 : 247)
-      hint.setY(portrait ? 620 : 332).setFontSize(portrait ? 46 : 24)
-      left.layout(portrait)
-      right.layout(portrait)
+      prompt.setY(portrait ? (buttonsVisible ? 475 : 555) : (buttonsVisible ? 247 : 287))
+      hint.setY(portrait ? (buttonsVisible ? 620 : 750) : (buttonsVisible ? 332 : 400)).setFontSize(portrait ? 46 : 24)
+      left.layout(portrait, buttonsVisible)
+      right.layout(portrait, buttonsVisible)
     }
     layout()
-    orientation.addEventListener('change', layout)
+    function updateControls() {
+      tilt.reset()
+      layout()
+    }
+    function updateLandscape() {
+      updateControls()
+      void updateOrientationLock()
+    }
+    orientation.addEventListener('change', updateControls)
+    document.addEventListener('fullscreenchange', updateLandscape)
+    playOptions.landscape.addEventListener('change', updateLandscape)
+    function updateTilt() {
+      receivedMotion = false
+      updateControls()
+    }
+    tiltOptions.toggle.addEventListener('change', updateTilt)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || !setup.hidden) return
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') advance(event.key === 'ArrowRight')
@@ -138,20 +190,33 @@ class Round extends Phaser.Scene {
     }
 
     const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
-      if (!round || finished || !tiltOptions.active) return
+      if (!round || finished || starting || !setup.hidden || !tiltOptions.active || tiltOptions.dialog.open) return
+      const usable = beta !== null && gamma !== null && Number.isFinite(beta) && Number.isFinite(gamma)
+      if (usable !== receivedMotion) {
+        receivedMotion = usable
+        layout()
+      }
+      if (!usable) {
+        tilt.reset()
+        return
+      }
       const correct = tilt.sample(beta, gamma)
       if (correct !== undefined) advance(correct)
     }
-    const resetTilt = () => tilt.reset()
     window.addEventListener('deviceorientation', onOrientation)
-    tiltOptions.dialog.addEventListener('close', resetTilt)
+    tiltOptions.dialog.addEventListener('close', updateControls)
     form.addEventListener('submit', submit)
     start.disabled = false
     this.input.keyboard?.on('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      orientation.removeEventListener('change', layout)
+      orientation.removeEventListener('change', updateControls)
+      document.removeEventListener('fullscreenchange', updateLandscape)
+      playOptions.landscape.removeEventListener('change', updateLandscape)
+      tiltOptions.toggle.removeEventListener('change', updateTilt)
+      finished = true
+      void updateOrientationLock()
       window.removeEventListener('deviceorientation', onOrientation)
-      tiltOptions.dialog.removeEventListener('close', resetTilt)
+      tiltOptions.dialog.removeEventListener('close', updateControls)
       form.removeEventListener('submit', submit)
       start.disabled = true
       this.input.keyboard?.off('keydown', onKeyDown)
@@ -165,15 +230,16 @@ class Round extends Phaser.Scene {
       const audioReady = audio.unlock()
       const access = tiltOptions.requestAccess()
       if (access) await access
-      tilt.reset()
+      receivedMotion = false
       words = deck
+      const duration = playOptions.durationSeconds
       const now = performance.now()
-      const activeRound = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now)
+      const activeRound = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, duration)
       round = activeRound
       lastSeconds = 0
       audio.stop()
       void audioReady.then(() => {
-        if (round === activeRound && activeRound.secondsRemaining(performance.now()) === 60) {
+        if (round === activeRound && activeRound.secondsRemaining(performance.now()) === duration) {
           audio.play('start')
         }
       })
@@ -182,6 +248,7 @@ class Round extends Phaser.Scene {
       got.setText('Got it   →')
       render(now)
       setup.hidden = true
+      updateLandscape()
       start.disabled = false
       starting = false
     }
@@ -199,6 +266,7 @@ class Round extends Phaser.Scene {
         hint.setText('Personal best  •  ' + best)
         pass.setText('Change list')
         got.setText('Play again')
+        updateLandscape()
         return
       }
 

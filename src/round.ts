@@ -1,13 +1,13 @@
-const roundDurationMs = 60_000
+export const defaultRoundSeconds = 60
 
 export class GuessingRound {
   private deck: string[]
   private readonly deadline: number
   private points = 0
 
-  constructor(private readonly shuffleDeck: () => string[], now: number) {
+  constructor(private readonly shuffleDeck: () => string[], now: number, durationSeconds = defaultRoundSeconds) {
     this.deck = shuffleDeck()
-    this.deadline = now + roundDurationMs
+    this.deadline = now + durationSeconds * 1000
   }
 
   get word() {
