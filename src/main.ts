@@ -1,7 +1,9 @@
 import Phaser from 'phaser'
 import { GuessingRound } from './round'
 import { recordBest } from './score'
+import { setupTiltOptions, TiltGesture } from './tilt'
 
+const tiltOptions = setupTiltOptions()
 const words = ['Penguin', 'Tornado', 'Popcorn', 'Mermaid', 'Volcano', 'Pirate', 'Robot', 'Rainbow']
 
 class Round extends Phaser.Scene {
@@ -13,7 +15,6 @@ class Round extends Phaser.Scene {
 
   create() {
     const ink = '#211949'
-    const paper = '#fff7e6'
     const label = (x: number, y: number, value: string, size: number, color = ink) =>
       this.add.text(x, y, value, {
         fontFamily: 'Arial, sans-serif', fontStyle: 'bold', fontSize: size, color
@@ -27,8 +28,10 @@ class Round extends Phaser.Scene {
     const prompt = label(480, 247, '', 82)
     const hint = label(480, 332, 'Hold the screen facing your teammates', 24)
     let best = 0
-    let round: GuessingRound
+    let round: GuessingRound | undefined
     let finished = false
+    let starting = false
+    const tilt = new TiltGesture()
 
     function saveBest(score: number) {
       best = Math.max(best, score)
@@ -40,8 +43,9 @@ class Round extends Phaser.Scene {
     }
 
     function advance(correct: boolean) {
-      if (finished) {
-        if (correct) startRound()
+      if (tiltOptions.dialog.open) return
+      if (!round || finished) {
+        if (correct && !starting) void startRound()
         return
       }
 
@@ -53,22 +57,37 @@ class Round extends Phaser.Scene {
     const button = (x: number, color: number, text: string, correct: boolean) => {
       board.fillStyle(color).fillRoundedRect(x - 190, 420, 380, 84, 26)
       this.add.zone(x, 462, 380, 84).setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => advance(correct))
+        .on('pointerup', () => advance(correct))
       return label(x, 462, text, 30)
     }
-    const pass = button(274, 0xffa897, '←   Pass', false)
-    const got = button(686, 0xbdf683, 'Got it   →', true)
+    const pass = button(274, 0xffa897, '60-second round', false)
+    const got = button(686, 0xbdf683, 'Start round   →', true)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') advance(event.key === 'ArrowRight')
     }
+    const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
+      if (!round || finished || !tiltOptions.active) return
+      const correct = tilt.sample(beta, gamma)
+      if (correct !== undefined) advance(correct)
+    }
+    const resetTilt = () => tilt.reset()
+    window.addEventListener('deviceorientation', onOrientation)
+    tiltOptions.dialog.addEventListener('close', resetTilt)
     this.input.keyboard?.on('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.keyboard?.off('keydown', onKeyDown)
+      window.removeEventListener('deviceorientation', onOrientation)
+      tiltOptions.dialog.removeEventListener('close', resetTilt)
       this.refreshRound = undefined
     })
 
-    function startRound() {
+    async function startRound() {
+      starting = true
+      const access = tiltOptions.requestAccess()
+      if (access) await access
+      starting = false
+      tilt.reset()
       const now = performance.now()
       round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now)
       finished = false
@@ -78,6 +97,7 @@ class Round extends Phaser.Scene {
     }
 
     function render(now: number) {
+      if (!round) return
       const seconds = round.secondsRemaining(now)
       if (seconds === 0) {
         finished = true
@@ -96,9 +116,16 @@ class Round extends Phaser.Scene {
     }
 
     saveBest(0)
-    startRound()
+    status.setText('READY TO PLAY')
+    prompt.setText('Ready?')
     this.refreshRound = () => {
-      if (!finished) render(performance.now())
+      if (!round) {
+        hint.setText(tiltOptions.enabled
+          ? 'Tilt down for Got it, up for Pass. Return upright between cards.'
+          : 'Hold the screen facing your teammates')
+      } else if (!finished) {
+        render(performance.now())
+      }
     }
   }
 }

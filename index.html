@@ -4,10 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>🐸 Boncesense</title>
-  <style>body { margin: 0; background: #211949 } main { height: 100dvh } canvas { display: block }</style>
+  <style>
+    body { margin: 0; background: #211949; font-family: Arial, sans-serif }
+    main { height: 100dvh }
+    canvas { display: block }
+    button { border: 0; border-radius: .65rem; padding: .65rem .9rem; font: inherit; font-weight: bold; cursor: pointer }
+    #open-options { position: fixed; z-index: 1; top: .5rem; right: .5rem; background: #c9baff; color: #211949 }
+    dialog { box-sizing: border-box; max-width: min(28rem, calc(100% - 2rem)); border: 0; border-radius: 1rem; padding: 1.25rem; background: #fff7e6; color: #211949 }
+    dialog::backdrop { background: rgb(33 25 73 / 75%) }
+    dialog h2 { margin-top: 0 }
+    dialog button { background: #bdf683; color: #211949 }
+  </style>
 </head>
 <body>
   <main id="game" aria-label="Boncesense guessing game"></main>
+  <button type="button" id="open-options" aria-haspopup="dialog">Options</button>
+  <dialog id="options" aria-labelledby="options-title">
+    <h2 id="options-title">Options</h2>
+    <label><input type="checkbox" id="tilt-enabled"> Tilt controls</label>
+    <p>Hold the phone upright against your forehead with the screen facing your teammates.</p>
+    <p>Tilt the screen down for <strong>Got it</strong> or up for <strong>Pass</strong>. Bring it upright between cards.</p>
+    <p id="tilt-status" role="status"></p>
+    <form method="dialog"><button>Done</button></form>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
