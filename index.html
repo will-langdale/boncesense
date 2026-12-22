@@ -8,35 +8,47 @@
     body { margin: 0; background: #211949; font-family: Arial, sans-serif }
     main { position: relative; height: 100dvh }
     canvas { display: block }
-    #setup { position: absolute; inset: 0; padding-top: 3.5rem; z-index: 1; overflow: auto; display: grid; background: #211949; color: #211949 }
+    #game:has(#setup:not([hidden])) canvas { visibility: hidden }
+    #setup { position: absolute; inset: 3.5rem 0 0; padding-block: .5rem; z-index: 1; overflow: auto; display: grid; background: #211949; color: #211949 }
     #setup[hidden] { display: none }
     #setup form {
       width: min(32rem, calc(100% - 2rem)); box-sizing: border-box; margin: auto;
-      display: grid; gap: .75rem; padding: clamp(1rem, 5vmin, 2rem);
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: clamp(1rem, 5vmin, 2rem);
       background: #fff7e6; border-radius: 1.5rem;
     }
     #setup h1 { margin: 0; font-size: clamp(1.5rem, 5vmin, 2rem) }
-    #setup label { display: grid; gap: .25rem; font-weight: bold }
+    #setup label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; font-weight: bold }
     #setup select, #setup button {
-      min-height: 44px; padding: .5rem .75rem; border: 2px solid #211949;
+      min-width: 0; min-height: 44px; padding: .5rem .75rem; border: 2px solid #211949;
       border-radius: .65rem; background: white; color: inherit; font: inherit;
     }
     #setup button[type="submit"] { background: #bdf683; font-weight: bold; cursor: pointer }
     #setup #open-options { background: #c9baff }
-    button { border: 0; border-radius: .65rem; padding: .65rem .9rem; font: inherit; font-weight: bold; cursor: pointer }
-    header { position: fixed; z-index: 2; inset: .5rem .5rem auto; display: flex; pointer-events: none }
+    button { min-height: 44px; border: 0; border-radius: .65rem; padding: .65rem .9rem; font: inherit; font-weight: bold; cursor: pointer }
+    header { position: fixed; z-index: 2; inset: .5rem .5rem auto; display: flex; align-items: flex-start; gap: .25rem; pointer-events: none }
     header button { pointer-events: auto; background: #c9baff; color: #211949 }
     #round-options { margin-left: auto }
+    @media (max-width: 420px) {
+      header button { font-size: .875rem; padding-inline: .5rem }
+    }
     main:has(#setup:not([hidden])) + header #round-options { display: none }
     @media (orientation: landscape) and (max-height: 440px) {
-      #setup form { grid-template-columns: 1fr 1fr; gap: .5rem }
+      #setup form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem }
       #setup h1, #setup button { grid-column: 1 / -1 }
       header button { font-size: .875rem; padding: .55rem }
     }
-    dialog { box-sizing: border-box; max-width: min(28rem, calc(100% - 2rem)); border: 0; border-radius: 1rem; padding: 1.25rem; background: #fff7e6; color: #211949 }
+    html:has(dialog[open]), body:has(dialog[open]), body:has(dialog[open]) #setup { overflow: hidden }
+    dialog {
+      box-sizing: border-box; max-width: min(28rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem);
+      overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+      border: 0; border-radius: 1rem; padding: 1.25rem; background: #fff7e6; color: #211949;
+    }
     dialog::backdrop { background: rgb(33 25 73 / 75%) }
     dialog h2 { margin-top: 0 }
     dialog button { background: #bdf683; color: #211949 }
+    #tilt-status:empty { display: none }
+    #confirm-exit form { display: flex; flex-wrap: wrap; gap: .5rem }
+    #confirm-exit button[value="exit"] { background: #ffa897 }
   </style>
 </head>
 <body>
@@ -54,6 +66,7 @@
   <header>
     <button type="button" id="fullscreen" hidden>Fullscreen</button>
     <button type="button" id="round-options" aria-haspopup="dialog">Options</button>
+    <button type="button" id="exit-round" aria-haspopup="dialog" hidden>Exit round</button>
   </header>
   <dialog id="options" aria-labelledby="options-title">
     <h2 id="options-title">Options</h2>
@@ -72,6 +85,14 @@
       </select>
     </label></p>
     <form method="dialog"><button>Done</button></form>
+  </dialog>
+  <dialog id="confirm-exit" aria-labelledby="exit-title" aria-describedby="exit-description">
+    <h2 id="exit-title">Exit round?</h2>
+    <p id="exit-description">Your progress in this round will be lost.</p>
+    <form method="dialog">
+      <button value="continue" autofocus>Keep playing</button>
+      <button value="exit">Exit round</button>
+    </form>
   </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
