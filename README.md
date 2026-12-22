@@ -13,10 +13,12 @@ The browser saves your best score in localStorage under `boncesense.best`.
 - `bun run check` checks types.
 - `bun run build` checks types and builds static files into dist/.
 - `bun run preview` serves the production build locally.
+- `bun run test:e2e` plays a timed round in headless Chromium. Run
+  `bunx playwright install chromium` once and `bun run build` before testing.
 
 ## GitHub Pages
 
 Set **Settings → Pages → Source** to **GitHub Actions**. Pull requests run
-the `build` check (tests, type checking and production build). Keep `dist/`
+the `build` check (unit tests, type checking, production build and browser tests). Keep `dist/`
 out of Git. On pushes to `main` and manual runs on `main`, the workflow
 publishes the successful build to GitHub Pages.
