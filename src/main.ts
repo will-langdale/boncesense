@@ -16,7 +16,10 @@ const resultsOptions = document.querySelector<HTMLButtonElement>('#results-optio
 const drawer = document.querySelector<HTMLDialogElement>('#round-drawer')!
 tools.addEventListener('click', () => drawer.showModal())
 drawer.addEventListener('click', event => {
-  if (event.target === drawer || (event.target instanceof Element &&
+  const bounds = drawer.getBoundingClientRect()
+  const outside = event.target === drawer && (event.clientX < bounds.left || event.clientX > bounds.right ||
+    event.clientY < bounds.top || event.clientY > bounds.bottom)
+  if (outside || (event.target instanceof Element &&
       event.target.closest('#close-drawer, #round-options, #exit-round'))) drawer.close()
 }, { capture: true })
 
@@ -60,7 +63,6 @@ const tiltOptions = setupTiltOptions()
 mirrorCheckbox(tiltOptions.toggle, '#quick-tilt')
 const mute = document.querySelector<HTMLInputElement>('#sound-muted')!
 const syncMute = mirrorCheckbox(mute, '#quick-mute')
-const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
 const playOptions = setupPlayOptions(tiltOptions.dialog)
 mirrorCheckbox(playOptions.landscape, '#quick-landscape')
 const setup = document.querySelector<HTMLElement>('#setup')!
@@ -188,6 +190,19 @@ class Round extends Phaser.Scene {
     }
 
     const orientation = matchMedia('(orientation: portrait)')
+    const placeTools = () => {
+      const button = tools.hidden ? resultsOptions : tools
+      if (button.hidden) return
+      const bounds = this.game.canvas.getBoundingClientRect()
+      const sideways = document.body.classList.contains('sideways-round')
+      const portrait = orientation.matches && !sideways
+      const { x, y } = board.toolsAnchor(portrait)
+      const left = bounds.left + bounds.width * (sideways ? (540 - y) / 540 : x / 960)
+      const top = bounds.top + bounds.height * (sideways ? x / 960 : y / (portrait ? 1050 : 540))
+      button.style.left = `${left}px`
+      button.style.top = `${top}px`
+    }
+    this.scale.on(Phaser.Scale.Events.RESIZE, placeTools)
     const layout = () => {
       const sideways = orientation.matches && landscapePlay()
       const portrait = orientation.matches && !sideways
@@ -196,7 +211,6 @@ class Round extends Phaser.Scene {
       resultsOptions.hidden = !setup.hidden || !finished
       document.body.classList.toggle('sideways-round', sideways)
       if (tools.hidden && drawer.open) drawer.close()
-      fullscreen.hidden = !document.fullscreenEnabled || !tools.hidden
       const buttonsVisible = !starting && (finished || !tiltOptions.active)
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
@@ -204,6 +218,7 @@ class Round extends Phaser.Scene {
       // Phaser uses the same camera transform for rendering and pointer hit testing.
       this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
       board.layout(portrait, buttonsVisible, finished)
+      placeTools()
     }
     layout()
     function updateControls() {
@@ -342,6 +357,7 @@ class Round extends Phaser.Scene {
       confirmExit.removeEventListener('close', closeExitPrompt)
       confirmExit.close()
       orientation.removeEventListener('change', updateControls)
+      this.scale.off(Phaser.Scale.Events.RESIZE, placeTools)
       document.removeEventListener('fullscreenchange', updateLandscape)
       playOptions.landscape.removeEventListener('change', updateLandscape)
       tiltOptions.toggle.removeEventListener('change', updateTilt)

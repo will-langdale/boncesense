@@ -123,6 +123,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   await page.goto(url)
   await start.waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Fullscreen', exact: true }).count(), 0)
   await page.clock.fastForward(61_000)
   assert.equal(await prompt(), '')
   assert.equal(await category.locator('option:checked').textContent(), 'Animals')
@@ -175,9 +176,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   // Clockwise rotation puts the left-hand Got it above the right-hand Pass.
   const rotatedBoard = await canvas.boundingBox()
   const sidewaysGear = await tools.boundingBox()
-  assert.ok(rotatedBoard.x + rotatedBoard.width <= sidewaysGear.x, 'Gear should clear the sideways board')
-  assert.ok(Math.abs(sidewaysGear.y + sidewaysGear.height / 2 - 844 / 2) <= 1)
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('#round-tools')).rotate === '90deg')
+  assert.ok(sidewaysGear.x + sidewaysGear.width / 2 > rotatedBoard.x + rotatedBoard.width * .8)
+  assert.ok(sidewaysGear.y + sidewaysGear.height / 2 < rotatedBoard.y + rotatedBoard.height / 2)
+  await tools.tap()
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#round-drawer')).rotate === '90deg')
+  await openOptions()
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#options')).rotate === '90deg')
+  await done.tap()
   await canvas.tap({ position: { x: rotatedBoard.width * 240 / 540, y: rotatedBoard.height * 845 / 960 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
   await label('Score  1     •     Best  0')
@@ -501,7 +506,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     assert.equal(await exitRound.isVisible(), false)
     await fitsViewport(tools)
     const gear = await tools.boundingBox()
-    assert.ok(Math.abs(gear.x + gear.width / 2 - viewport.width / 2) <= 1)
+    assert.ok(gear.x + gear.width / 2 < viewport.width / 2)
     await tools.tap()
     await fitsViewport(quickTilt)
     await fitsViewport(quickMute)
@@ -559,7 +564,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await allowMotion.tap()
   await page.getByRole('status').filter({ hasText: 'Motion access is unavailable' }).waitFor()
   await fitsViewport(settings)
-  await settings.evaluate((dialog) => {
+  await settings.locator('.options-content').evaluate((dialog) => {
     if (dialog.scrollWidth > dialog.clientWidth || dialog.scrollHeight <= dialog.clientHeight) {
       throw new Error('Short Options layout should scroll vertically only')
     }
