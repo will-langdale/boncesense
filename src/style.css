@@ -1,0 +1,171 @@
+@import '@fontsource/luckiest-guy/latin-400.css';
+@font-face {
+  font-family: Nunito;
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+:root {
+  --ink: #100c17;
+  --paper: #fff5db;
+  --lime: #adff22;
+  --display: 'Luckiest Guy', sans-serif;
+  color: var(--ink);
+  font: 750 16px/1.3 Nunito, sans-serif;
+}
+* { box-sizing: border-box }
+[hidden], #game:has(#setup:not([hidden])) + header #round-options { display: none }
+body, html { margin: 0; overflow: hidden; overscroll-behavior: none }
+body {
+  height: 100dvh;
+  background: radial-gradient(ellipse at 50% 43%, #9942fc, #5420a1 45%, #251144 81%, #100b1a);
+}
+/* Screen-print grain on the wall and the paper, leaving live text clean. */
+.art::after, #setup form::before, dialog::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.54' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='9' intercept='-5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cpath filter='url(%23grain)' d='M0 0h190v190H0z'/%3E%3C/svg%3E");
+  opacity: .23;
+}
+#setup form::before, dialog::before { opacity: .12 }
+#setup label { position: relative }
+.art, main, #setup { position: fixed; inset: 0; overflow: hidden }
+.art::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(#23054d66 1.6px, transparent 1.9px) 0 0 / 10px 10px;
+  mask-image: radial-gradient(ellipse, transparent 38%, black 90%);
+}
+/* The stickers fade together, so the lower layers never show through the top ones. */
+.art {
+  background: url('./stickers.svg?inline') center / 100% auto repeat;
+  opacity: .49;
+  mask-image: radial-gradient(ellipse, transparent 15%, #0005 39%, #000 72%);
+}
+body:has(#setup[hidden]) .art { opacity: .35 }
+@media (max-aspect-ratio: 6/5) {
+  .art { background-size: auto 100%; background-position: 5% center }
+}
+@media (max-aspect-ratio: 3/4) {
+  .art { background-size: auto 60%; background-position: left bottom -6dvh }
+}
+canvas { display: block }
+#game:has(#setup:not([hidden])) canvas { visibility: hidden }
+#setup:not([hidden]) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: min(1.62vw, 1.33dvh, 11px);
+  padding-bottom: 1em;
+}
+h1 { position: relative; width: 60em; height: 28em; margin: 0 0 -1.5em; font-size: inherit; z-index: 1; pointer-events: none }
+#mascot { position: absolute; width: 30em; left: 14.4em; top: -4.7em; rotate: -8deg }
+#mascot svg { width: 100%; height: auto }
+.logo {
+  width: 100%; position: absolute; bottom: 0; overflow: visible;
+  font: 105px var(--display); stroke-linejoin: round; rotate: -4deg; transform: skew(-7deg);
+  filter: drop-shadow(3px 6px 0 #ff3986) drop-shadow(2px 4px 0 #100c17);
+}
+#setup form, dialog {
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 10px;
+  box-shadow: 5px 8px var(--ink), inset 0 -6px #ead8af;
+}
+#setup form {
+  position: relative; width: min(45em, 90vw); padding: 4em 3em 3em; display: grid;
+  grid-template-columns: minmax(0,1fr); gap: 2em;
+}
+#setup label { font: 2.2em/1 var(--display); letter-spacing: .04em }
+.field { display: block; position: relative; margin-top: .24em }
+.field svg, .field::after { position: absolute; pointer-events: none; top: 50%; transform: translateY(-50%) }
+.field svg { left: .7em; width: 1.35em; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round }
+.field::after { content: ''; right: 1em; width: .46em; height: .46em; border: solid; border-width: 0 4px 4px 0; transform: translateY(-70%) rotate(45deg) }
+button, select {
+  cursor: pointer; min-height: 44px; border: 3px solid var(--ink); border-radius: 7px;
+  color: inherit; background: white; font: 950 1rem Nunito, sans-serif; box-shadow: 0 3px var(--ink);
+  transition: transform .14s, background .14s;
+}
+#setup select { appearance: none; width: 100%; font-size: 1em; height: 2.65em; padding: 0 2em 0 2.6em }
+button { padding: 0 15px; display: flex; align-items: center; justify-content: center; gap: .45em }
+#setup button[type=submit], dialog button {
+  background: var(--lime); font: 3.45em/1 var(--display); letter-spacing: .025em;
+  height: 2.15em; margin-top: .2em; padding-top: .18em; border-radius: .19em;
+  box-shadow: inset 0 4px #d4ff7c, inset 0 -6px #5dd62a, 0 5px var(--ink);
+}
+button[type=submit]::before {
+  content: ''; border-left: .63em solid; border-block: .39em solid transparent; margin-top: -.19em;
+}
+header { position: fixed; inset: 0 0 auto; display: flex; padding: 14px; gap: 8px; pointer-events: none }
+header button, #open-options { pointer-events: auto; border-radius: 50px; height: 46px }
+#open-options { position: fixed; right: 16px; top: 14px; font-size: 17px }
+button svg { width: 24px; height: 24px; fill: var(--ink) }
+#round-options { margin-left: auto }
+#fullscreen, #round-options { width: 46px; padding: 0 }
+#fullscreen svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round }
+#fullscreen[aria-label="Fullscreen"] path:last-child,
+#fullscreen[aria-label="Exit fullscreen"] path:first-child { display: none }
+:focus-visible { outline: 4px solid #179eff; outline-offset: 2px }
+@media (hover:hover) {
+  button:hover { transform: translateY(-2px) }
+  select:hover { background: #f4edff }
+}
+button:active { transform: translateY(3px) scale(.98) }
+dialog {
+  width: min(410px, 95vw); max-width: none; max-height: calc(100dvh - 24px); padding: 22px;
+  overflow: auto; overscroll-behavior: contain; color: inherit;
+}
+dialog::backdrop { background: #18083cba }
+dialog h2 { font: 2.1rem var(--display); margin: 0 0 10px }
+dialog label { font-weight: 950; display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+dialog input {
+  appearance: none; margin: 0; width: 44px; height: 26px; padding: 2px;
+  background: #e3daf9; border: 2px solid; border-radius: 40px; cursor: pointer;
+}
+dialog input::before {
+  content: ''; display: block; width: 18px; height: 18px;
+  background: white; border: 2px solid; box-sizing: border-box; border-radius: 50%;
+}
+dialog input:checked { background: var(--lime) }
+dialog input:checked::before { transform: translateX(18px); background: var(--ink) }
+@media (forced-colors: active) {
+  dialog input { appearance: auto }
+  dialog input::before { display: none }
+}
+dialog select { padding-inline: 8px }
+dialog p { margin: 10px 0 14px }
+dialog form { display: flex; gap: 10px; flex-wrap: wrap }
+dialog button { font-size: 1.35rem; flex: 1 0 auto }
+#confirm-exit button[value=exit] { background: #ff87ae; box-shadow: 0 5px var(--ink) }
+#tilt-status:empty { display: none }
+@media (max-aspect-ratio: 6/5) {
+  #setup form { width: min(90vw, 51em); font-size: min(2vw, 1.35dvh, 11px) }
+  #setup select { font-size: max(16px, 1em) }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #setup:not([hidden]) { font-size: min(1.35vw, 1.75dvh) }
+  #mascot { width: 24em; left: 18em; top: -1.4em }
+  #setup form { width: min(92vw, max(68em, 410px)); grid-template-columns: repeat(2,minmax(0,1fr)); padding: 3em 2em 2em; border-radius: 18px }
+  #setup label { font-size: max(14px, 2.2em) }
+  #setup select { font-size: max(15px, 1em) }
+  button[type=submit] { grid-column: 1/-1 }
+  #open-options { font-size: 0; width: 46px; padding: 0 }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  #mascot { display: none }
+  h1 { height: 15em }
+  #setup form { width: min(92vw, 410px) }
+}
+@media (max-height: 540px), (max-width: 460px) {
+  header { padding: 6px; gap: 4px }
+  #open-options { top: 6px; right: 6px }
+  #exit-round { font-size: 14px; padding: 0 8px }
+}
+@media (prefers-reduced-motion: reduce) {
+  button, select { transition: none }
+}
+/* In portrait a clockwise board starts directly under the header controls. */
+@media (orientation: portrait) {
+  #game:has(#setup[hidden]) { top: 68px }
+}
+#setup form::after {
+  content: ''; position: absolute; width: 10em; height: 2.8em;
+  right: -3.2em; bottom: -.65em; transform: rotate(-34deg);
+  background: repeating-conic-gradient(#15101d 0 25%, #fffbe9 0 50%) 0 0/1.4em 1.4em;
+  clip-path: polygon(0 0,100% 0,97% 20%,100% 34%,96% 60%,100% 100%,0 100%,3% 61%,0 42%,2% 15%);
+  pointer-events: none;
+}

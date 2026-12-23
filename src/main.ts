@@ -1,3 +1,6 @@
+import { sampleLine } from './banter'
+import { createBoard } from './board'
+import { bonce, moods } from './bonce'
 import Phaser from 'phaser'
 import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
@@ -6,12 +9,14 @@ import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
 
+document.querySelector('#mascot')!.innerHTML = bonce('smile')
+
 const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
 if (document.fullscreenEnabled) {
   fullscreen.hidden = false
   document.addEventListener('fullscreenchange', () => {
     fullscreen.removeAttribute('title')
-    fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
+    fullscreen.setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen')
   })
   fullscreen.addEventListener('click', async () => {
     try {
@@ -39,6 +44,22 @@ const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
 category.replaceChildren(...categories.map(({ name }, index) => new Option(name, String(index))))
 difficulty.replaceChildren(...difficulties.map((level) => new Option(level)))
 
+const star = 'M16 2 21 11 31 12 24 19 26 30 16 25 6 30 8 19 1 12 11 11Z'
+const note = 'M12 20V6L29 2V21A5 5 0 1 1 25 16V10L16 12V25A5 5 0 1 1 12 20Z'
+const icons: Record<string, string> = {
+  Animals: 'M7 22Q16 6 25 22C32 34 18 27 16 27S0 34 7 22Z M2 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0 M9 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0 M18 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0 M25 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0',
+  Movies: 'M3 12H29V29H3Z M3 12 2 6 28 1 29 7Z M8 5 12 10 M17 3 21 8 M3 18H29',
+  Food: 'M3 15Q3 3 16 3T29 15Z M3 18H29V22H3Z M3 25H29Q29 30 24 30H8Q3 30 3 25Z',
+  'British History': 'M5 24 2 6 11 14 16 3 21 14 30 6 27 24ZM5 28H27',
+  'Rock Music': note, 'Pop Music': note, 'Dance Music': note,
+}
+function showCategory() {
+  const name = categories[Number(category.value)].name
+  document.querySelector('#category-icon')!.setAttribute('d', icons[name] ?? star)
+}
+category.addEventListener('change', showCategory)
+showCategory()
+
 class Round extends Phaser.Scene {
   private refreshRound?: () => void
 
@@ -46,18 +67,17 @@ class Round extends Phaser.Scene {
     this.refreshRound?.()
   }
 
-  create() {
-    const ink = '#211949'
-    const label = (x: number, y: number, value: string, size: number, color = ink) =>
-      this.add.text(x, y, value, {
-        fontFamily: 'Arial, sans-serif', fontStyle: 'bold', fontSize: size, color
-      }).setOrigin(0.5)
+  preload() {
+    for (const mood of moods) {
+      this.load.image(mood, 'data:image/svg+xml;base64,' + btoa(bonce(mood)))
+    }
+  }
 
-    const title = label(480, 65, '🐸 Boncesense', 32, '#c9baff')
-    const board = this.add.graphics()
-    const status = label(480, 163, '', 24, '#674bc8')
-    const prompt = label(480, 247, '', 82)
-    const hint = label(480, 332, 'Hold the screen facing your teammates', 24)
+  create() {
+    const board = createBoard(this, advance)
+    let streak = 0
+    let reactionUntil = 0
+    let timerMood: 'smug' | 'sweat' | 'panic' | undefined
     let best = 0
     let round: GuessingRound | undefined
     let previousWord: string | undefined
@@ -70,7 +90,6 @@ class Round extends Phaser.Scene {
     let active = true
     const tilt = new TiltGesture()
     let receivedMotion = false
-    let buttonsVisible = true
     let orientationLocked = false
     let requestingOrientation = false
     const screenOrientation = screen.orientation as (ScreenOrientation & {
@@ -121,30 +140,16 @@ class Round extends Phaser.Scene {
       const now = performance.now()
       if (round.secondsRemaining(now) > 0) {
         round.answer(correct, now)
+        streak = correct ? streak + 1 : 0
+        reactionUntil = now + 650
+        const mood = correct ? (streak > 1 ? 'streak' : 'cheer') : 'pass'
+        const reaction = streak === 0 ? 'pass' : streak === 1 ? 'first' : streak === 2 ? 'second' : 'streak'
+        timerMood = undefined
+        board.react(mood, sampleLine(reaction), true)
         audio.play(correct ? 'correct' : 'pass')
       }
       render(now)
     }
-
-    const button = (x: number, color: number, text: string, correct: boolean) => {
-      const zone = this.add.zone(x, 462, 380, 84).setInteractive({ useHandCursor: true })
-        .on('pointerup', () => { if (buttonsVisible) advance(correct) })
-      const caption = label(x, 462, text, 30)
-      const layout = (portrait: boolean, visible: boolean) => {
-        const y = portrait ? 875 : 462
-        const height = portrait ? 148 : 84
-        if (visible) board.fillStyle(color).fillRoundedRect(x - 190, y - height / 2, 380, height, 26)
-        if (visible) zone.setInteractive({ useHandCursor: true })
-        else zone.disableInteractive()
-        zone.setY(y).setSize(380, height)
-        caption.setVisible(visible).setY(y).setFontSize(portrait ? 48 : 30)
-      }
-      return { caption, layout }
-    }
-    const left = button(274, 0xffa897, '←   Pass', false)
-    const right = button(686, 0xbdf683, 'Got it   →', true)
-    const pass = left.caption
-    const got = right.caption
 
     const orientation = matchMedia('(orientation: portrait)')
     const layout = () => {
@@ -152,23 +157,13 @@ class Round extends Phaser.Scene {
       const portrait = orientation.matches && !sideways
       const boardHeight = portrait ? 1050 : 540
       exitRound.hidden = !round || !setup.hidden || finished
-      buttonsVisible = !starting && (finished || !tiltOptions.active || !receivedMotion)
+      const buttonsVisible = !starting && (finished || !tiltOptions.active || !receivedMotion)
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
       // Phaser uses the same camera transform for rendering and pointer hit testing.
       this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
-      title.setY(portrait ? 140 : 65).setFontSize(portrait ? 54 : 32)
-      const top = portrait ? 235 : 112
-      const height = portrait ? (buttonsVisible ? 475 : 635) : (buttonsVisible ? 266 : 365)
-      board.clear()
-      board.fillStyle(0x8672ed).fillRoundedRect(84, top + 11, 792, height, 36)
-      board.fillStyle(0xfff7e6).fillRoundedRect(84, top, 792, height, 36)
-      status.setY(portrait ? 325 : 163).setFontSize(portrait ? 46 : 24)
-      prompt.setY(portrait ? (buttonsVisible ? 475 : 555) : (buttonsVisible ? 247 : 287))
-      hint.setY(portrait ? (buttonsVisible ? 620 : 750) : (buttonsVisible ? 332 : 400)).setFontSize(portrait ? 46 : 24)
-      left.layout(portrait, buttonsVisible)
-      right.layout(portrait, buttonsVisible)
+      board.layout(portrait, buttonsVisible, finished)
     }
     layout()
     function updateControls() {
@@ -292,14 +287,19 @@ class Round extends Phaser.Scene {
         duration: playOptions.durationSeconds,
       }
       countdown = preparation
-      status.setText('GET READY')
-      prompt.setFontSize(82).setText('3')
-      hint.setText('Hold the screen facing your teammates')
+      streak = reactionUntil = 0
+      timerMood = undefined
+      board.react('smug')
+      ready(3)
       setup.hidden = true
       updateLandscape()
       void audioReady.then(() => {
         if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
       })
+    }
+
+    function ready(seconds: number) {
+      board.show(String(seconds), 'GET READY', 'Hold the screen facing your teammates')
     }
 
     function updateCountdown(now: number) {
@@ -308,7 +308,8 @@ class Round extends Phaser.Scene {
       if (seconds > 0) {
         if (seconds !== countdown.seconds) {
           countdown.seconds = seconds
-          prompt.setText(String(seconds))
+          ready(seconds)
+          board.react(seconds === 2 ? 'smile' : 'cheer')
           audio.play(countdownCues[seconds - 1])
         }
         return
@@ -319,8 +320,6 @@ class Round extends Phaser.Scene {
       previousWord = undefined
       countdown = undefined
       lastBeat = -1
-      pass.setText('←   Pass')
-      got.setText('Got it   →')
       start.disabled = false
       starting = false
       layout()
@@ -335,12 +334,11 @@ class Round extends Phaser.Scene {
         finished = true
         audio.stop()
         audio.play('end')
+        const record = round.score > best
+        const result = record ? 'best' : 'flat'
+        board.react(result, sampleLine(result))
         saveBest(round.score)
-        status.setText('ROUND COMPLETE  •  0s')
-        prompt.setFontSize(82).setText(String(round.score))
-        hint.setText('Personal best  •  ' + best)
-        pass.setText('Change list')
-        got.setText('Play again')
+        board.show(String(round.score), 'ROUND COMPLETE  •  0s', record ? 'New personal best!' : 'Personal best  •  ' + best)
         updateLandscape()
         return
       }
@@ -350,12 +348,13 @@ class Round extends Phaser.Scene {
         audio.play('beat')
         lastBeat = beat
       }
-      status.setText('TIME LEFT  ' + seconds + 's')
-      if (prompt.text !== round.word) {
-        prompt.setFontSize(82).setText(round.word)
-        if (prompt.width > 720) prompt.setFontSize(Math.floor(82 * 720 / prompt.width))
+      // Sample once when the clock reaction appears, not on every animation frame.
+      const urgency = seconds <= 3 ? 'panic' : seconds <= 10 ? 'sweat' : 'smug'
+      if (now >= reactionUntil && timerMood !== urgency) {
+        timerMood = urgency
+        board.react(urgency, urgency === 'smug' ? '' : sampleLine(urgency))
       }
-      hint.setText('Score  ' + round.score + '     •     Best  ' + best)
+      board.show(round.word, 'TIME LEFT  ' + seconds + 's', 'Score  ' + round.score + '     •     Best  ' + best, seconds <= 10)
     }
 
     saveBest(0)
@@ -369,6 +368,6 @@ class Round extends Phaser.Scene {
 
 new Phaser.Game({
   type: Phaser.CANVAS, parent: 'game', width: 960, height: 540,
-  backgroundColor: '#211949', scene: Round,
+  transparent: true, scene: Round,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }
 })

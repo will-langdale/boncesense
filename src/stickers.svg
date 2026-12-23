@@ -1,0 +1,251 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800">
+<defs>
+  <filter id="cut" x="-30%" y="-30%" width="160%" height="160%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="edge"/>
+    <feFlood flood-color="#fff6df"/>
+    <feComposite in2="edge" operator="in"/>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse">
+    <rect width="32" height="32" fill="#fffbe9"/>
+    <path d="M0 0H16V16H0ZM16 16H32V32H16Z" fill="#100d16"/>
+  </pattern>
+  <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="2" fill="#130c1c"/>
+  </pattern>
+  <g id="bolt" transform="translate(-70 -90)">
+    <path d="M80 14 15 101 60 95 36 165 125 65 80 71 119 14Z" fill="#ffea23"/>
+    <path d="M36 165 76 85 15 101 60 95Z M80 71 119 14 105 14 65 74Z" stroke="none" fill="#ff9c19"/>
+    <path d="M77 34 52 66" stroke="white"/>
+  </g>
+  <g id="truck">
+    <rect x="-12" y="-14" width="24" height="28" rx="4" fill="#aaa2b1"/>
+    <path d="M-29 6V-5H-8L0 -10 8 -5H29V6Z" fill="#fffef5"/>
+    <rect x="-36" y="-12" width="15" height="26" rx="5" fill="#ffed31"/>
+    <rect x="21" y="-12" width="15" height="26" rx="5" fill="#ffed31"/>
+    <circle r="4" fill="#c3bfca" stroke-width="2"/>
+  </g>
+  <g id="bones">
+    <rect x="-26" y="-136" width="52" height="272" rx="26" fill="#ff456c"/>
+    <use href="#truck" y="-98"/><use href="#truck" y="98"/>
+  </g>
+  <g id="skull">
+    <use href="#bones" transform="rotate(-55)"/><use href="#bones" transform="rotate(55)"/>
+    <path fill="#fffce6" d="M-82 -21C-108 -88 -33 -107 -12 -58H13C44 -112 110 -80 83 -20Q118 33 57 44L50 69 16 73 12 60 7 74 -51 70 -56 43Q-118 29 -82 -21Z"/>
+    <path d="M-81 14Q-66 28 -43 30L-38 66 -51 65 -54 39Q-80 31 -81 14M60 -74 45 -56 58 -52 39 -36" fill="url(#dots)" stroke-width="3"/>
+    <path d="M-73 -46Q-52 -65 -23 -27Q-24 3 -49 -6Q-77 -13 -73 -46M73 -46Q52 -65 23 -27Q24 3 49 -6Q77 -13 73 -46M-3 2 -10 11M4 2 10 11M-32 48V68M-11 48V68M30 50V68"/>
+    <path d="M-57 -37l17 16m-17 0 17 -16M42 -28H57" stroke="#ff3e88" fill="none"/>
+  </g>
+  <g id="fly">
+    <path fill="#92faff" d="M-10 11C-87 5 -107 -50 -66 -52Q-28 -52 -10 11C-32 -86 51 -90 28 -38Q21 -15 -10 11Z"/>
+    <path d="M-68 -38Q-60 -39 -54 -33M-1 -48 5 -58" stroke="white"/>
+    <path d="M-38 45 -55 62H-69M-10 50 -16 71 -30 74M17 42 29 58H44M41 -7 53 -40 65 -42" fill="none"/>
+    <ellipse cx="-6" cy="24" rx="52" ry="32" fill="#271b31"/>
+    <path d="M-33 1Q-45 21 -32 48M-12 2Q-24 23 -11 49" stroke="#9971fe" fill="none" stroke-width="10"/>
+    <path d="M3 9Q62 -18 96 -12L90 13Q64 42 52 9Q54 41 21 35Z"/>
+    <path d="M21 11 31 22M33 8 41 16M68 -1 77 9" stroke="#fff" stroke-width="4"/>
+  </g>
+  <g id="heart">
+    <path fill="#ff354e" d="M0 70C-164 -20 -52 -112 0 -48C53 -114 167 -18 0 70Z"/>
+    <path d="M-67 -27Q-62 -51 -37 -51" fill="none" stroke="#fff"/>
+    <path d="M0 -50 -21 -3 4 -10 -8 35 28 -26 5 -21 14 -56" fill="#ffe742"/>
+    <path d="M-18 -73 -32 -99M3 -75 9 -112M24 -70 47 -95" stroke="#ffe423"/>
+  </g>
+  <g id="can">
+    <path fill="#48e9ef" d="M-52 -110H52L64 -88V93L50 110H-50L-64 93V-88Z"/>
+    <path fill="url(#dots)" stroke="none" d="M21 -88H60V90L46 104H-4Q60 15 21 -88"/>
+    <path d="M-62 -90H62M-61 90H61M-52 -67V30" fill="none" stroke-width="4"/>
+    <path d="M-55 -111H55M-52 110H52" stroke-width="13"/>
+    <path d="M-55 -111H55M-52 110H52" stroke="white" stroke-width="4"/>
+    <path d="M-63 31 63 -51V-31L-63 51Z" fill="#ff499b"/>
+    <use href="#skull" transform="rotate(-10) scale(.53)"/>
+    <path d="M-38 68H11M22 68H31" stroke-width="8"/>
+    <path d="M-9 -127Q-26 -181 -40 -166T-9 -127M11 -131Q15 -184 33 -175T11 -131M30 -130Q72 -170 73 -152T30 -130" fill="#5af0ff"/>
+  </g>
+  <g id="deck">
+    <rect x="-48" y="-167" width="96" height="334" rx="48" fill="url(#checks)"/>
+    <path d="M-46 -87H46V86H-46Z" fill="#ff5099"/>
+    <path d="M-45 82V-18Q-39 6 -28 11Q-34 -22 -6 -60Q-9 -3 8 12Q23 -4 28 -34Q51 -5 45 82Z" fill="#ff6931"/>
+    <path d="M-36 82Q-40 38 -20 18L-14 42 0 9 12 45 29 19 37 82Z" fill="#ffe920"/>
+    <use href="#truck" transform="translate(0 -103) scale(1.24)"/>
+    <use href="#truck" transform="translate(0 103) scale(1.24)"/>
+    <path fill="#97ff32" d="M-22 54C-45 19 -17 4 0 26C9 3 42 11 25 50Q45 78 0 79Q-44 76 -22 54Z"/>
+    <path d="M-17 35V42M16 35V42M-19 58H20"/>
+  </g>
+  <g id="record">
+    <circle r="90" fill="#100d16"/>
+    <path fill="none" d="M-72 -29A78 78 0 0 1 -24 -74M-61 -22Q-49 -52 -25 -60M73 18Q62 56 23 72M61 16Q57 42 25 58" stroke="#f8f3e5" stroke-width="4"/>
+    <circle r="44" fill="#d2fd27"/>
+    <circle r="7"/>
+  </g>
+  <g id="tape"><path fill="url(#checks)" d="M-145 -24H149L142 -14 150 0 139 8 148 24H-147L-140 10 -149 2 -139 -11Z"/></g>
+  <g id="pin">
+    <circle r="66" fill="#b1ff2e"/>
+    <path d="M-35 -31l18 18m0 -18 -18 18M17 -31l18 18m0 -18 -18 18M-41 9Q-4 63 41 5M-45 17l9 -15M35 -1l12 13" fill="none" stroke-width="9"/>
+  </g>
+  <g id="lily">
+    <path fill="#46da7c" d="M5 13 64 60C-9 100 -143 30 -79 -15Q-13 -56 72 -15Q133 26 88 48Z"/>
+    <path d="M-78 8Q-97 29 -48 45M-33 49l12 3" stroke="#c9ff44" fill="none"/>
+    <path fill="#ff519a" d="M0 24Q-55 21 -74 -36L-40 -27 -51 -70 -17 -48 0 -94 21 -48 49 -74 43 -29 74 -43Q65 13 0 24Z"/>
+    <path fill="#ffb6e5" d="M0 24Q-29 12 -43 -33L-12 -14 0 -53 18 -14 48 -34Q33 15 0 24Z"/>
+    <path fill="#ffe126" d="M-24 17Q0 -27 24 17Q0 30 -24 17Z"/>
+  </g>
+  <g id="star">
+    <path d="M0 -86 28 -31 91 -23 46 19 56 80 0 50 -56 80 -45 18 -89 -24 -28 -32Z" fill="#ff4ea6"/>
+    <path d="M-25 -12 -13 2M-25 2 -13 -12M13 -12 25 2M13 2 25 -12M-22 18 Q-4 38 20 16" fill="none" stroke-width="8"/>
+    <path d="M0 -61 -10 -39" stroke="white"/>
+  </g>
+  <g id="punk">
+    <path d="M-55 -33 -85 -105 -29 -70 -40 -139 1 -85 18 -152 33 -72 83 -117 58 -32Z" fill="#ff4083"/>
+    <path d="M-14 -48 -21 -92 7 -50 25 -86 28 -47" fill="#ffbd15"/>
+    <path fill="#a4fb17" d="M-76 -5C-102 -70 -32 -90 -15 -42H15C35 -93 102 -62 77 -5C140 66 -132 75 -76 -5Z"/>
+    <path d="M-70 -36 -24 -24Q-42 12 -70 -36M70 -36 24 -24Q42 12 70 -36" fill="#fff8df"/>
+    <path d="M-49 -25v5M49 -25v5M-8 -4l-2 4M8 -4l2 4M-57 4Q0 32 56 3M-67 -2l9 -5M63 -7l9 6"/>
+    <path fill="#ff5786" d="M-7 20Q12 17 37 11C39 48 104 42 68 76C33 109 -5 53 -7 20Z"/>
+    <path d="M15 22Q19 40 37 51" fill="none" stroke-width="4"/>
+    <path d="M-60 29c-15 28 15 32 12 11" fill="none" stroke-width="9"/>
+    <path d="M-60 29c-15 28 15 32 12 11" fill="none" stroke="#ffcf27" stroke-width="3"/>
+  </g>
+  <g id="fish">
+    <path d="M52 0H-82M-48 -32V30M-24 -23V27M0 -20V17M24 -15V16" stroke-width="18"/>
+    <path d="M52 0H-82M-48 -32V30M-24 -23V27M0 -20V17M24 -15V16" stroke="#fffbea" stroke-width="8"/>
+    <path d="M-64 -48Q-119 -60 -137 -9L-110 1 -137 12Q-114 54 -64 45ZM38 0 98 -41Q76 0 98 41Z" fill="#fffbea"/>
+    <path d="M-104 -22l18 18m-18 0 18 -18" stroke-width="8"/>
+  </g>
+  <g id="wing">
+    <path d="M22 -18C83 -7 128 -69 157 -79Q161 -41 120 -24L143 -30Q137 -4 89 5L114 5Q90 35 34 26Z" fill="#fff8dc"/>
+    <path d="M58 -4Q92 -9 120 -24M59 10 89 5" fill="none" stroke-width="4"/>
+  </g>
+  <g id="eye">
+    <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+    <path d="M-27 22V68Q-25 86 -17 70V53Q-7 41 -5 58V91Q2 111 8 88V37H17V65Q26 78 28 61V23Z" fill="#ff4592"/>
+    <circle r="49" fill="#fffbea"/><circle r="34" fill="#28dfe8"/><circle r="18"/>
+    <circle cx="-10" cy="-10" r="9" fill="white" stroke="none"/>
+    <path d="M-7 -51 -10 -78M-34 -41 -52 -61M24 -46 34 -68M45 -31 58 -40"/>
+  </g>
+  <g id="tadpole">
+    <path fill="#64efce" d="M-38 29Q40 67 63 -4Q76 -37 112 -46C53 -71 34 12 -12 -22Z"/>
+    <circle cx="-49" r="44" fill="#64efce"/>
+    <path d="M-80 -10Q-65 -22 -48 -10M-60 13Q-44 23 -30 5" fill="none"/>
+    <circle cx="-63" cy="-6" r="5"/>
+    <path d="M-23 -12l-6 6m16 2 -6 6" stroke-width="4"/>
+  </g>
+  <g id="mushroom">
+    <path d="M-28 -15Q-26 7 -51 51C-68 97 66 94 48 51Q23 9 27 -16Z" fill="#ffefcc"/>
+    <path d="M-20 31 18 52M-20 52 18 31" stroke-width="8"/>
+    <path d="M-87 0C-77 -116 67 -120 87 -2Q89 26 42 13Q0 -7 -50 14Q-89 22 -87 0Z" fill="#ff3d58"/>
+    <g fill="#fff5db" stroke-width="4">
+      <circle cx="-45" cy="-19" r="13"/><circle cy="-57" r="19"/><circle cx="47" cy="-23" r="11"/>
+    </g>
+  </g>
+  <g id="plaster">
+    <rect x="-105" y="-29" rx="29" width="210" height="58" fill="#ffbc69"/>
+    <path d="M-32 -29V29H32V-29Z" fill="url(#dots)"/>
+    <path d="M-80 0H-51M50 0H80" stroke-dasharray="1 13" stroke-width="8"/>
+  </g>
+  <g id="cassette">
+    <rect x="-105" y="-66" width="210" height="132" rx="10" fill="#ae83ff"/>
+    <path d="M-92 -50H92V32H-92Z" fill="#fffbea"/>
+    <path d="M-92 -41H92M-92 -27H92" stroke="#ff6b54" stroke-width="13"/>
+    <rect x="-72" y="-23" width="144" height="46" rx="23"/>
+    <path d="M-45 0H43" stroke="white" stroke-dasharray="2 85" stroke-width="27"/>
+    <path d="M-70 64 -54 39H54L70 64Z" fill="#68519e"/>
+  </g>
+  <g id="daisy">
+    <path d="M-23 -40C-80 -107 -118 -10 -48 -8C-139 17 -61 97 -22 36C-48 129 60 110 27 38C91 110 115 -2 47 -3C123 -31 48 -104 23 -40C55 -112 -65 -125 -23 -40Z" fill="#fff4c5"/>
+    <circle r="39" fill="#ffcd27"/>
+    <path d="M-18 -15 -7 -3M-18 -3 -7 -15M11 -12V-4M-15 12Q0 1 18 13" fill="none"/>
+  </g>
+  <g id="fangs">
+    <path fill="#ff3c84" d="M-105 -9Q-74 -81 -8 -53Q19 -75 46 -51L105 -13Q24 97 -54 41Z"/>
+    <path d="M-83 -12Q-52 -37 -11 -26Q45 -42 80 -11Q-5 68 -83 -12Z"/>
+    <path fill="#fff7e7" d="M-76 -13Q-45 -39 -10 -26Q42 -39 77 -11L55 17 45 -8 -40 -6 -54 24Z"/>
+    <path d="M-1 -26V-10M20 -29V-11M-23 -27V-11"/>
+  </g>
+  <g id="wheel">
+    <circle r="73" fill="#ffc716"/><circle r="50" fill="#ff465c"/>
+    <circle r="35" fill="#b1ccfb"/><circle r="16"/>
+    <circle r="26" fill="none" stroke-width="8" stroke-dasharray="1 19.4"/>
+    <path d="M-55 -30Q-41 -56 -17 -59" stroke="#fff" fill="none"/>
+  </g>
+  <g id="pad">
+    <path d="M0 6 91 -20C107 48 36 73 -27 63C-144 43 -88 -92 39 -62Q59 -58 73 -48Z" fill="#71df36"/>
+    <path d="M0 6 -58 28M0 6 -28 -42M0 6 33 35M0 6 -65 -12" stroke="#22985a" stroke-width="5"/>
+    <ellipse cx="-42" cy="-19" rx="14" ry="10" fill="#4cf7fc" stroke-width="4"/>
+  </g>
+  <g id="webbed-foot">
+    <path d="M-12 36Q-18 6 -52 -26L-21 -19 -6 -61 10 -19 47 -46Q20 5 22 39Q6 65 -12 36Z" fill="#b4ff37"/>
+    <g fill="#86e92a"><circle cx="-53" cy="-28" r="13"/><circle cx="-6" cy="-62" r="13"/><circle cx="50" cy="-48" r="13"/></g>
+    <path d="M-4 -34 0 -6M-28 -12 -13 1M27 -17 13 0" stroke-width="4"/>
+  </g>
+  <g id="wall" fill="#100c17" stroke="#100c17" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- First layer of torn checks, records and spare parts. -->
+    <use href="#record" transform="translate(55 49) rotate(15)"/>
+    <use href="#tape" transform="translate(272 72) rotate(-29)"/>
+    <use href="#wheel" transform="translate(476 66) rotate(-5) scale(1.3)"/>
+    <use href="#heart" transform="translate(696 76) rotate(-25)"/>
+    <use href="#tape" transform="translate(863 112) rotate(39)"/>
+    <use href="#pad" transform="translate(1158 71) rotate(29) scale(1.35)"/>
+    <use href="#deck" transform="translate(40 312) rotate(-25) scale(1.12)"/>
+    <use href="#pad" transform="translate(282 256) rotate(41) scale(1.2)"/>
+    <use href="#cassette" transform="translate(470 299) rotate(-30)"/>
+    <use href="#record" transform="translate(834 258) scale(1.4)"/>
+    <use href="#record" transform="translate(1211 342) rotate(-13) scale(1.23)"/>
+    <use href="#pin" transform="translate(986 443) rotate(-14) scale(1.3)"/>
+    <use href="#tape" transform="translate(127 542) rotate(-37) scale(1.3)"/>
+    <use href="#heart" transform="translate(323 607) rotate(-15)"/>
+    <use href="#bolt" transform="translate(494 508) rotate(-17) scale(1.55)"/>
+    <use href="#deck" transform="translate(693 514) rotate(55)"/>
+    <use href="#pad" transform="translate(897 596) rotate(18) scale(1.4)"/>
+    <use href="#tape" transform="translate(1109 603) rotate(26) scale(1.5)"/>
+    <use href="#lily" transform="translate(64 727) rotate(12)"/>
+    <use href="#pin" transform="translate(456 736) rotate(22)"/>
+    <use href="#tape" transform="translate(664 743) rotate(-15)"/>
+    <use href="#fish" transform="translate(1086 751) rotate(21)"/>
+    <!-- Die-cut emblems. -->
+    <use href="#mushroom" transform="translate(159 20) rotate(25) scale(.85)"/>
+    <use href="#fly" transform="translate(378 91) rotate(-17) scale(.81)"/>
+    <use href="#bolt" transform="translate(276 142) rotate(9) scale(1.05)"/>
+    <use href="#skull" transform="translate(126 187) rotate(-18) scale(.88)"/>
+    <use href="#plaster" transform="translate(28 110) rotate(38) scale(.57)"/>
+    <use href="#pin" transform="translate(369 244) rotate(13) scale(.83)"/>
+    <use href="#lily" transform="translate(135 357) rotate(-11)"/>
+    <use href="#star" transform="translate(30 457) rotate(-19) scale(.81)"/>
+    <use href="#eye" transform="translate(284 407) rotate(15) scale(.86)"/>
+    <use href="#tadpole" transform="translate(310 520) rotate(-21) scale(.88)"/>
+    <use href="#cassette" transform="translate(47 609) rotate(27) scale(.87)"/>
+    <use href="#punk" transform="translate(177 617) rotate(-15) scale(1.12)"/>
+    <use href="#daisy" transform="translate(317 730) rotate(28) scale(1.15)"/>
+    <use href="#bolt" transform="translate(140 773) rotate(27) scale(.77)"/>
+    <use href="#star" transform="translate(568 132) rotate(20)"/>
+    <use href="#fish" transform="translate(822 63) rotate(-20) scale(.9)"/>
+    <use href="#can" transform="translate(635 365) rotate(17)"/>
+    <use href="#wheel" transform="translate(503 607) rotate(28)"/>
+    <use href="#fly" transform="translate(652 707) rotate(-17)"/>
+    <use href="#plaster" transform="translate(801 668) rotate(49)"/>
+    <use href="#star" transform="translate(961 97) rotate(-24) scale(.84)"/>
+    <use href="#fangs" transform="translate(1153 33) rotate(13) scale(.9)"/>
+    <use href="#heart" transform="translate(1242 215) rotate(-11) scale(.83)"/>
+    <use href="#deck" transform="translate(1072 212) rotate(34) scale(1.14)"/>
+    <use href="#daisy" transform="translate(899 200) rotate(-31) scale(.73)"/>
+    <use href="#fly" transform="translate(922 339) rotate(16) scale(.96)"/>
+    <use href="#fish" transform="translate(1125 397) rotate(-24) scale(.87)"/>
+    <use href="#bolt" transform="translate(1236 435) rotate(12) scale(.94)"/>
+    <use href="#lily" transform="translate(1137 537) rotate(12) scale(.95)"/>
+    <use href="#can" transform="translate(953 586) rotate(-16) scale(.98)"/>
+    <use href="#wheel" transform="translate(1205 715) scale(1.2)"/>
+    <use href="#mushroom" transform="translate(1101 710) rotate(29) scale(.85)"/>
+    <use href="#tadpole" transform="translate(859 765) rotate(-14)"/>
+    <use href="#plaster" transform="translate(13 764) rotate(-36) scale(.79)"/>
+    <use href="#webbed-foot" transform="translate(225 290) rotate(23) scale(.55)"/>
+    <use href="#webbed-foot" transform="translate(454 162) rotate(-26) scale(.62)"/>
+    <use href="#plaster" transform="translate(1170 619) rotate(-21) scale(.52)"/>
+    <use href="#bolt" transform="translate(774 360) rotate(21) scale(.68)"/>
+  </g>
+</defs>
+<style>#wall > use { filter: url(#cut) }</style>
+<use href="#wall"/>
+<use href="#wall" x="-1280"/><use href="#wall" x="1280"/>
+<use href="#wall" y="-800"/><use href="#wall" y="800"/>
+<use href="#wall" x="1280" y="-800"/><use href="#wall" x="-1280" y="800"/>
+</svg>
