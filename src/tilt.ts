@@ -61,7 +61,7 @@ export function setupTiltOptions() {
     } else if (!orientation || !window.isSecureContext || permission === 'denied') {
       status.textContent = 'Motion access is unavailable. Use the buttons or arrow keys.'
     } else {
-      status.textContent = 'The buttons stay available until the game detects tilt.'
+      status.textContent = 'The buttons stay available until a tilt records an answer.'
     }
   }
 
