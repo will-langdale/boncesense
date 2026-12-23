@@ -245,3 +245,7 @@ body.sideways-round #game:has(#setup[hidden]) {
 }
 #round-drawer .quick-settings button { flex: 1 0 44% }
 #quick-landscape { flex-shrink: 0 }
+
+dialog label:has(input:disabled) { opacity: .55 }
+dialog input:disabled { cursor: default }
+#motion-access { font-family: Nunito, sans-serif }

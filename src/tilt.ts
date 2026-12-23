@@ -49,6 +49,8 @@ const preferenceKey = 'boncesense.tilt'
 export function setupTiltOptions() {
   const dialog = document.querySelector<HTMLDialogElement>('#options')!
   const toggle = document.querySelector<HTMLInputElement>('#tilt-enabled')!
+  const quick = document.querySelector<HTMLInputElement>('#quick-tilt')!
+  const allow = document.querySelector<HTMLButtonElement>('#motion-access')!
   const status = document.querySelector<HTMLElement>('#tilt-status')!
   const orientation = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {
     requestPermission?: () => Promise<string>
@@ -67,22 +69,31 @@ export function setupTiltOptions() {
     // The setting remains usable for this visit.
   }
 
+  const supported = Boolean(orientation || motion) && window.isSecureContext
+  const canRead = () => supported && permission === 'granted'
+
   function updateStatus() {
-    if (!toggle.checked) {
-      status.textContent = ''
-    } else if ((!orientation && !motion) || !window.isSecureContext || permission === 'denied') {
+    toggle.disabled = quick.disabled = !canRead() || !hasReadings
+    allow.hidden = !supported || !permissionSource?.requestPermission || permission === 'granted'
+    allow.disabled = Boolean(pending)
+    if (!supported || permission === 'denied') {
       status.textContent = 'Motion access is unavailable. Use the buttons or arrow keys.'
+    } else if (permission === 'prompt') {
+      status.textContent = 'Allow motion access to check whether Tilt is available.'
     } else if (hasReadings) {
       status.textContent = 'Motion readings are available.'
     } else if (location.protocol === 'file:') {
-      status.textContent = 'Waiting for motion readings. If tilt does not respond, open the game on an HTTPS site or use the buttons.'
+      status.textContent = 'Waiting for motion readings. If none arrive, open the game on an HTTPS site to test Tilt.'
     } else {
-      status.textContent = 'Waiting for motion readings. The buttons stay available while you wait.'
+      status.textContent = 'Waiting for motion readings. Move the phone gently to check availability.'
+    }
+    for (const checkbox of [toggle, quick]) {
+      checkbox.closest('label')!.title = toggle.disabled ? status.textContent : ''
     }
   }
 
   function requestAccess() {
-    if (!toggle.checked || !permissionSource?.requestPermission || permission !== 'prompt') return
+    if (!supported || !permissionSource?.requestPermission || permission === 'granted') return
     if (pending) return pending
     pending = (async () => {
       try {
@@ -90,27 +101,29 @@ export function setupTiltOptions() {
       } catch {
         permission = 'denied'
       }
-      updateStatus()
     })()
-    void pending.then(() => { pending = undefined })
+    updateStatus()
+    void pending.then(() => {
+      pending = undefined
+      updateStatus()
+    })
     return pending
   }
 
+  allow.addEventListener('click', requestAccess)
   toggle.addEventListener('change', () => {
     try {
       localStorage.setItem(preferenceKey, String(toggle.checked))
     } catch {
       // The setting remains usable for this visit.
     }
-    if (toggle.checked && permission === 'denied') permission = 'prompt'
-    requestAccess()
-    updateStatus()
   })
   updateStatus()
 
   return {
     dialog,
-    requestAccess,
+    requestSavedAccess: () => toggle.checked && permission === 'prompt' ? requestAccess() : undefined,
+    canRead,
     toggle,
     setHasReadings(available: boolean) {
       if (hasReadings === available) return
@@ -118,7 +131,7 @@ export function setupTiltOptions() {
       updateStatus()
     },
     get active() {
-      return toggle.checked && Boolean(orientation || motion) && window.isSecureContext && permission === 'granted'
+      return toggle.checked && hasReadings && canRead()
     },
   }
 }

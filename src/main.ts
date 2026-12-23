@@ -123,7 +123,6 @@ class Round extends Phaser.Scene {
     let countdown: { deadline: number; seconds: number; duration: number } | undefined
     let active = true
     const tilt = new TiltGesture()
-    let usableTilt = false
     let hasOrientation = false
     let reading: { facingUp: number; at: number; source: 'orientation' | 'motion' } | undefined
     let orientationLocked = false
@@ -198,7 +197,7 @@ class Round extends Phaser.Scene {
       document.body.classList.toggle('sideways-round', sideways)
       if (tools.hidden && drawer.open) drawer.close()
       fullscreen.hidden = !document.fullscreenEnabled || !tools.hidden
-      const buttonsVisible = !starting && (finished || !tiltOptions.active || !usableTilt)
+      const buttonsVisible = !starting && (finished || !tiltOptions.active)
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
@@ -213,7 +212,6 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
-      setUsableTilt(false)
       setup.hidden = false
       audio.menu(true)
       updateLandscape()
@@ -253,10 +251,8 @@ class Round extends Phaser.Scene {
     document.addEventListener('fullscreenchange', updateLandscape)
     playOptions.landscape.addEventListener('change', updateLandscape)
     function updateTilt() {
-      hasOrientation = false
-      reading = undefined
-      setUsableTilt(false)
-      updateControls()
+      layout()
+      resumeTilt()
     }
     tiltOptions.toggle.addEventListener('change', updateTilt)
     const onKeyDown = (event: KeyboardEvent) => {
@@ -272,33 +268,29 @@ class Round extends Phaser.Scene {
       void startRound(selected.words[difficulty.value as Difficulty])
     }
 
-    function setUsableTilt(usable: boolean) {
-      usableTilt = usable
-      tiltOptions.setHasReadings(usable)
-    }
-
     function sampleTilt(facingUp: number | undefined, now: number, source: 'orientation' | 'motion') {
-      if ((!round && !countdown) || finished || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active) return
+      if (!tiltOptions.canRead()) return
+      const wasAvailable = Boolean(reading)
       if (facingUp === undefined) {
         if (reading?.source !== source) return
         reading = undefined
-        setUsableTilt(false)
         tilt.reset()
-        if (round) layout()
-        return
+      } else {
+        if (reading?.source !== source) tilt.reset()
+        reading = { facingUp, at: now, source }
       }
-      if (reading?.source !== source) tilt.reset()
-      reading = { facingUp, at: now, source }
-      if (!usableTilt) {
-        setUsableTilt(true)
-        if (round) layout()
+      if (wasAvailable !== Boolean(reading)) {
+        tiltOptions.setHasReadings(Boolean(reading))
+        if (round && !finished) layout()
       }
-      if (drawer.open || tiltOptions.dialog.open) return
+      if (facingUp === undefined || (!round && !countdown) || finished || exitPromptAt !== undefined ||
+          !setup.hidden || !tiltOptions.active || drawer.open || tiltOptions.dialog.open) return
       const correct = tilt.sampleFacingUp(facingUp, now)
       if (round && correct !== undefined) advance(correct)
     }
 
     const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
+      if (!tiltOptions.canRead()) return
       const now = performance.now()
       if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) {
         hasOrientation = false
@@ -372,14 +364,11 @@ class Round extends Phaser.Scene {
       passes = 0
       audio.menu(false)
       const audioReady = audio.unlock()
-      const access = tiltOptions.requestAccess()
+      const access = tiltOptions.requestSavedAccess()
       if (access) await access
       if (!active) return
 
       audio.stop()
-      setUsableTilt(false)
-      reading = undefined
-      hasOrientation = false
       words = deck
       round = undefined
       finished = false
@@ -395,6 +384,7 @@ class Round extends Phaser.Scene {
       ready(3)
       setup.hidden = true
       updateLandscape()
+      resumeTilt()
       void audioReady.then(() => {
         if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
       })
