@@ -7,12 +7,14 @@ export type Difficulty = typeof difficulties[number]
 
 type Category = {
   name: string
+  topic: string
   words: Record<Difficulty, readonly string[]>
 }
 
 export const categories: readonly Category[] = [
   {
     name: 'Animals',
+    topic: 'Nature',
     words: {
       Easy: [
         'Dog', 'Cat', 'Cow', 'Horse', 'Pig', 'Sheep', 'Goat', 'Chicken', 'Duck', 'Rabbit',
@@ -54,6 +56,7 @@ export const categories: readonly Category[] = [
   },
   {
     name: 'Movies',
+    topic: 'Entertainment',
     words: {
       Easy: [
         'Frozen', 'Toy Story', 'Finding Nemo', 'The Lion King', 'Shrek', 'Moana', 'Cars', 'Inside Out', 'Despicable Me', 'Kung Fu Panda',
@@ -95,6 +98,7 @@ export const categories: readonly Category[] = [
   },
   {
     name: 'Food',
+    topic: 'Food & drink',
     words: {
       Easy: [
         'Apple', 'Banana', 'Orange', 'Pear', 'Peach', 'Plum', 'Pineapple', 'Mango', 'Watermelon', 'Grapes',
@@ -136,6 +140,7 @@ export const categories: readonly Category[] = [
   },
   {
     name: 'Celebrities',
+    topic: 'Entertainment',
     words: {
       Easy: [
         'Taylor Swift', 'Ariana Grande', 'Billie Eilish', 'Olivia Rodrigo', 'Sabrina Carpenter', 'Dua Lipa', 'Ed Sheeran', 'Harry Styles', 'Justin Bieber', 'Selena Gomez',
@@ -175,7 +180,7 @@ export const categories: readonly Category[] = [
       ],
     },
   },
-  ...musicCategories,
-  britishHistory,
-  ...geographyCategories,
+  ...musicCategories.map(list => ({ ...list, topic: 'Music' })),
+  { ...britishHistory, topic: 'History' },
+  ...geographyCategories.map(list => ({ ...list, topic: 'Geography' })),
 ]

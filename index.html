@@ -33,12 +33,12 @@
         </svg>
       </h1>
       <form>
-        <label>Category
+        <label><span id="category-label">Category</span>
           <span class="field">
             <svg viewBox="0 0 32 32" aria-hidden="true">
               <path id="category-icon" fill="#ff62b5"/>
             </svg>
-            <select id="category"></select>
+            <button id="category" type="button" aria-haspopup="dialog" aria-labelledby="category-label category"></button>
           </span>
         </label>
         <label>Difficulty
@@ -58,6 +58,21 @@
     <button type="button" id="round-tools" aria-label="Round tools" aria-haspopup="dialog" aria-controls="round-drawer" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>
     <button type="button" id="results-options" aria-label="Options" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>
   </header>
+  <dialog id="lists" aria-labelledby="lists-title">
+    <div class="list-heading">
+      <h2 id="lists-title" tabindex="-1" autofocus>Word lists</h2>
+      <button id="cancel-list">Cancel</button>
+    </div>
+    <div class="list-filters">
+      <input type="search" placeholder="Search lists" aria-label="Search lists">
+      <select aria-label="Topic"><option value="">All topics</option></select>
+    </div>
+    <div class="list-summary">
+      <span role="status"></span>
+      <button id="clear-lists">Clear filters</button>
+    </div>
+    <div id="list-results"></div>
+  </dialog>
   <dialog id="round-drawer" aria-labelledby="round-drawer-title">
     <div class="drawer-heading">
       <h2 id="round-drawer-title">Round tools</h2>

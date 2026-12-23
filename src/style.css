@@ -80,7 +80,7 @@ button, select {
   color: inherit; background: white; font: 950 1rem Nunito, sans-serif; box-shadow: 0 3px var(--ink);
   transition: transform .14s, background .14s;
 }
-#setup select { appearance: none; width: 100%; font-size: 1em; height: 2.65em; padding: 0 2em 0 2.6em }
+#setup :is(select, #category) { appearance: none; width: 100%; font-size: 1em; height: 2.65em; padding: 0 2em 0 2.6em }
 button { padding: 0 15px; display: flex; align-items: center; justify-content: center; gap: .45em }
 #setup button[type=submit] {
   background: var(--lime); font: 3.45em/1 var(--display); letter-spacing: .025em;
@@ -119,19 +119,19 @@ dialog {
 dialog::backdrop { background: #18083cba }
 dialog h2 { font: 2.1rem var(--display); margin: 0 0 10px }
 dialog label { font-weight: 950; display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
-dialog input {
+dialog input[type=checkbox] {
   appearance: none; margin: 0; width: 44px; height: 26px; padding: 2px;
   background: #e3daf9; border: 2px solid; border-radius: 40px; cursor: pointer;
 }
-dialog input::before {
+dialog input[type=checkbox]::before {
   content: ''; display: block; width: 18px; height: 18px;
   background: white; border: 2px solid; box-sizing: border-box; border-radius: 50%;
 }
-dialog input:checked { background: var(--lime) }
-dialog input:checked::before { transform: translateX(18px); background: var(--ink) }
+dialog input[type=checkbox]:checked { background: var(--lime) }
+dialog input[type=checkbox]:checked::before { transform: translateX(18px); background: var(--ink) }
 @media (forced-colors: active) {
-  dialog input { appearance: auto }
-  dialog input::before { display: none }
+  dialog input[type=checkbox] { appearance: auto }
+  dialog input[type=checkbox]::before { display: none }
 }
 dialog select { padding-inline: 8px }
 dialog p { margin: 10px 0 14px }
@@ -170,14 +170,14 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
 #tilt-status:empty { display: none }
 @media (max-aspect-ratio: 6/5) {
   #setup form { width: min(90vw, 51em); font-size: min(2vw, 1.35dvh, 11px) }
-  #setup select { font-size: max(16px, 1em) }
+  #setup :is(select, #category) { font-size: max(16px, 1em) }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #setup:not([hidden]) { font-size: min(1.35vw, 1.75dvh) }
   #mascot { width: 24em; left: 18em; top: -1.4em }
   #setup form { width: min(92vw, max(68em, 410px)); grid-template-columns: repeat(2,minmax(0,1fr)); padding: 3em 2em 2em; border-radius: 18px }
   #setup label { font-size: max(14px, 2.2em) }
-  #setup select { font-size: max(15px, 1em) }
+  #setup :is(select, #category) { font-size: max(15px, 1em) }
   button[type=submit] { grid-column: 1/-1 }
   #open-options { font-size: 0; width: 46px; padding: 0 }
 }
@@ -281,4 +281,41 @@ body.sideways-round #round-drawer {
 #quick-landscape { flex-shrink: 0 }
 
 dialog label:has(input:disabled) { opacity: .55 }
-dialog input:disabled { cursor: default }
+dialog input[type=checkbox]:disabled { cursor: default }
+
+#category { justify-content: flex-start; text-align: left; line-height: 1.05 }
+.field:has(#category)::after { transform: translateY(-50%) rotate(-45deg) }
+#category:hover, #list-results button:hover { background: #f4edff }
+#lists[open] {
+  display: flex; flex-direction: column; width: min(95vw, 560px);
+  height: min(680px, 94dvh); padding: clamp(12px, 3vw, 20px);
+}
+.list-heading, .list-summary, .list-filters {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+#lists h2 { margin: 6px 0 0; font-size: clamp(1.5rem, 7vw, 2rem); outline: none }
+#cancel-list { flex: none }
+.list-filters { margin-top: 14px }
+.list-filters input, .list-filters select {
+  min-width: 0; width: 50%; height: 46px; border: 3px solid; border-radius: 7px;
+  padding-inline: 8px; font: 850 1rem Nunito, sans-serif; color: inherit; background: white;
+}
+.list-filters select { box-shadow: none }
+.list-summary { min-height: 44px }
+#clear-lists {
+  flex: none; background: none; border: none; box-shadow: none; padding: 0;
+  text-decoration: underline; color: #5420a1;
+}
+#list-results {
+  display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px; padding: 8px; margin: 0 -8px; overflow: auto; min-height: 80px;
+  overscroll-behavior: contain; scroll-padding: 8px;
+}
+#list-results button {
+  display: block; text-align: left; padding: 8px 12px; font-size: 1.1rem;
+}
+#list-results small { display: block; font-weight: 750; color: #544268 }
+#list-results [aria-current] { background: var(--lime) }
+#list-results [aria-current]::after {
+  content: '✓' / ''; position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+}

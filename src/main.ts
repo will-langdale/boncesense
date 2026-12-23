@@ -67,7 +67,7 @@ const playOptions = setupPlayOptions(tiltOptions.dialog)
 mirrorCheckbox(playOptions.landscape, '#quick-landscape')
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
-const category = form.querySelector<HTMLSelectElement>('#category')!
+const category = form.querySelector<HTMLButtonElement>('#category')!
 const difficulty = form.querySelector<HTMLSelectElement>('#difficulty')!
 const start = form.querySelector<HTMLButtonElement>('[type=submit]')!
 const resetHighScore = document.querySelector<HTMLButtonElement>('#reset-high-score')!
@@ -76,7 +76,7 @@ const resetStatus = document.querySelector<HTMLElement>('#reset-score-status')!
 const exitRound = document.querySelector<HTMLButtonElement>('#exit-round')!
 const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
 
-category.replaceChildren(...categories.map(({ name }, index) => new Option(name, String(index))))
+let selected = categories[0]
 difficulty.replaceChildren(...difficulties.map((level) => new Option(level)))
 
 const star = 'M16 2 21 11 31 12 24 19 26 30 16 25 6 30 8 19 1 12 11 11Z'
@@ -89,11 +89,63 @@ const icons: Record<string, string> = {
   'Rock Music': note, 'Pop Music': note, 'Dance Music': note,
 }
 function showCategory() {
-  const name = categories[Number(category.value)].name
+  const { name } = selected
+  category.textContent = name
   document.querySelector('#category-icon')!.setAttribute('d', icons[name] ?? star)
 }
-category.addEventListener('change', showCategory)
 showCategory()
+
+const lists = document.querySelector<HTMLDialogElement>('#lists')!
+const search = lists.querySelector('input')!
+const topic = lists.querySelector('select')!
+const results = lists.querySelector<HTMLElement>('#list-results')!
+const summary = lists.querySelector('[role=status]')!
+const clearFilters = lists.querySelector<HTMLButtonElement>('#clear-lists')!
+const alphabetical = [...categories].sort((a, b) => a.name.localeCompare(b.name))
+for (const label of [...new Set(categories.map(list => list.topic))].sort()) {
+  topic.add(new Option(label))
+}
+
+function filterLists() {
+  const query = search.value.trim().toLowerCase()
+  const matches = alphabetical.filter(list =>
+    (!topic.value || list.topic === topic.value) && list.name.toLowerCase().includes(query))
+  clearFilters.hidden = !search.value && !topic.value
+  summary.textContent = matches.length === 0 ? 'No matching lists'
+    : matches.length === 1 ? '1 list' : `${matches.length} lists`
+  results.replaceChildren(...matches.map(list => {
+    const button = document.createElement('button')
+    button.textContent = list.name
+    const detail = document.createElement('small')
+    detail.textContent = list.topic
+    detail.setAttribute('aria-hidden', 'true')
+    button.append(detail)
+    if (list === selected) button.setAttribute('aria-current', 'true')
+    button.onclick = () => {
+      selected = list
+      showCategory()
+      lists.close()
+    }
+    return button
+  }))
+  results.scrollTop = 0
+}
+
+function resetLists() {
+  search.value = topic.value = ''
+  filterLists()
+}
+
+category.onclick = () => {
+  resetLists()
+  lists.showModal()
+}
+search.oninput = topic.onchange = filterLists
+clearFilters.onclick = () => {
+  resetLists()
+  topic.focus()
+}
+lists.querySelector<HTMLButtonElement>('#cancel-list')!.onclick = () => lists.close()
 
 class Round extends Phaser.Scene {
   private refreshRound?: () => void
@@ -293,7 +345,6 @@ class Round extends Phaser.Scene {
     const submit = (event: SubmitEvent) => {
       event.preventDefault()
       if (start.disabled) return
-      const selected = categories[Number(category.value)]
       void startRound(selected.words[difficulty.value as Difficulty])
     }
 
