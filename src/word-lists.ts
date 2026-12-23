@@ -1,4 +1,5 @@
 import { britishHistory } from './british-history.ts'
+import { geographyCategories } from './geography-word-lists.ts'
 import { musicCategories } from './music-word-lists.ts'
 
 export const difficulties = ['Easy', 'Medium', 'Hard'] as const
@@ -176,4 +177,5 @@ export const categories: readonly Category[] = [
   },
   ...musicCategories,
   britishHistory,
+  ...geographyCategories,
 ]
