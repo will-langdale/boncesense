@@ -68,7 +68,7 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
       spring(group.setScale(1))
       answer(correct)
     })
-    return (finished: boolean) => {
+    return () => {
       const y = portrait ? 875 : 462
       const height = portrait ? 148 : 84
       group.setVisible(showButtons).setY(y)
@@ -80,9 +80,7 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
       card(shape.clear(), -190, -height / 2, 380, height, color)
       // Keep the touch zone fixed while the button face springs back.
       shape.lineStyle(5, 0xffffff, .55).lineBetween(-159, -height / 2 + 9, 159, -height / 2 + 9)
-      caption.setFontSize(portrait ? 51 : 38).setText(
-        finished ? (correct ? 'Play again' : 'Change list') : (correct ? 'Got it' : 'Pass')
-      )
+      caption.setFontSize(portrait ? 51 : 38).setText(correct ? 'Got it' : 'Pass')
     }
   }
   const left = button(274, pink, false)
@@ -127,7 +125,7 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     scene.game.canvas.setAttribute('aria-label', text)
   }
 
-  function layout(tall: boolean, visible: boolean, finished: boolean) {
+  function layout(tall: boolean, visible: boolean) {
     portrait = tall
     showButtons = visible
     const top = tall ? 211 : 100
@@ -149,8 +147,8 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     prompt.setY(top + height / 2 + 3)
     hint.setY(top + height - (tall ? 60 : 36)).setFontSize(tall ? 46 : 29)
     hint.setScale(Math.min(1, 810 / hint.width))
-    left(finished)
-    right(finished)
+    left()
+    right()
     if (word) fit(word)
   }
 
