@@ -13,7 +13,6 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   const context = manager.context
   const clock = createClock(manager)
   const cache = scene.cache.audio
-  const finaleController = new AbortController()
   const controller = new AbortController()
   const voices = new Map<Phaser.Sound.WebAudioSound, Phaser.Tweens.Tween | undefined>()
   let disposed = false
@@ -24,10 +23,9 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     // The setting remains usable for this visit.
   }
 
-  function loadSamples(extension: string, signal: AbortSignal) {
+  function loadSamples(signal: AbortSignal) {
     return Promise.allSettled(Object.entries(files).map(async ([path, url]) => {
-      if (!path.endsWith(extension)) return
-      const key = path.split('/').pop()!.slice(0, -extension.length)
+      const key = path.split('/').pop()!.replace(/\.[^.]+$/, '')
       if (cache.exists(key)) return
       const response = await fetch(url, { signal })
       if (!response.ok) return
@@ -37,17 +35,26 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   }
 
   async function load() {
-    if (!context) return
     const { signal } = controller
-    const timeout = window.setTimeout(() => controller.abort(), 3500)
-    // Decoding itself isn't abortable. Release the screen even if it hangs.
+    const timeout = window.setTimeout(() => controller.abort(), 5000)
+    const musicReady = new Promise<void>(resolve => {
+      const settle = () => {
+        music.removeEventListener('canplay', settle)
+        music.removeEventListener('error', settle)
+        signal.removeEventListener('abort', settle)
+        resolve()
+      }
+      music.addEventListener('canplay', settle)
+      music.addEventListener('error', settle)
+      signal.addEventListener('abort', settle)
+      if (music.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA || music.error) settle()
+    })
+    // A stalled media request or decoder must still release the loading screen.
     await Promise.race([
       new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true })),
-      loadSamples('.wav', signal),
+      Promise.all([musicReady, context ? loadSamples(signal) : undefined]),
     ])
     clearTimeout(timeout)
-    // The longer results clips can decode while players choose a category.
-    if (!disposed) void loadSamples('.mp3', finaleController.signal)
   }
 
   function stop() {
@@ -64,7 +71,7 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   }
 
   const music = new Audio()
-  music.preload = 'none'
+  music.preload = 'auto'
   music.loop = true
   music.volume = .32
   music.src = musicUrl
@@ -171,8 +178,8 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
         hit('Frog_Jump_02_Heavy', .4, -200)
         return croak(-350, [160, -100, 160, -100, 160, -180], .5)
       case 'end':
-        hit('Victory', .33, 0, [], .18)
-        hit('Applause', .38, 0, [], .35)
+        hit('Victory', .30, 0, [], .18)
+        hit('Applause', .48, 0, [], .35)
         // Six frogs invade the stage in two loose triplets.
         ;[-420, 80, 320, -180, 240, 550].forEach((pitch, i) => {
           croak(pitch, [i % 2 ? 280 : -180], .16 + i * .008, i * .115 + (i >= 3 ? .09 : 0))
@@ -187,11 +194,11 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     music.load()
     window.removeEventListener('click', click)
     window.removeEventListener('keydown', unlock)
-    finaleController.abort()
     controller.abort()
     toggle.removeEventListener('change', changeMute)
     stop()
   }
 
+  void unlock()
   return { ready: load(), menu, unlock, play, syncClock, stop, destroy }
 }

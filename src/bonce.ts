@@ -7,7 +7,7 @@ const faces = {
   sweat: 'M68 113l13 -6 12 9 14 -8 15 7 13 -10 14 6',
   panic: 'M65 135C57 77 157 77 153 136Q110 125 65 135Z',
   flat: 'M58 112h95',
-  best: 'M43 96Q97 114 176 92C149 159 78 154 43 96Z',
+  best: 'M37 93Q109 119 181 86C161 162 61 174 37 93Z',
 }
 export type Mood = keyof typeof faces
 export const moods = Object.keys(faces) as Mood[]
@@ -29,8 +29,10 @@ export function bonce(mood: Mood) {
       ${worried ? '<path fill="#67edff" d="M-38 -7q-26 35 -6 35t6 -35Z"/>' : ''}
     </g>`
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19 -20 250 196" width="500" height="392">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${mood === 'best' ? '-55 -48 322 224' : '-19 -20 250 196'}" width="500" height="392">
     <g stroke="#100c17" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" transform="${mood === 'flat' ? 'translate(0 94) scale(1 .42)' : ''}">
+      ${mood === 'best' ? `<path fill="#acff25" d="M33 127Q-2 116 -18 86L-33 78Q-48 74 -39 62L-31 65 -41 49Q-44 38 -33 39L-20 58 -22 39Q-18 26 -10 39L-4 60Q3 48 10 56L6 80Q17 99 48 104ZM187 125Q219 115 233 84L251 72Q263 65 255 57L247 61 257 44Q261 33 250 35L236 54 238 35Q234 22 226 35L219 58Q211 47 205 54L209 79Q200 99 171 104Z"/>
+        <path fill="#ffea30" d="M4 6 11 -10 18 6 35 11 18 17 12 34 5 17 -12 11ZM205 -12 211 -30 218 -12 235 -6 219 0 212 17 205 0 190 -6Z"/>` : ''}
       <g stroke="#fffbee" stroke-width="18"><path d="${head}"/><path d="${cap}"/></g>
       <path d="${head}" fill="#acff25"/>
       <path fill="#39c44b" stroke="none" d="M19 95C16 146 196 151 201 95Q215 150 110 150Q4 145 19 95"/>

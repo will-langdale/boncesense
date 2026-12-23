@@ -14,7 +14,7 @@
   font: 750 16px/1.3 Nunito, sans-serif;
 }
 * { box-sizing: border-box }
-[hidden], #game:has(#setup:not([hidden])) + header #round-options { display: none }
+[hidden] { display: none }
 body, html { margin: 0; overflow: hidden; overscroll-behavior: none }
 body {
   height: 100dvh;
@@ -94,11 +94,20 @@ header { position: fixed; inset: 0 0 auto; display: flex; padding: 14px; gap: 8p
 header button, #open-options { pointer-events: auto; border-radius: 50px; height: 46px }
 #open-options { position: fixed; right: 16px; top: 14px; font-size: 17px }
 button svg { width: 24px; height: 24px; fill: var(--ink) }
-#round-options { margin-left: auto }
-#fullscreen, #round-options { width: 46px; padding: 0 }
-#fullscreen svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round }
-#fullscreen[aria-label="Fullscreen"] path:last-child,
-#fullscreen[aria-label="Exit fullscreen"] path:first-child { display: none }
+header { justify-content: flex-end }
+header button { width: 46px; padding: 0 }
+header #fullscreen { width: auto; margin-right: auto; padding-inline: 12px }
+#round-drawer {
+  inset: 0 0 0 auto; margin: 0; width: min(18rem, 90vw); height: 100dvh;
+  max-height: none; padding: 12px 16px; border-radius: 12px 0 0 12px;
+}
+#round-drawer[open] { animation: slide-in .2s ease-out both }
+#round-drawer .drawer-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+#round-drawer h2 { font-size: 1.5rem; margin: 0 }
+#round-drawer button { position: relative; height: auto; min-height: 44px; margin: 5px 0; font: 950 1rem Nunito, sans-serif }
+#round-drawer > button { width: 100% }
+#round-drawer #close-drawer { font-size: 1.5rem; padding: 0 10px }
+@keyframes slide-in { from { transform: translateX(100%) } }
 :focus-visible { outline: 4px solid #179eff; outline-offset: 2px }
 @media (hover:hover) {
   button:hover { transform: translateY(-2px) }
@@ -146,14 +155,13 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
   #open-options { font-size: 0; width: 46px; padding: 0 }
 }
 @media (max-height: 340px) and (orientation: landscape) {
-  #mascot { display: none }
+  #mascot { width: 15em; left: 1em; top: -2em }
   h1 { height: 15em }
   #setup form { width: min(92vw, 410px) }
 }
 @media (max-height: 540px), (max-width: 460px) {
   header { padding: 6px; gap: 4px }
   #open-options { top: 6px; right: 6px }
-  #exit-round { font-size: 14px; padding: 0 8px }
 }
 @media (prefers-reduced-motion: reduce) {
   button, select { transition: none }
@@ -178,4 +186,24 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
   transform: rotate(-4deg); background: var(--lime); color: var(--ink);
   padding: .6em .5em .35em; box-shadow: 6px 6px var(--ink);
   font: clamp(1.6rem, 8vw, 4rem)/1 var(--display);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #setup:not([hidden]) #mascot svg { animation: frog-bop 2.1s ease-in-out infinite }
+  #setup:not([hidden]) form::after { animation: tape-wiggle 2.8s ease-in-out infinite }
+}
+@keyframes frog-bop {
+  0%, 100% { transform: rotate(-3deg) }
+  18% { transform: translateY(-5%) rotate(5deg) }
+  32% { transform: translateY(1%) rotate(-5deg) }
+  48% { transform: translateY(-2%) rotate(2deg) }
+  68% { transform: rotate(-3deg) }
+}
+@keyframes tape-wiggle {
+  0%, 55%, 100% { transform: rotate(-34deg) }
+  65% { transform: rotate(-40deg) }
+  77% { transform: rotate(-29deg) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #round-drawer[open] { animation: none }
 }
