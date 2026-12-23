@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
+  <div id="loading" role="status"><strong>🐸 Soundcheck!</strong><span>One, two, testing the swamp…</span></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="gear" viewBox="0 0 24 24">
@@ -69,7 +70,7 @@
     <p>Hold the phone upright against your forehead with the screen facing your teammates.</p>
     <p>Tilt the screen down for <strong>Got it</strong> or up for <strong>Pass</strong>. Bring it upright between cards.</p>
     <p id="tilt-status" role="status"></p>
-    <p><label><input type="checkbox" id="sound-muted"> Mute sound effects</label></p>
+    <p><label><input type="checkbox" id="sound-muted"> Mute sound effects and music</label></p>
     <p><label><input type="checkbox" id="landscape-enabled"> Landscape play</label></p>
     <p><label>Round length
       <select id="round-length">
@@ -79,6 +80,12 @@
         <option value="120">120 seconds</option>
       </select>
     </label></p>
+    <details><summary>Who made that racket?</summary>
+      <p><a href="https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack">Dancing Under the Palm Trees by David KBD</a>. Looped on the menu under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <p><a href="https://chillingfrogg.itch.io/frog-sound-effects">Frog Sound Effects by Frog</a>. Trimmed, mixed and pitch-bent under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <p><a href="https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack">Skank the Summer – Victory by David KBD</a> (converted to MP3, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with <a href="https://freesound.org/people/peridactyloptrix/sounds/196092/">applause by peridactyloptrix</a> (edited and faded).</p>
+      <p>Button and answer tones from Cozy UI &amp; Puzzle SFX.</p>
+    </details>
     <form method="dialog"><button>Done</button></form>
   </dialog>
   <dialog id="confirm-exit" aria-labelledby="exit-title" aria-describedby="exit-description">

@@ -25,10 +25,25 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   page.on('pageerror', (error) => errors.push(error.message))
   await page.clock.install()
   await page.addInitScript(() => {
+    const NativeAudio = window.Audio
+    window.Audio = class extends NativeAudio {
+      constructor() {
+        super()
+        this.onplaying = () => { window.menuPlaying = true }
+        this.onpause = () => { window.menuPlaying = false }
+      }
+    }
     window.soundDurations = []
+    window.clicks = 0
+    window.clocks = []
     const startSound = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       startSound.apply(this, args)
+      if (this.buffer.duration < .1) return window.clicks++
+      if (this.loop) {
+        window.clocks.push(this)
+        return
+      }
       window.soundDurations.push(Math.round(this.buffer.duration * 1000))
     }
 
@@ -89,7 +104,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await waitForSounds(previousSounds + 3)
     await page.clock.fastForward(1_000)
     await label('TIME LEFT  60s')
-    await waitForSounds(previousSounds + 4)
+    await waitForSounds(previousSounds + 5)
   }
 
   await page.goto(url)
@@ -97,8 +112,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.clock.fastForward(61_000)
   assert.equal(await prompt(), '')
   assert.equal(await category.locator('option:checked').textContent(), 'Animals')
+  await options.click()
+  await page.waitForFunction(() => window.menuPlaying)
+  await done.click()
   await start.click()
   await hearCountdown(0)
+  assert.equal(await page.evaluate(() => window.menuPlaying), false)
   await label('Score  0     •     Best  0')
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  0')
@@ -160,11 +179,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await label('Score  2     •     Best  0')
   await page.setViewportSize({ width: 960, height: 540 })
   await page.waitForSelector('#game canvas[width="960"][height="540"]')
-  await waitForSounds(7)
-  const [three, two, one, startSound, correctSound, passSound, secondCorrectSound] = await sounds()
+  assert.ok(await page.evaluate(() => window.clicks > 0))
+  await waitForSounds(14)
+  const [three, two, one, startSound, , correctSound, , , passSound, , , secondCorrectSound] = await sounds()
   assert.equal(new Set([three, two, one, startSound]).size, 4)
   assert.equal(correctSound, secondCorrectSound)
-  assert.equal(new Set([startSound, correctSound, passSound]).size, 3)
+  assert.ok(correctSound > 850 && passSound > 500 && passSound < 600)
   assert.equal(await best(), null)
 
   await page.clock.fastForward(60_000)
@@ -172,34 +192,31 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await prompt(), '2')
   await label('Play again')
   assert.equal(await best(), '2')
-  await waitForSounds(8)
-  const endSound = (await sounds())[7]
-  assert.ok(endSound > Math.max(three, two, one, startSound))
+  await waitForSounds(22)
+  const [victory, applause, ...finale] = (await sounds()).slice(14)
+  assert.ok(victory > 7000 && applause > 6000 && applause < 6500)
+  assert.equal(finale.length, 6)
+  assert.ok(finale.every(duration => duration > 350))
 
   await canvas.tap({ position: { x: 686, y: 462 } })
-  await hearCountdown(8)
+  await hearCountdown(22)
   await label('Score  0     •     Best  2')
-  assert.deepEqual((await sounds()).slice(8), [three, two, one, startSound])
+  assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
   await assertWord('Easy')
 
-  await page.clock.fastForward(49_000)
-  assert.equal((await sounds()).length, 12)
-  await page.clock.fastForward(1_050)
-  await label('TIME LEFT  10s')
-  await waitForSounds(13)
-  const beat = (await sounds())[12]
-  assert.ok(![startSound, correctSound, passSound, endSound].includes(beat))
-  await page.clock.fastForward(5_000)
-  await label('TIME LEFT  5s')
-  await waitForSounds(14)
-  await page.clock.fastForward(500)
-  await waitForSounds(15)
-  assert.deepEqual((await sounds()).slice(12, 15), [beat, beat, beat])
-  await page.clock.fastForward(3_000)
-  await page.clock.fastForward(2_000)
+  const clocks = () => page.evaluate(() => window.clocks.length)
+  const before = await clocks()
+  assert.equal(before, 2)
+  await page.clock.fastForward(45_050)
+  await label('TIME LEFT  15s')
+  assert.equal(await clocks(), before + 1)
+  await page.clock.fastForward(8000)
+  await label('TIME LEFT  7s')
+  assert.equal(await clocks(), before + 2)
+  await page.clock.fastForward(7000)
   await label('ROUND COMPLETE  •  0s')
   assert.equal(await prompt(), '0')
-  assert.equal((await sounds()).at(-1), endSound)
+  assert.ok((await sounds()).slice(-6).every(duration => duration > 350))
   const afterZeroScore = await sounds()
   await page.clock.fastForward(1_000)
   assert.deepEqual(await sounds(), afterZeroScore)
@@ -520,4 +537,26 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await fitsViewport(options)
   }
   assert.deepEqual(errors, [])
+})
+
+test('a stalled soundcheck and unavailable music still allow the first round', async t => {
+  const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+  t.after(() => server.httpServer.close())
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  await page.clock.install()
+  await page.route('**/*.ogg', route => route.abort())
+  await page.route('**/*.wav', route => {
+    if (!route.request().url().includes('Croak')) return route.abort()
+    // Leave croak requests pending until the game's timeout aborts them.
+  })
+  const pending = page.waitForRequest(/Croak.*wav$/)
+  await page.goto(server.resolvedUrls.local[0])
+  await pending
+  assert.equal(await page.locator('#loading').isVisible(), true)
+  await page.clock.fastForward(3600)
+  await page.getByRole('button', { name: 'Start Game' }).tap()
+  await page.clock.fastForward(3100)
+  await page.locator('#exit-round').waitFor({ state: 'visible', timeout: 5000 })
 })

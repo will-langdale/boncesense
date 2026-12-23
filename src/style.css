@@ -169,3 +169,13 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
   clip-path: polygon(0 0,100% 0,97% 20%,100% 34%,96% 60%,100% 100%,0 100%,3% 61%,0 42%,2% 15%);
   pointer-events: none;
 }
+
+#loading:not([hidden]) {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-content: center;
+  text-align: center; gap: 1rem; color: var(--paper); background: #5420a1;
+}
+#loading strong {
+  transform: rotate(-4deg); background: var(--lime); color: var(--ink);
+  padding: .6em .5em .35em; box-shadow: 6px 6px var(--ink);
+  font: clamp(1.6rem, 8vw, 4rem)/1 var(--display);
+}

@@ -4,7 +4,7 @@ import { bonce, moods } from './bonce'
 import Phaser from 'phaser'
 import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
-import { countdownCues, finalBeat, setupRoundAudio } from './round-audio'
+import { countdownCues, setupRoundAudio } from './round-audio'
 import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
@@ -31,7 +31,6 @@ if (document.fullscreenEnabled) {
 
 const tiltOptions = setupTiltOptions()
 const playOptions = setupPlayOptions(tiltOptions.dialog)
-const audio = setupRoundAudio(document.querySelector<HTMLInputElement>('#sound-muted')!)
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
 const category = form.querySelector<HTMLSelectElement>('#category')!
@@ -74,7 +73,10 @@ class Round extends Phaser.Scene {
   }
 
   create() {
+    const files = import.meta.glob<string>('./audio/*.{wav,mp3}', { eager: true, query: '?url', import: 'default' })
+    const audio = setupRoundAudio(this, document.querySelector<HTMLInputElement>('#sound-muted')!, files)
     const board = createBoard(this, advance)
+    let passes = 0
     let streak = 0
     let reactionUntil = 0
     let timerMood: 'smug' | 'sweat' | 'panic' | undefined
@@ -83,7 +85,6 @@ class Round extends Phaser.Scene {
     let previousWord: string | undefined
     let exitPromptAt: number | undefined
     let words: readonly string[]
-    let lastBeat = -1
     let finished = false
     let starting = false
     let countdown: { deadline: number; seconds: number; duration: number } | undefined
@@ -146,7 +147,8 @@ class Round extends Phaser.Scene {
         const reaction = streak === 0 ? 'pass' : streak === 1 ? 'first' : streak === 2 ? 'second' : 'streak'
         timerMood = undefined
         board.react(mood, sampleLine(reaction), true)
-        audio.play(correct ? 'correct' : 'pass')
+        passes = correct ? 0 : passes + 1
+        audio.play(correct ? 'correct' : passes === 1 ? 'pass' : passes === 2 ? 'confused' : 'angry')
       }
       render(now)
     }
@@ -174,6 +176,7 @@ class Round extends Phaser.Scene {
       round = undefined
       usedTilt = false
       setup.hidden = false
+      audio.menu(true)
       updateLandscape()
       category.focus()
     }
@@ -184,6 +187,7 @@ class Round extends Phaser.Scene {
         render(now)
         return
       }
+      audio.stop()
       exitPromptAt = now
       confirmExit.returnValue = ''
       confirmExit.showModal()
@@ -247,7 +251,11 @@ class Round extends Phaser.Scene {
     window.addEventListener('deviceorientation', onOrientation)
     tiltOptions.dialog.addEventListener('close', updateControls)
     form.addEventListener('submit', submit)
-    start.disabled = false
+    void audio.ready.then(() => {
+      if (!active) return
+      document.querySelector('#loading')?.remove()
+      start.disabled = false
+    })
     window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       active = false
@@ -267,12 +275,14 @@ class Round extends Phaser.Scene {
       start.disabled = true
       window.removeEventListener('keydown', onKeyDown)
       this.refreshRound = undefined
-      audio.stop()
+      audio.destroy()
     })
 
     async function startRound(deck: readonly string[]) {
       starting = true
       start.disabled = true
+      passes = 0
+      audio.menu(false)
       const audioReady = audio.unlock()
       const access = tiltOptions.requestAccess()
       if (access) await access
@@ -322,7 +332,6 @@ class Round extends Phaser.Scene {
       round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, countdown.duration, previousWord)
       previousWord = undefined
       countdown = undefined
-      lastBeat = -1
       start.disabled = false
       starting = false
       layout()
@@ -346,11 +355,7 @@ class Round extends Phaser.Scene {
         return
       }
 
-      const beat = finalBeat(remaining)
-      if (beat !== lastBeat) {
-        audio.play('beat')
-        lastBeat = beat
-      }
+      audio.syncClock(remaining)
       // Sample once when the clock reaction appears, not on every animation frame.
       const urgency = seconds <= 3 ? 'panic' : seconds <= 10 ? 'sweat' : 'smug'
       if (now >= reactionUntil && timerMood !== urgency) {
