@@ -1,3 +1,4 @@
+import { pasteStickers } from './wall'
 import { createBoard } from './board'
 import { bonce, moods } from './bonce'
 import Phaser from 'phaser'
@@ -8,6 +9,7 @@ import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
 
+pasteStickers(document.querySelector('.art')!)
 document.querySelector('#mascot')!.innerHTML = bonce('smile')
 
 const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
@@ -140,7 +142,11 @@ class Round extends Phaser.Scene {
         round.answer(correct, now)
         streak = correct ? streak + 1 : 0
         reactionUntil = now + 650
-        board.react(correct ? (streak > 1 ? 'streak' : 'cheer') : 'pass', true)
+        const mood = correct ? (streak > 1 ? 'streak' : 'cheer') : 'pass'
+        const line = correct
+          ? (streak === 1 ? 'Lucky.' : streak === 2 ? 'Wait, what?' : 'SIGN MY DECK!')
+          : 'I knew that.'
+        board.react(mood, line)
         audio.play(correct ? 'correct' : 'pass')
       }
       render(now)
@@ -329,7 +335,7 @@ class Round extends Phaser.Scene {
         audio.stop()
         audio.play('end')
         const record = round.score > best
-        board.react(record ? 'best' : 'flat')
+        board.react(record ? 'best' : 'flat', record ? 'I carried.' : 'Rigged.')
         saveBest(round.score)
         board.show(String(round.score), 'ROUND COMPLETE  •  0s', record ? 'New personal best!' : 'Personal best  •  ' + best)
         updateLandscape()
@@ -341,7 +347,11 @@ class Round extends Phaser.Scene {
         audio.play('beat')
         lastBeat = beat
       }
-      if (now >= reactionUntil) board.react(seconds <= 3 ? 'panic' : seconds <= 10 ? 'sweat' : 'smug')
+      if (now >= reactionUntil) {
+        if (seconds <= 3) board.react('panic', 'NOT FINE!')
+        else if (seconds <= 10) board.react('sweat', "I'm fine.")
+        else board.react('smug')
+      }
       board.show(round.word, 'TIME LEFT  ' + seconds + 's', 'Score  ' + round.score + '     •     Best  ' + best, seconds <= 10)
     }
 

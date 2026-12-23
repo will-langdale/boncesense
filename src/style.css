@@ -6,9 +6,9 @@
   font-display: swap;
 }
 :root {
-  --ink: #160e25;
-  --paper: #fff9e7;
-  --lime: #98fa38;
+  --ink: #100c17;
+  --paper: #fff5db;
+  --lime: #adff22;
   --display: 'Luckiest Guy', sans-serif;
   color: var(--ink);
   font: 750 16px/1.3 Nunito, sans-serif;
@@ -18,9 +18,16 @@
 body, html { margin: 0; overflow: hidden; overscroll-behavior: none }
 body {
   height: 100dvh;
-  background: repeating-conic-gradient(from 5deg, #bd78ff11 0deg 9deg, transparent 9deg 19deg),
-    radial-gradient(ellipse, #8435ef, #5221b9 62%, #381488);
+  background: radial-gradient(ellipse at 50% 43%, #9942fc, #5420a1 45%, #251144 81%, #100b1a);
 }
+/* Screen-print grain on the wall and the paper, leaving live text clean. */
+.art::after, #setup form::before, dialog::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.54' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='9' intercept='-5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cpath filter='url(%23grain)' d='M0 0h190v190H0z'/%3E%3C/svg%3E");
+  opacity: .23;
+}
+#setup form::before, dialog::before { opacity: .12 }
+#setup label { position: relative }
 .art, main, #setup { position: fixed; inset: 0; overflow: hidden }
 .art::before {
   content: ''; position: absolute; inset: 0;
@@ -30,12 +37,24 @@ body {
 .art svg {
   position: absolute; stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round;
 }
-.art svg:not(.scribbles) { filter: url(#cut) drop-shadow(2px 7px 0 #200748a8) }
+.art .print {
+  width: var(--size); height: var(--size); top: var(--y); left: var(--x);
+  translate: -50% -50%; rotate: var(--angle); overflow: visible;
+  fill: var(--ink); filter: url(#cut) drop-shadow(3px 6px 0 #090615aa);
+  font-family: var(--display); text-anchor: middle;
+}
 .art .scribbles { inset: 0; width: 100%; height: 100%; stroke: none; z-index: -1 }
-.star { width: 23vmin; height: 23vmin; left: 9%; top: 13%; rotate: -17deg }
-.bolt { width: 24vmin; height: 30vmin; right: 10%; top: 12%; rotate: 12deg }
-.fly { width: 26vmin; height: 24vmin; left: 11%; bottom: 10%; rotate: -16deg }
-.pad { width: 30vmin; height: 24vmin; right: 6%; bottom: 6%; rotate: 14deg }
+.tape { --size: 43vmin; --x: 7%; --y: 42%; --angle: 29deg }
+.record { --size: 23vmin; --x: 97%; --y: 44%; --angle: -16deg }
+.pin { --size: 15vmin; --x: 24%; --y: 81%; --angle: 19deg }
+.bolt { --size: 22vmin; --x: 25%; --y: 9%; --angle: 15deg }
+.scum { --size: 33vmin; --x: 12%; --y: 78%; --angle: 12deg }
+.deck { --size: 46vmin; --x: 85%; --y: 26%; --angle: 35deg }
+.heart { --size: 20vmin; --x: 4%; --y: 100%; --angle: -21deg }
+.fly { --size: 22vmin; --x: 16%; --y: 54%; --angle: -16deg }
+.tag { --size: 35vmin; --x: 87%; --y: 58%; --angle: -14deg }
+.can { --size: 36vmin; --x: 85%; --y: 83%; --angle: -16deg }
+.croak { --size: 35vmin; --x: 13%; --y: 23%; --angle: -12deg }
 canvas { display: block }
 #game:has(#setup:not([hidden])) canvas { visibility: hidden }
 #setup:not([hidden]) {
@@ -44,19 +63,19 @@ canvas { display: block }
   padding-bottom: 1em;
 }
 h1 { position: relative; width: 60em; height: 28em; margin: 0 0 -1.5em; font-size: inherit; z-index: 1; pointer-events: none }
-#mascot { position: absolute; width: 23em; left: 18.5em; top: 0; rotate: -5deg }
+#mascot { position: absolute; width: 30em; left: 14.4em; top: -4.7em; rotate: -8deg }
 #mascot svg { width: 100%; height: auto }
 .logo {
   width: 100%; position: absolute; bottom: 0; overflow: visible;
-  font: 105px var(--display); stroke-linejoin: round; rotate: -3deg;
-  filter: drop-shadow(1px 7px 0 #20074899);
+  font: 105px var(--display); stroke-linejoin: round; rotate: -4deg; transform: skew(-7deg);
+  filter: drop-shadow(3px 6px 0 #ff3986) drop-shadow(2px 4px 0 #100c17);
 }
 #setup form, dialog {
-  background: var(--paper); border: 4px solid var(--ink); border-radius: 26px;
-  box-shadow: 0 7px var(--ink), inset 0 -6px #eedec2;
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 10px;
+  box-shadow: 5px 8px var(--ink), inset 0 -6px #ead8af;
 }
 #setup form {
-  width: min(45em, 90vw); padding: 4em 3em 3em; display: grid;
+  position: relative; width: min(45em, 90vw); padding: 4em 3em 3em; display: grid;
   grid-template-columns: minmax(0,1fr); gap: 2em;
 }
 #setup label { font: 2.2em/1 var(--display); letter-spacing: .04em }
@@ -65,7 +84,7 @@ h1 { position: relative; width: 60em; height: 28em; margin: 0 0 -1.5em; font-siz
 .field svg { left: .7em; width: 1.35em; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round }
 .field::after { content: ''; right: 1em; width: .46em; height: .46em; border: solid; border-width: 0 4px 4px 0; transform: translateY(-70%) rotate(45deg) }
 button, select {
-  cursor: pointer; min-height: 44px; border: 3px solid var(--ink); border-radius: 14px;
+  cursor: pointer; min-height: 44px; border: 3px solid var(--ink); border-radius: 7px;
   color: inherit; background: white; font: 950 1rem Nunito, sans-serif; box-shadow: 0 3px var(--ink);
   transition: transform .14s, background .14s;
 }
@@ -73,7 +92,7 @@ button, select {
 button { padding: 0 15px; display: flex; align-items: center; justify-content: center; gap: .45em }
 #setup button[type=submit], dialog button {
   background: var(--lime); font: 3.45em/1 var(--display); letter-spacing: .025em;
-  height: 2.15em; margin-top: .2em; padding-top: .18em; border-radius: .5em;
+  height: 2.15em; margin-top: .2em; padding-top: .18em; border-radius: .19em;
   box-shadow: inset 0 4px #d4ff7c, inset 0 -6px #5dd62a, 0 5px var(--ink);
 }
 button[type=submit]::before {
@@ -122,10 +141,17 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
 #confirm-exit button[value=exit] { background: #ff87ae; box-shadow: 0 5px var(--ink) }
 #tilt-status:empty { display: none }
 @media (max-aspect-ratio: 6/5) {
-  .star { left: -4%; top: 15% }
-  .bolt { right: -4%; top: 12% }
-  .fly { left: -5%; bottom: 2% }
-  .pad { right: -5%; bottom: 0 }
+  .tape { --x: 3%; --y: 54%; --angle: 72deg }
+  .record { --x: 100%; --y: 72% }
+  .pin { --x: 59%; --y: 94%; --size: 18vmin }
+  .bolt { --x: 49%; --y: 7%; --size: 19vmin }
+  .scum { --x: 21%; --y: 89%; --size: 42vmin }
+  .deck { --x: 92%; --y: 23%; --size: 53vmin }
+  .heart { --x: 38%; --y: 102%; --size: 21vmin }
+  .fly { --x: 4%; --y: 31%; --size: 28vmin }
+  .tag { --x: 75%; --y: 85%; --size: 38vmin }
+  .can { --x: 91%; --y: 96%; --size: 44vmin }
+  .croak { --x: 14%; --y: 17%; --size: 40vmin }
   .scribbles { display: none }
   #setup form { width: min(90vw, 51em); font-size: min(2vw, 1.35dvh, 11px) }
   #setup select { font-size: max(16px, 1em) }
@@ -151,20 +177,35 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
 @media (prefers-reduced-motion: reduce) {
   button, select { transition: none }
 }
-/* Keep the stickers visible beyond the wider play card. */
 @media (orientation: landscape) {
-  body:has(#setup[hidden]) .star { top: 1%; left: 18%; width: 16vmin; height: 16vmin }
-  body:has(#setup[hidden]) .bolt { top: 0; right: 24%; width: 16vmin; height: 20vmin }
-  body:has(#setup[hidden]) .fly { bottom: 0; left: 0 }
-  body:has(#setup[hidden]) .pad { bottom: 0; right: -2% }
-}
-@media (orientation: portrait) {
-  .art::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 810' fill='none' stroke-linecap='round' stroke-width='6'%3E%3Cpath stroke='%23ff56ae' d='m95 125 10 -14 12 13 14 -14 9 13M242 712l14 12m-14 0 14 -12'/%3E%3Cpath stroke='%23adff35' d='m253 157 10 13m-11 -1 13 -11M135 722l10 -14 12 13 14 -14 9 13'/%3E%3Cpath stroke='%23fff' d='M35 810Q110 820 125 766' stroke-dasharray='4 10' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
+  body:has(#setup[hidden]) .croak { --y: 12%; --x: 15%; --size: 24vmin }
+  body:has(#setup[hidden]) .bolt { --x: 21% }
+  body:has(#setup[hidden]) .deck { --x: 75%; --y: 12% }
+  body:has(#setup[hidden]) .scum { --x: 3%; --y: 88%; --size: 24vmin }
+  body:has(#setup[hidden]) .can { --x: 94%; --y: 90%; --size: 27vmin }
 }
 /* In portrait a clockwise board starts directly under the header controls. */
 @media (orientation: portrait) {
   #game:has(#setup[hidden]) { top: 68px }
+}
+#setup form::after {
+  content: ''; position: absolute; width: 10em; height: 2.8em;
+  right: -3.2em; bottom: -.65em; transform: rotate(-34deg);
+  background: repeating-conic-gradient(#15101d 0 25%, #fffbe9 0 50%) 0 0/1.4em 1.4em;
+  clip-path: polygon(0 0,100% 0,97% 20%,100% 34%,96% 60%,100% 100%,0 100%,3% 61%,0 42%,2% 15%);
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 2/3) and (max-height: 710px) {
+  .croak { --x: 11%; --y: 19%; --size: 32vmin }
+  .bolt { --x: 38%; --y: 7%; --size: 15vmin }
+  .tag { --y: 91% }
+  .scum { --y: 94% }
+  .can { --y: 103% }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #mascot { width: 24em; left: 18em; top: -1.4em }
+  .croak { --x: 10% }
+  .deck { --x: 91% }
+  .can { --x: 93% }
+  .scum { --x: 7% }
 }

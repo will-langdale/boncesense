@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import type { Mood } from './bonce'
 
-const ink = 0x160e25
+const ink = 0x100c17
 const pink = 0xff76ab
 const lime = 0x98fa38
 
@@ -17,6 +17,9 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   const status = label(32, true)
   const prompt = label(128).setLineSpacing(-12)
   const hint = label(28)
+  const bubble = scene.add.graphics()
+  const aside = label(28, true).setPosition(0, 4)
+  const speech = scene.add.container(0, 0, [bubble, aside]).setAngle(-5).setVisible(false)
   let portrait = false
   let showButtons = false
   let mood: Mood = 'smug'
@@ -30,8 +33,20 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     scene.tweens.add({ targets: target, scale, duration: 320, ease: 'Back.Out' })
   }
 
-  function react(next: Mood, force = false) {
-    if (next === mood && !force) return
+  function react(next: Mood, line = '', force = false) {
+    if (next === mood && aside.text === line && !force) return
+    speech.setVisible(Boolean(line))
+    aside.setText(line)
+    if (line) {
+      aside.setScale(Math.min(1, 178 / aside.width))
+      const w = aside.displayWidth / 2 + 13
+      bubble.clear()
+      for (const [pad, color] of [[5, ink], [0, 0xffed3c]]) {
+        bubble.fillStyle(color).fillRoundedRect(-w - pad, -24 - pad, 2 * (w + pad), 48 + pad * 2, 9)
+        bubble.fillTriangle(w - 19, 6 - pad, w + 17 + pad, 20 + pad, w - 22, 18 + pad)
+      }
+      spring(speech.setScale(portrait ? 1.28 : 1))
+    }
     mood = next
     frog.setTexture(next).setDisplaySize(portrait ? 300 : 154, portrait ? 235 : 120)
     frog.setAngle(next === 'pass' ? 10 : next === 'streak' ? -12 : -4)
@@ -39,8 +54,8 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   }
 
   function card(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, color: number) {
-    g.fillStyle(ink).fillRoundedRect(x - 5, y - 5, w + 10, h + 19, 33)
-    g.fillStyle(color).fillRoundedRect(x, y, w, h, 28)
+    g.fillStyle(ink).fillRoundedRect(x - 5, y - 5, w + 10, h + 19, 17)
+    g.fillStyle(color).fillRoundedRect(x, y, w, h, 12)
   }
 
   function button(x: number, color: number, correct: boolean) {
@@ -117,9 +132,19 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     showButtons = visible
     const top = tall ? 211 : 100
     const height = tall ? (visible ? 524 : 674) : (visible ? 277 : 359)
-    card(paper.clear(), 42, top, 876, height, 0xfff9e7)
+    card(paper.clear(), 42, top, 876, height, 0xfff5db)
+    // A strip of chequered tape sits outside the prompt and timer lanes.
+    for (const side of [-1, 1]) {
+      paper.save().translateCanvas(480 + side * 416, top + 17).rotateCanvas(side * .62)
+      for (let i = 0; i < 8; i++) {
+        paper.fillStyle(i % 2 ? ink : 0xffffff).fillRect(i * 11 - 44, -11, 11, 11)
+        paper.fillStyle(i % 2 ? 0xffffff : ink).fillRect(i * 11 - 44, 0, 11, 11)
+      }
+      paper.restore()
+    }
     frog.setY(tall ? 123 : 62)
-    react(mood, true)
+    speech.setPosition(tall ? 165 : 270, tall ? 123 : 54)
+    react(mood, aside.text, true)
     status.setY(top + (tall ? 71 : 42)).setFontSize(tall ? 54 : 34)
     prompt.setY(top + height / 2 + 3)
     hint.setY(top + height - (tall ? 60 : 36)).setFontSize(tall ? 46 : 29)

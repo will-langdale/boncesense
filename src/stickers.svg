@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse">
+    <rect width="32" height="32" fill="#fffbe9"/>
+    <path d="M0 0H16V16H0ZM16 16H32V32H16Z" fill="#100d16"/>
+  </pattern>
+  <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="2" fill="#130c1c"/>
+  </pattern>
+  <g id="bolt" transform="translate(-70 -90)">
+    <path d="M80 14 15 101 60 95 36 165 125 65 80 71 119 14Z" fill="#ffea23"/>
+    <path d="M36 165 76 85 15 101 60 95Z M80 71 119 14 105 14 65 74Z" stroke="none" fill="#ff9c19"/>
+    <path d="M77 34 52 66" stroke="white"/>
+  </g>
+  <g id="truck">
+    <rect x="-12" y="-14" width="24" height="28" rx="4" fill="#aaa2b1"/>
+    <path d="M-29 6V-5H-8L0 -10 8 -5H29V6Z" fill="#fffef5"/>
+    <rect x="-36" y="-12" width="15" height="26" rx="5" fill="#ffed31"/>
+    <rect x="21" y="-12" width="15" height="26" rx="5" fill="#ffed31"/>
+    <circle r="4" fill="#c3bfca" stroke-width="2"/>
+  </g>
+  <g id="bones">
+    <rect x="-26" y="-136" width="52" height="272" rx="26" fill="#ff456c"/>
+    <use href="#truck" y="-98"/><use href="#truck" y="98"/>
+  </g>
+  <g id="skull">
+    <use href="#bones" transform="rotate(-55)"/><use href="#bones" transform="rotate(55)"/>
+    <path fill="#fffce6" d="M-82 -21C-108 -88 -33 -107 -12 -58H13C44 -112 110 -80 83 -20Q118 33 57 44L50 69 16 73 12 60 7 74 -51 70 -56 43Q-118 29 -82 -21Z"/>
+    <path d="M-81 14Q-66 28 -43 30L-38 66 -51 65 -54 39Q-80 31 -81 14M60 -74 45 -56 58 -52 39 -36" fill="url(#dots)" stroke-width="3"/>
+    <path d="M-73 -46Q-52 -65 -23 -27Q-24 3 -49 -6Q-77 -13 -73 -46M73 -46Q52 -65 23 -27Q24 3 49 -6Q77 -13 73 -46M-3 2 -10 11M4 2 10 11M-32 48V68M-11 48V68M30 50V68"/>
+    <path d="M-57 -37l17 16m-17 0 17 -16M42 -28H57" stroke="#ff3e88" fill="none"/>
+  </g>
+  <g id="croak">
+    <use href="#skull" y="-26"/>
+    <g transform="translate(-5 62) skewX(-12)">
+      <path d="M-95 -25H87L99 13H-98Z"/>
+      <text stroke="none" y="10" fill="white" font-size="40">SKATE OR</text>
+      <text y="65" stroke="#100d16" stroke-width="13" paint-order="stroke" fill="#b1ff25" font-size="75">CROAK</text>
+    </g>
+  </g>
+  <g id="fly">
+    <path fill="#92faff" d="M-10 11C-87 5 -107 -50 -66 -52Q-28 -52 -10 11C-32 -86 51 -90 28 -38Q21 -15 -10 11Z"/>
+    <path d="M-68 -38Q-60 -39 -54 -33M-1 -48 5 -58" stroke="white"/>
+    <path d="M-38 45 -55 62H-69M-10 50 -16 71 -30 74M17 42 29 58H44M41 -7 53 -40 65 -42" fill="none"/>
+    <ellipse cx="-6" cy="24" rx="52" ry="32" fill="#271b31"/>
+    <path d="M-33 1Q-45 21 -32 48M-12 2Q-24 23 -11 49" stroke="#9971fe" fill="none" stroke-width="10"/>
+    <path d="M3 9Q62 -18 96 -12L90 13Q64 42 52 9Q54 41 21 35Z"/>
+    <path d="M21 11 31 22M33 8 41 16M68 -1 77 9" stroke="#fff" stroke-width="4"/>
+  </g>
+  <g id="scum" transform="skewX(-10)">
+    <path d="M-116 -61H115L119 56 94 63Q96 98 87 94T78 62H-57Q-64 95 -68 62H-80Q-86 125 -94 58L-117 53Z" fill="#100d16"/>
+    <text stroke="none" y="1" fill="#ff50a3" font-size="77" textLength="215" lengthAdjust="spacingAndGlyphs">POND</text>
+    <text stroke="none" y="57" fill="#ff50a3" font-size="71" textLength="215" lengthAdjust="spacingAndGlyphs">SCUM</text>
+    <path d="M-103 -11 -27 -18 -79 -10M53 44 107 22 76 38" stroke="none"/>
+  </g>
+  <g id="heart">
+    <path fill="#ff354e" d="M0 70C-164 -20 -52 -112 0 -48C53 -114 167 -18 0 70Z"/>
+    <path d="M-67 -27Q-62 -51 -37 -51" fill="none" stroke="#fff"/>
+    <path d="M-87 -11Q0 -32 87 -11L81 24Q0 6 -81 24Z" fill="#fff6ce"/>
+    <text stroke="none" y="10" font-size="35">MUD</text>
+    <path d="M-18 -73 -32 -99M3 -75 9 -112M24 -70 47 -95" stroke="#ffe423"/>
+  </g>
+  <g id="can">
+    <path fill="#48e9ef" d="M-52 -110H52L64 -88V93L50 110H-50L-64 93V-88Z"/>
+    <path fill="url(#dots)" stroke="none" d="M21 -88H60V90L46 104H-4Q60 15 21 -88"/>
+    <path d="M-62 -90H62M-61 90H61M-52 -67V30" fill="none" stroke-width="4"/>
+    <path d="M-55 -111H55M-52 110H52" stroke-width="13"/>
+    <path d="M-55 -111H55M-52 110H52" stroke="white" stroke-width="4"/>
+    <g transform="rotate(-10)">
+      <use href="#skull" transform="translate(0 -34) scale(.43)"/>
+      <path d="M-73 3H72L64 69H-67Z"/>
+      <text stroke="none" y="34" font-size="36" fill="#fffbe9" textLength="130" lengthAdjust="spacingAndGlyphs">SWAMP</text>
+      <text stroke="none" y="66" font-size="41" fill="#d5ff29" textLength="116" lengthAdjust="spacingAndGlyphs">JUICE</text>
+    </g>
+    <path d="M-9 -127Q-26 -181 -40 -166T-9 -127M11 -131Q15 -184 33 -175T11 -131M30 -130Q72 -170 73 -152T30 -130" fill="#5af0ff"/>
+  </g>
+  <g id="deck">
+    <rect x="-48" y="-167" width="96" height="334" rx="48" fill="url(#checks)"/>
+    <path d="M-46 -87H46V86H-46Z" fill="#ff5099"/>
+    <path d="M-45 82V-18Q-39 6 -28 11Q-34 -22 -6 -60Q-9 -3 8 12Q23 -4 28 -34Q51 -5 45 82Z" fill="#ff6931"/>
+    <path d="M-36 82Q-40 38 -20 18L-14 42 0 9 12 45 29 19 37 82Z" fill="#ffe920"/>
+    <use href="#truck" transform="translate(0 -103) scale(1.24)"/>
+    <use href="#truck" transform="translate(0 103) scale(1.24)"/>
+    <path fill="#97ff32" d="M-22 54C-45 19 -17 4 0 26C9 3 42 11 25 50Q45 78 0 79Q-44 76 -22 54Z"/>
+    <path d="M-17 35V42M16 35V42M-19 58H20"/>
+  </g>
+  <g id="record">
+    <circle r="90" fill="#100d16"/>
+    <path fill="none" d="M-72 -29A78 78 0 0 1 -24 -74M-61 -22Q-49 -52 -25 -60M73 18Q62 56 23 72M61 16Q57 42 25 58" stroke="#f8f3e5" stroke-width="4"/>
+    <circle r="44" fill="#d2fd27"/>
+    <circle r="7"/>
+    <text stroke="none" y="-10" font-size="20">LILY</text><text stroke="none" y="28" font-size="21">PADS</text>
+  </g>
+  <g id="tape"><path fill="url(#checks)" d="M-145 -24H149L142 -14 150 0 139 8 148 24H-147L-140 10 -149 2 -139 -11Z"/></g>
+  <g id="tag">
+    <path d="M-142 -26H142V26H-142Z" fill="#fcee22"/>
+    <text stroke="none" y="16" font-size="36" textLength="260" lengthAdjust="spacingAndGlyphs">TOAD RAGE!</text>
+  </g>
+  <g id="pin">
+    <circle r="66" fill="#b1ff2e"/>
+    <path d="M-35 -31l18 18m0 -18 -18 18M17 -31l18 18m0 -18 -18 18M-41 9Q-4 63 41 5M-45 17l9 -15M35 -1l12 13" fill="none" stroke-width="9"/>
+  </g>
+</defs>
+</svg>
