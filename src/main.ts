@@ -73,7 +73,7 @@ class Round extends Phaser.Scene {
   }
 
   create() {
-    const files = import.meta.glob<string>('./audio/*.wav', { eager: true, query: '?url', import: 'default' })
+    const files = import.meta.glob<string>('./audio/*.{wav,mp3}', { eager: true, query: '?url', import: 'default' })
     const audio = setupRoundAudio(this, document.querySelector<HTMLInputElement>('#sound-muted')!, files)
     const board = createBoard(this, advance)
     let passes = 0

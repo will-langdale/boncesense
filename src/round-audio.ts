@@ -18,6 +18,7 @@ type Cue = typeof countdownCues[number] | 'start' | 'beat' | 'correct' | 'pass' 
 export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
   const context = (scene.sound as Phaser.Sound.WebAudioSoundManager).context
   const cache = scene.cache.audio
+  const finaleController = new AbortController()
   const controller = new AbortController()
   const voices = new Map<Phaser.Sound.WebAudioSound, Phaser.Tweens.Tween | undefined>()
   let disposed = false
@@ -28,6 +29,18 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     // The setting remains usable for this visit.
   }
 
+  function loadSamples(extension: string, signal: AbortSignal) {
+    return Promise.allSettled(Object.entries(files).map(async ([path, url]) => {
+      if (!path.endsWith(extension)) return
+      const key = path.split('/').pop()!.slice(0, -extension.length)
+      if (cache.exists(key)) return
+      const response = await fetch(url, { signal })
+      if (!response.ok) return
+      const buffer = await context.decodeAudioData(await response.arrayBuffer())
+      if (!signal.aborted) cache.add(key, buffer)
+    }))
+  }
+
   async function load() {
     if (!context) return
     const { signal } = controller
@@ -35,16 +48,11 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     // Decoding itself isn't abortable. Release the screen even if it hangs.
     await Promise.race([
       new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true })),
-      Promise.allSettled(Object.entries(files).map(async ([path, url]) => {
-        const key = path.split('/').pop()!.replace('.wav', '')
-        if (cache.exists(key)) return
-        const response = await fetch(url, { signal })
-        if (!response.ok) return
-        const buffer = await context.decodeAudioData(await response.arrayBuffer())
-        if (!signal.aborted) cache.add(key, buffer)
-      })),
+      loadSamples('.wav', signal),
     ])
     clearTimeout(timeout)
+    // The longer results clips can decode while players choose a category.
+    if (!disposed) void loadSamples('.mp3', finaleController.signal)
   }
 
   function stop() {
@@ -91,20 +99,28 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     }
     else void unlock()
   }
-  window.addEventListener('click', unlock)
+  async function click(event: MouseEvent) {
+    const button = event.target instanceof Element && event.target.closest('button')
+    await unlock()
+    if (button && !disposed && !toggle.checked && context?.state === 'running') {
+      hit('soft_click_01', .16, 0)
+    }
+  }
+  window.addEventListener('click', click)
   window.addEventListener('keydown', unlock)
   toggle.addEventListener('change', changeMute)
 
   function hit(key: string, volume: number, pitch: number, curve: number[] = [], delay = 0) {
     if (!cache.exists(key)) return
     const sound = scene.sound.add(key) as Phaser.Sound.WebAudioSound
-    const detune = pitch + Math.random() * 60 - 30
+    const frog = key.startsWith('Frog_')
+    const detune = pitch + (frog ? Math.random() * 60 - 30 : 0)
     sound.once('complete', () => {
       voices.get(sound)?.stop()
       voices.delete(sound)
       sound.destroy()
     })
-    sound.play({ volume: volume * (.9 + Math.random() * .1), rate: .98 + Math.random() * .04, detune, delay })
+    sound.play({ volume: frog ? volume * (.9 + Math.random() * .1) : volume, rate: frog ? .98 + Math.random() * .04 : 1, detune, delay })
     const tween = curve.length ? scene.tweens.addCounter({
       from: 0, to: curve.length, delay: delay * 1000, duration: 270,
       onUpdate: t => {
@@ -127,6 +143,10 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   function play(cue: Cue) {
     if (disposed || toggle.checked || context?.state !== 'running') return
     if (cue !== 'beat') stop()
+    if (cue === 'correct') hit('notification_01', .21, 0, [], .045)
+    if (cue === 'pass' || cue === 'confused' || cue === 'angry') {
+      hit('cozy_cancel_01', .17, -100, [], .035)
+    }
     switch (cue) {
       case 'three': return hit('Frog_Land_02_Heavy', .65, -250)
       case 'two': return hit('Frog_Land_02', .65, 0)
@@ -148,9 +168,11 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
         hit('Frog_Jump_02_Heavy', .4, -200)
         return croak(-350, [160, -100, 160, -100, 160, -180], .5)
       case 'end':
+        hit('Victory', .33, 0, [], .18)
+        hit('Applause', .38, 0, [], .35)
         // Six frogs invade the stage in two loose triplets.
         ;[-420, 80, 320, -180, 240, 550].forEach((pitch, i) => {
-          croak(pitch, [i % 2 ? 280 : -180], .19 + i * .008, i * .115 + (i >= 3 ? .09 : 0))
+          croak(pitch, [i % 2 ? 280 : -180], .16 + i * .008, i * .115 + (i >= 3 ? .09 : 0))
         })
     }
   }
@@ -160,8 +182,9 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     music.pause()
     music.removeAttribute('src')
     music.load()
-    window.removeEventListener('click', unlock)
+    window.removeEventListener('click', click)
     window.removeEventListener('keydown', unlock)
+    finaleController.abort()
     controller.abort()
     toggle.removeEventListener('change', changeMute)
     stop()
