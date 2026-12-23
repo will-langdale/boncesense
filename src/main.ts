@@ -117,7 +117,6 @@ class Round extends Phaser.Scene {
     const reportTitle = report.querySelector<HTMLElement>('#report-title')!
     const reportScore = report.querySelector('#report-score')!
     const reportBest = report.querySelector('#report-best')!
-    const reportFrog = report.querySelector('#report-frog')!
     const reportBanter = report.querySelector('#report-banter')!
     const correctList = report.querySelector('#report-correct')!
     const passedList = report.querySelector('#report-passed')!
@@ -481,9 +480,9 @@ class Round extends Phaser.Scene {
         saveBest(round.score)
         reportScore.textContent = `Score ${round.score}`
         reportBest.textContent = record ? 'New personal best!' : `Personal best • ${best}`
-        reportFrog.innerHTML = bonce('best')
         reportBanter.textContent = sampleLine(result)
-        for (const [list, words] of [[correctList, round.correctWords], [passedList, round.passedWords]] as const) {
+        const missedWords = [...round.passedWords, round.word]
+        for (const [list, words] of [[correctList, round.correctWords], [passedList, missedWords]] as const) {
           list.replaceChildren(...words.map((word) => {
             const item = document.createElement('li')
             item.textContent = word

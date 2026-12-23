@@ -290,7 +290,7 @@ dialog input:disabled { cursor: default }
   translate: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #report:not([hidden]) #report-frog svg { animation: frog-bop 1.2s ease-out }
+  #report:not([hidden]) #report-frog { animation: frog-bop 1.2s ease-out }
 }
 #report {
   position: absolute; inset: 4px 0 12px; margin-inline: auto;
@@ -311,8 +311,7 @@ dialog input:disabled { cursor: default }
 #report-score { font: clamp(1.6rem, 6vw, 3.2rem)/1 var(--display); margin: 6px 0 0 }
 #report-best { margin: 0 }
 .report-reaction { position: relative; flex: 0 1 165px; min-width: 75px; text-align: center }
-#report-frog { display: block; margin-inline: auto; width: min(100%, 125px); rotate: -7deg }
-#report-frog svg { display: block; width: 100%; height: auto }
+#report-frog { display: block; margin-inline: auto; width: min(100%, 125px); height: auto; rotate: -7deg }
 #report-banter {
   position: relative; width: fit-content; margin: -8px auto 0; padding: 3px 6px;
   background: #ffed3c; border: 2px solid var(--ink); border-radius: 6px;
