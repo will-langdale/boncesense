@@ -1,3 +1,4 @@
+import { sampleLine } from './banter'
 import { createBoard } from './board'
 import { bonce, moods } from './bonce'
 import Phaser from 'phaser'
@@ -76,6 +77,7 @@ class Round extends Phaser.Scene {
     const board = createBoard(this, advance)
     let streak = 0
     let reactionUntil = 0
+    let timerMood: 'smug' | 'sweat' | 'panic' | undefined
     let best = 0
     let round: GuessingRound | undefined
     let previousWord: string | undefined
@@ -141,10 +143,9 @@ class Round extends Phaser.Scene {
         streak = correct ? streak + 1 : 0
         reactionUntil = now + 650
         const mood = correct ? (streak > 1 ? 'streak' : 'cheer') : 'pass'
-        const line = correct
-          ? (streak === 1 ? 'Lucky.' : streak === 2 ? 'Wait, what?' : 'SIGN MY DECK!')
-          : 'I knew that.'
-        board.react(mood, line)
+        const reaction = streak === 0 ? 'pass' : streak === 1 ? 'first' : streak === 2 ? 'second' : 'streak'
+        timerMood = undefined
+        board.react(mood, sampleLine(reaction), true)
         audio.play(correct ? 'correct' : 'pass')
       }
       render(now)
@@ -287,6 +288,7 @@ class Round extends Phaser.Scene {
       }
       countdown = preparation
       streak = reactionUntil = 0
+      timerMood = undefined
       board.react('smug')
       ready(3)
       setup.hidden = true
@@ -333,7 +335,8 @@ class Round extends Phaser.Scene {
         audio.stop()
         audio.play('end')
         const record = round.score > best
-        board.react(record ? 'best' : 'flat', record ? 'I carried.' : 'Rigged.')
+        const result = record ? 'best' : 'flat'
+        board.react(result, sampleLine(result))
         saveBest(round.score)
         board.show(String(round.score), 'ROUND COMPLETE  •  0s', record ? 'New personal best!' : 'Personal best  •  ' + best)
         updateLandscape()
@@ -345,10 +348,11 @@ class Round extends Phaser.Scene {
         audio.play('beat')
         lastBeat = beat
       }
-      if (now >= reactionUntil) {
-        if (seconds <= 3) board.react('panic', 'NOT FINE!')
-        else if (seconds <= 10) board.react('sweat', "I'm fine.")
-        else board.react('smug')
+      // Sample once when the clock reaction appears, not on every animation frame.
+      const urgency = seconds <= 3 ? 'panic' : seconds <= 10 ? 'sweat' : 'smug'
+      if (now >= reactionUntil && timerMood !== urgency) {
+        timerMood = urgency
+        board.react(urgency, urgency === 'smug' ? '' : sampleLine(urgency))
       }
       board.show(round.word, 'TIME LEFT  ' + seconds + 's', 'Score  ' + round.score + '     •     Best  ' + best, seconds <= 10)
     }

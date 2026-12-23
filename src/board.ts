@@ -18,7 +18,7 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   const prompt = label(128).setLineSpacing(-12)
   const hint = label(28)
   const bubble = scene.add.graphics()
-  const aside = label(28, true).setPosition(0, 4)
+  const aside = label(28, true).setWordWrapWidth(255).setPosition(0, 3)
   const speech = scene.add.container(0, 0, [bubble, aside]).setAngle(-5).setVisible(false)
   let portrait = false
   let showButtons = false
@@ -38,7 +38,7 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     speech.setVisible(Boolean(line))
     aside.setText(line)
     if (line) {
-      aside.setScale(Math.min(1, 178 / aside.width))
+      aside.setScale(Math.min(1, 178 / aside.width, 44 / aside.height))
       const w = aside.displayWidth / 2 + 13
       bubble.clear()
       for (const [pad, color] of [[5, ink], [0, 0xffed3c]]) {
