@@ -80,9 +80,9 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     return (finished: boolean) => {
       const sideBySide = !finished && !portrait
       const x = finished ? (correct ? 686 : 274) : sideBySide ? (correct ? 115 : 845) : 480
-      const y = finished ? (portrait ? 875 : 462) : sideBySide ? 300 : (correct ? 943 : 295)
-      const width = finished ? 380 : sideBySide ? 188 : 696
-      const height = finished ? (portrait ? 148 : 84) : sideBySide ? 330 : 134
+      const y = finished ? (portrait ? 875 : 462) : sideBySide ? 305 : (correct ? 948 : 278)
+      const width = finished ? 380 : sideBySide ? 184 : 876
+      const height = finished ? (portrait ? 148 : 84) : sideBySide ? 416 : (correct ? 156 : 172)
       group.setVisible(showButtons).setPosition(x, y)
       if (!showButtons) {
         zone.disableInteractive()
@@ -104,8 +104,11 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   // together and choose the largest scale that fits both dimensions.
   function fit(text: string) {
     word = text
-    const width = cardWidth - 70
-    const height = cardHeight - (portrait ? 208 : 134)
+    const width = cardWidth - 52
+    const height = 2 * Math.min(
+      prompt.y - status.y - status.displayHeight / 2,
+      hint.y - hint.displayHeight / 2 - prompt.y,
+    ) - 16
     // Search for the largest type that fits before rasterising the final lines.
     metrics.font = '1000 100px Nunito, sans-serif'
     const words = text.split(' ')
@@ -145,9 +148,9 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     playing = !finished
     const beside = visible && playing && !tall
     const stacked = visible && playing && tall
-    const top = stacked ? 374 : tall ? 211 : 100
-    cardWidth = beside ? 510 : 876
-    cardHeight = stacked ? 476 : tall ? (visible ? 524 : 674) : (beside || !visible ? 359 : 277)
+    const top = stacked ? 380 : tall ? 211 : 100
+    cardWidth = beside ? 528 : 876
+    cardHeight = stacked ? 472 : tall ? (visible ? 524 : 674) : (beside || !visible ? 359 : 277)
     card(paper.clear(), 480 - cardWidth / 2, top, cardWidth, cardHeight, 0xfff5db)
     // A strip of chequered tape sits outside the prompt and timer lanes.
     for (const side of [-1, 1]) {

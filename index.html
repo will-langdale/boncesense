@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Boncesense</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -55,6 +55,7 @@
     </section>
   </main>
   <header>
+    <button type="button" id="fullscreen" class="fullscreen" hidden>Fullscreen</button>
     <button type="button" id="round-tools" aria-label="Round tools" aria-haspopup="dialog" aria-controls="round-drawer" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>
     <button type="button" id="results-options" aria-label="Options" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>
   </header>
@@ -63,9 +64,15 @@
       <h2 id="round-drawer-title">Round tools</h2>
       <button type="button" id="close-drawer" aria-label="Close round tools" autofocus>×</button>
     </div>
-    <button type="button" id="round-options" aria-haspopup="dialog">Options</button>
-    <button type="button" id="exit-round" aria-haspopup="dialog">Exit round</button>
-    <button type="button" id="fullscreen" hidden>Fullscreen</button>
+    <div class="quick-settings">
+      <label><input type="checkbox" id="quick-tilt"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(23 12 12)" fill="none" stroke="currentColor" stroke-width="2"/></svg>Tilt</label>
+      <label><input type="checkbox" id="quick-mute"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Mute</label>
+      <button type="button" id="quick-fullscreen" class="fullscreen" hidden>Fullscreen</button>
+    </div>
+    <div class="drawer-actions">
+      <button type="button" id="round-options" aria-haspopup="dialog">Options</button>
+      <button type="button" id="exit-round" aria-haspopup="dialog">Exit round</button>
+    </div>
   </dialog>
   <dialog id="options" aria-labelledby="options-title">
     <h2 id="options-title">Options</h2>
@@ -74,6 +81,7 @@
     <p>Tilt the screen down for <strong>Got it</strong> or up for <strong>Pass</strong>. Bring it upright between cards.</p>
     <p id="tilt-status" role="status"></p>
     <p><label><input type="checkbox" id="sound-muted"> Mute sound effects and music</label></p>
+    <p><button type="button" id="options-fullscreen" class="fullscreen" hidden>Fullscreen</button></p>
     <p><label><input type="checkbox" id="landscape-enabled"> Landscape play</label></p>
     <p><label>Round length
       <select id="round-length">

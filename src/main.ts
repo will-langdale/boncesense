@@ -16,30 +16,51 @@ const resultsOptions = document.querySelector<HTMLButtonElement>('#results-optio
 const drawer = document.querySelector<HTMLDialogElement>('#round-drawer')!
 tools.addEventListener('click', () => drawer.showModal())
 drawer.addEventListener('click', event => {
-  if (event.target === drawer || (event.target instanceof Element && event.target.closest('button'))) drawer.close()
+  if (event.target === drawer || (event.target instanceof Element &&
+      event.target.closest('#close-drawer, #round-options, #exit-round'))) drawer.close()
 }, { capture: true })
 
-const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
-const header = tools.parentElement!
-header.prepend(fullscreen)
+const fullscreenButtons = document.querySelectorAll<HTMLButtonElement>('.fullscreen')
 if (document.fullscreenEnabled) {
-  fullscreen.hidden = false
-  document.addEventListener('fullscreenchange', () => {
-    fullscreen.removeAttribute('title')
-    fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
-  })
-  fullscreen.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else await document.documentElement.requestFullscreen()
-    } catch {
-      // Browsers can deny fullscreen even when the API is available.
-      fullscreen.title = 'Fullscreen request denied'
+  function updateFullscreen() {
+    for (const button of fullscreenButtons) {
+      button.removeAttribute('title')
+      button.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
     }
+  }
+
+  document.addEventListener('fullscreenchange', updateFullscreen)
+  for (const button of fullscreenButtons) {
+    button.hidden = false
+    button.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen()
+        else await document.documentElement.requestFullscreen()
+      } catch {
+        button.title = 'Fullscreen request denied'
+      }
+    })
+  }
+  updateFullscreen()
+}
+
+function mirrorCheckbox(setting: HTMLInputElement, shortcut: string) {
+  const quick = document.querySelector<HTMLInputElement>(shortcut)!
+  const sync = () => { quick.checked = setting.checked }
+  setting.addEventListener('change', sync)
+  quick.addEventListener('change', () => {
+    setting.checked = quick.checked
+    setting.dispatchEvent(new Event('change', { bubbles: true }))
   })
+  sync()
+  return sync
 }
 
 const tiltOptions = setupTiltOptions()
+mirrorCheckbox(tiltOptions.toggle, '#quick-tilt')
+const mute = document.querySelector<HTMLInputElement>('#sound-muted')!
+const syncMute = mirrorCheckbox(mute, '#quick-mute')
+const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
 const playOptions = setupPlayOptions(tiltOptions.dialog)
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
@@ -84,7 +105,8 @@ class Round extends Phaser.Scene {
 
   create() {
     const files = import.meta.glob<string>('./audio/*.{wav,mp3}', { eager: true, query: '?url', import: 'default' })
-    const audio = setupRoundAudio(this, document.querySelector<HTMLInputElement>('#sound-muted')!, files)
+    const audio = setupRoundAudio(this, mute, files)
+    syncMute()
     const board = createBoard(this, advance)
     let passes = 0
     let streak = 0
@@ -100,7 +122,7 @@ class Round extends Phaser.Scene {
     let countdown: { deadline: number; seconds: number; duration: number } | undefined
     let active = true
     const tilt = new TiltGesture()
-    let usedTilt = false
+    let usableTilt = false
     let orientationLocked = false
     let requestingOrientation = false
     const screenOrientation = screen.orientation as (ScreenOrientation & {
@@ -170,11 +192,9 @@ class Round extends Phaser.Scene {
       const boardHeight = portrait ? 1050 : 540
       tools.hidden = !round || !setup.hidden || finished
       resultsOptions.hidden = !setup.hidden || !finished
-      if (tools.hidden) {
-        if (drawer.open) drawer.close()
-        if (fullscreen.parentElement !== header) header.prepend(fullscreen)
-      } else if (fullscreen.parentElement !== drawer) drawer.append(fullscreen)
-      const buttonsVisible = !starting && (finished || !tiltOptions.active || !usedTilt)
+      if (tools.hidden && drawer.open) drawer.close()
+      fullscreen.hidden = !document.fullscreenEnabled || !tools.hidden
+      const buttonsVisible = !starting && (finished || !tiltOptions.active || !usableTilt)
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
@@ -189,7 +209,7 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
-      usedTilt = false
+      usableTilt = false
       setup.hidden = false
       audio.menu(true)
       updateLandscape()
@@ -229,7 +249,7 @@ class Round extends Phaser.Scene {
     document.addEventListener('fullscreenchange', updateLandscape)
     playOptions.landscape.addEventListener('change', updateLandscape)
     function updateTilt() {
-      usedTilt = false
+      usableTilt = false
       updateControls()
     }
     tiltOptions.toggle.addEventListener('change', updateTilt)
@@ -247,20 +267,20 @@ class Round extends Phaser.Scene {
     }
 
     const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
-      if ((!round && !countdown) || finished || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active || tiltOptions.dialog.open) return
-      if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) {
-        if (usedTilt) updateTilt()
-        else tilt.reset()
+      if ((!round && !countdown) || finished || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active) return
+      const usable = beta !== null && gamma !== null && Number.isFinite(beta) && Number.isFinite(gamma)
+      if (usableTilt !== usable) {
+        usableTilt = usable
+        if (round) layout()
+      }
+      if (!usable) {
+        tilt.reset()
         return
       }
+      if (drawer.open || tiltOptions.dialog.open) return
       const correct = tilt.sample(beta, gamma, performance.now())
       // A phone held still through the countdown may only report its next tilt.
-      if (!round || correct === undefined) return
-      if (!usedTilt) {
-        usedTilt = true
-        layout()
-      }
-      advance(correct)
+      if (round && correct !== undefined) advance(correct)
     }
     exitRound.addEventListener('click', openExitPrompt)
     confirmExit.addEventListener('close', closeExitPrompt)
@@ -309,7 +329,7 @@ class Round extends Phaser.Scene {
       if (!active) return
 
       audio.stop()
-      usedTilt = false
+      usableTilt = false
       words = deck
       round = undefined
       finished = false
