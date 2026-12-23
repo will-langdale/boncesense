@@ -13,6 +13,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   t.after(async () => {
     const closed = once(server.httpServer, 'close')
     server.httpServer.close()
+    server.httpServer.closeAllConnections()
     await closed
   })
 
@@ -34,14 +35,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     // Phaser draws its labels into separate canvases, so they have no DOM locators.
     const labels = new Map()
     window.gameLabels = labels
-    window.gamePrompt = ''
-    let promptCanvas
+    Object.defineProperty(window, 'gamePrompt', {
+      get: () => document.querySelector('#game canvas')?.getAttribute('aria-label') ?? '',
+    })
     const fillText = CanvasRenderingContext2D.prototype.fillText
     CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
       fillText.call(this, text, ...args)
       labels.set(this.canvas, text)
-      if (this.font.includes('82px')) promptCanvas = this.canvas
-      if (this.canvas === promptCanvas) window.gamePrompt = text
     }
   })
 
@@ -136,10 +136,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   // Clockwise rotation places Pass above Got it, on the left of the portrait viewport.
   await page.waitForFunction(() => {
     const context = document.querySelector('#game canvas').getContext('2d')
-    return Array.from(context.getImageData(55, 274, 1, 1).data).join() === '255,168,151,255' &&
-      Array.from(context.getImageData(55, 686, 1, 1).data).join() === '189,246,131,255'
+    return Array.from(context.getImageData(55, 274, 1, 1).data).join() === '255,118,171,255' &&
+      Array.from(context.getImageData(55, 686, 1, 1).data).join() === '152,250,56,255'
   })
   const rotatedBoard = await canvas.boundingBox()
+  const header = await page.locator('header').boundingBox()
+  assert.ok(rotatedBoard.y >= header.y + header.height, 'Header should clear the sideways board')
   await canvas.tap({ position: { x: rotatedBoard.width * 78 / 540, y: rotatedBoard.height * 274 / 960 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
   await label('Score  1     •     Best  0')
@@ -425,6 +427,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const lastWord = await word()
   await exitRound.tap()
   assert.equal(await keepPlaying.evaluate((button) => button === document.activeElement), true)
+  // Resizing and operating Options may already have used part of a second or more.
+  const timeLeft = () => page.evaluate(() => {
+    const timer = [...window.gameLabels.values()].find(text => text.startsWith('TIME LEFT'))
+    return Number(timer.match(/(\d+)s/)[1])
+  })
+  const pausedSeconds = await timeLeft()
   const soundsAtPrompt = await sounds()
   await page.keyboard.press('ArrowRight')
   await page.clock.fastForward(35_000)
@@ -435,7 +443,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await confirmation.waitFor({ state: 'hidden' })
   assert.equal(await exitRound.evaluate((button) => button === document.activeElement), true)
   await page.clock.runFor(100)
-  await label('TIME LEFT  30s')
+  assert.ok([pausedSeconds, pausedSeconds - 1].includes(await timeLeft()))
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  2')
   const activeBoard = await canvas.boundingBox()
@@ -452,6 +460,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await best(), '2')
   assert.equal(await category.evaluate((select) => select === document.activeElement), true)
 
+  const formBox = () => page.locator('#setup form').boundingBox()
+  const beforeScroll = await formBox()
+  await page.mouse.move(280, 130)
+  await page.mouse.wheel(0, 600)
+  await page.clock.runFor(100)
+  assert.deepEqual(await formBox(), beforeScroll)
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
   const setupScroll = () => page.locator('#setup').evaluate((element) => element.scrollTop)
   await options.tap()
   const settings = page.getByRole('dialog', { name: 'Options' })

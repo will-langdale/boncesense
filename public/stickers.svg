@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="bolt" viewBox="0 0 140 180">
+ <path d="M80 14 15 101 60 95 36 165 125 65 80 71 119 14Z" fill="#ffea23"/>
+ <path d="M36 165 76 85 15 101 60 95Z M80 71 119 14 105 14 65 74Z" stroke="none" fill="#ff9c19"/>
+ <path d="M77 34 52 66" stroke="white"/>
+</symbol>
+<symbol id="star" viewBox="0 0 180 180">
+ <path d="M82 18Q90 4 98 18L119 60 161 64Q177 67 164 81L132 110 140 154Q140 170 124 161L90 141 53 162Q38 169 41 151L48 110 16 81Q4 66 21 64L63 60Z" fill="#ff4caa"/>
+ <path d="M50 151 56 109 26 76 64 106ZM132 155 90 133 63 147 91 121Z" fill="#db248e" stroke="none"/>
+ <path d="M72 59 87 29" stroke="white"/>
+ <path d="M63 77 78 90M77 77 64 90M103 77 118 90M117 77 104 90M70 104Q89 131 112 104" fill="none"/>
+</symbol>
+<symbol id="fly" viewBox="0 0 200 180">
+ <path fill="#a0faff" d="M90 101C13 95 -7 40 34 38Q72 38 90 101C68 -4 151 -13 128 52Q121 75 90 101Z"/>
+ <path d="M32 52Q40 51 46 57M99 42 105 32" stroke="white"/>
+ <path d="M62 135 45 152H31M90 140 84 161 70 164M117 132 129 148H144M141 83 153 50 165 48" fill="none"/>
+ <ellipse cx="94" cy="114" rx="52" ry="32" fill="#302040"/>
+ <path d="M67 91Q55 111 68 138M88 92Q76 113 89 139" stroke="#9971fe" fill="none" stroke-width="10"/>
+ <g fill="white"><ellipse cx="165" cy="99" rx="23" ry="30"/><ellipse cx="126" cy="104" rx="26" ry="32"/></g>
+ <path d="M136 101v8M177 96v8" stroke-width="11"/>
+</symbol>
+<symbol id="pad" viewBox="0 0 210 165">
+ <path fill="#3ddd58" d="M109 114 176 143C60 175 -39 104 41 76Q117 48 184 86Q213 104 189 125Z"/>
+ <path d="M31 99Q23 115 58 126" stroke="#baff52" fill="none"/>
+ <path fill="#ff58a8" d="M110 114Q54 114 38 61L71 69 66 29 95 48 112 12 130 51 160 28 151 70 184 57Q165 117 110 114Z"/>
+ <path fill="#ff95d9" d="M110 114Q70 106 66 66L96 81 112 47 125 81 154 64Q144 106 110 114Z"/>
+ <path fill="#ffdf21" d="M84 107Q108 63 136 107Q112 122 84 107Z"/>
+</symbol>
+</svg>

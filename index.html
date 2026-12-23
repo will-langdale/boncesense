@@ -3,69 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>🐸 Boncesense</title>
-  <style>
-    body { margin: 0; background: #211949; font-family: Arial, sans-serif }
-    main { position: relative; height: 100dvh }
-    canvas { display: block }
-    #game:has(#setup:not([hidden])) canvas { visibility: hidden }
-    #setup { position: absolute; inset: 3.5rem 0 0; padding-block: .5rem; z-index: 1; overflow: auto; display: grid; background: #211949; color: #211949 }
-    #setup[hidden] { display: none }
-    #setup form {
-      width: min(32rem, calc(100% - 2rem)); box-sizing: border-box; margin: auto;
-      display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: clamp(1rem, 5vmin, 2rem);
-      background: #fff7e6; border-radius: 1.5rem;
-    }
-    #setup h1 { margin: 0; font-size: clamp(1.5rem, 5vmin, 2rem) }
-    #setup label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; font-weight: bold }
-    #setup select, #setup button {
-      min-width: 0; min-height: 44px; padding: .5rem .75rem; border: 2px solid #211949;
-      border-radius: .65rem; background: white; color: inherit; font: inherit;
-    }
-    #setup button[type="submit"] { background: #bdf683; font-weight: bold; cursor: pointer }
-    #setup #open-options { background: #c9baff }
-    button { min-height: 44px; border: 0; border-radius: .65rem; padding: .65rem .9rem; font: inherit; font-weight: bold; cursor: pointer }
-    header { position: fixed; z-index: 2; inset: .5rem .5rem auto; display: flex; align-items: flex-start; gap: .25rem; pointer-events: none }
-    header button { pointer-events: auto; background: #c9baff; color: #211949 }
-    #round-options { margin-left: auto }
-    @media (max-width: 420px) {
-      header button { font-size: .875rem; padding-inline: .5rem }
-    }
-    main:has(#setup:not([hidden])) + header #round-options { display: none }
-    @media (orientation: landscape) and (max-height: 440px) {
-      #setup form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem }
-      #setup h1, #setup button { grid-column: 1 / -1 }
-      header button { font-size: .875rem; padding: .55rem }
-    }
-    html:has(dialog[open]), body:has(dialog[open]), body:has(dialog[open]) #setup { overflow: hidden }
-    dialog {
-      box-sizing: border-box; max-width: min(28rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem);
-      overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
-      border: 0; border-radius: 1rem; padding: 1.25rem; background: #fff7e6; color: #211949;
-    }
-    dialog::backdrop { background: rgb(33 25 73 / 75%) }
-    dialog h2 { margin-top: 0 }
-    dialog button { background: #bdf683; color: #211949 }
-    #tilt-status:empty { display: none }
-    #confirm-exit form { display: flex; flex-wrap: wrap; gap: .5rem }
-    #confirm-exit button[value="exit"] { background: #ffa897 }
-  </style>
+  <title>Boncesense</title>
+  <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="cut" x="-40%" y="-40%" width="180%" height="180%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="edge"/>
+        <feFlood flood-color="white"/>
+        <feComposite in2="edge" operator="in"/>
+        <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <symbol id="gear" viewBox="0 0 24 24">
+        <path d="M10 2h4l1 3 2 1 3-.5 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5L2 15l2-2v-2L2 9l2-3.5 3 .5 2-1Z"/>
+        <circle cx="12" cy="12" r="3.5" fill="white"/>
+      </symbol>
+    </defs>
+  </svg>
+  <div class="art" aria-hidden="true">
+    <svg class="star"><use href="./stickers.svg#star"/></svg>
+    <svg class="bolt"><use href="./stickers.svg#bolt"/></svg>
+    <svg class="fly"><use href="./stickers.svg#fly"/></svg>
+    <svg class="pad"><use href="./stickers.svg#pad"/></svg>
+    <svg class="scribbles" viewBox="0 0 1400 850" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <path id="shine" d="M0 -30Q3 -3 21 0Q3 4 0 30Q-4 4 -21 0Q-4 -3 0 -30Z"/>
+        <path id="zig" d="M0 0 19 -19 35 5 56 -15 71 7" fill="none" stroke-width="9"/>
+        <path id="cross" d="M-10 -10 10 10M10 -10 -10 10" stroke-width="8"/>
+      </defs>
+      <g fill="#ffe92e" stroke="#160e25" stroke-width="4">
+        <use href="#shine" transform="translate(375 300) rotate(12)"/>
+        <use href="#shine" transform="translate(403 268) scale(.56)"/>
+        <use href="#shine" transform="translate(1040 615) rotate(-11) scale(1.2)"/>
+        <use href="#shine" transform="translate(1000 644) scale(.6)"/>
+        <use href="#shine" transform="translate(74 547)"/>
+      </g>
+      <g stroke="#ff56ae"><use href="#zig" transform="translate(1060 442) rotate(28)"/><use href="#cross" transform="translate(424 697) rotate(18)"/><use href="#cross" transform="translate(872 70)"/></g>
+      <g stroke="#acff43"><use href="#zig" transform="translate(285 458) rotate(-30)"/><use href="#cross" transform="translate(1287 543) rotate(-15)"/><use href="#cross" transform="translate(345 106)"/></g>
+      <g fill="white">
+        <use href="#shine" transform="translate(1322 320)"/><use href="#shine" transform="translate(452 162) scale(.7)"/>
+        <use href="#shine" transform="translate(880 786) scale(.8)"/><use href="#shine" transform="translate(122 351) scale(.65)"/>
+      </g>
+      <path d="M-35 738Q126 776 125 675C124 574 23 712 184 685M1335 -15Q1337 137 1261 136C1171 136 1286 30 1307 174" stroke="white" stroke-dasharray="9 14" stroke-width="5" fill="none"/>
+      <path d="M477 814l17 -31M936 174l28 -23M20 271l33 13M1333 787l37 -12" stroke="#5bf7fe" stroke-width="12"/>
+    </svg>
+  </div>
   <main id="game" aria-label="Boncesense guessing game">
     <section id="setup" aria-labelledby="setup-title">
+      <h1 id="setup-title" aria-label="Boncesense">
+        <span id="mascot"></span>
+        <svg class="logo" viewBox="0 0 600 145" aria-hidden="true">
+          <defs>
+            <path id="arch" d="M24 120Q300 72 576 120"/>
+            <text id="name"><textPath href="#arch" textLength="554" lengthAdjust="spacingAndGlyphs">BONCE<tspan fill="#ffea29">SENSE</tspan></textPath></text>
+          </defs>
+          <use href="#name" stroke="white" stroke-width="32" y="5"/>
+          <use href="#name" stroke="#160e25" stroke-width="19" y="9"/>
+          <use href="#name" stroke="#160e25" stroke-width="17"/>
+          <use href="#name" fill="white"/>
+        </svg>
+      </h1>
       <form>
-        <h1 id="setup-title">🐸 Boncesense</h1>
-        <label>Category <select id="category"></select></label>
-        <label>Difficulty <select id="difficulty"></select></label>
-        <button type="button" id="open-options" aria-haspopup="dialog">Options</button>
+        <label>Category
+          <span class="field">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path id="category-icon" fill="#ff62b5"/>
+            </svg>
+            <select id="category"></select>
+          </span>
+        </label>
+        <label>Difficulty
+          <span class="field">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path fill="#99fc41" d="M2 28V18H9V28Z"/><path fill="#ffea29" d="M13 28V11H20V28Z"/><path fill="#ff62b5" d="M24 28V4H31V28Z"/>
+            </svg>
+            <select id="difficulty"></select>
+          </span>
+        </label>
         <button type="submit" disabled>Start Game</button>
       </form>
+      <button type="button" id="open-options" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#gear"/></svg>Options</button>
     </section>
   </main>
   <header>
-    <button type="button" id="fullscreen" hidden>Fullscreen</button>
-    <button type="button" id="round-options" aria-haspopup="dialog">Options</button>
+    <button type="button" id="fullscreen" aria-label="Fullscreen" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+        <path d="M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3"/>
+      </svg>
+    </button>
+    <button type="button" id="round-options" aria-label="Options" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#gear"/></svg></button>
     <button type="button" id="exit-round" aria-haspopup="dialog" hidden>Exit round</button>
   </header>
   <dialog id="options" aria-labelledby="options-title">
