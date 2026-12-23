@@ -31,7 +31,6 @@ if (document.fullscreenEnabled) {
 
 const tiltOptions = setupTiltOptions()
 const playOptions = setupPlayOptions(tiltOptions.dialog)
-const audio = setupRoundAudio(document.querySelector<HTMLInputElement>('#sound-muted')!)
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
 const category = form.querySelector<HTMLSelectElement>('#category')!
@@ -74,7 +73,10 @@ class Round extends Phaser.Scene {
   }
 
   create() {
+    const files = import.meta.glob<string>('./audio/*.wav', { eager: true, query: '?url', import: 'default' })
+    const audio = setupRoundAudio(this, document.querySelector<HTMLInputElement>('#sound-muted')!, files)
     const board = createBoard(this, advance)
+    let passes = 0
     let streak = 0
     let reactionUntil = 0
     let timerMood: 'smug' | 'sweat' | 'panic' | undefined
@@ -146,7 +148,8 @@ class Round extends Phaser.Scene {
         const reaction = streak === 0 ? 'pass' : streak === 1 ? 'first' : streak === 2 ? 'second' : 'streak'
         timerMood = undefined
         board.react(mood, sampleLine(reaction), true)
-        audio.play(correct ? 'correct' : 'pass')
+        passes = correct ? 0 : passes + 1
+        audio.play(correct ? 'correct' : passes === 1 ? 'pass' : passes === 2 ? 'confused' : 'angry')
       }
       render(now)
     }
@@ -174,6 +177,7 @@ class Round extends Phaser.Scene {
       round = undefined
       usedTilt = false
       setup.hidden = false
+      audio.menu(true)
       updateLandscape()
       category.focus()
     }
@@ -247,7 +251,11 @@ class Round extends Phaser.Scene {
     window.addEventListener('deviceorientation', onOrientation)
     tiltOptions.dialog.addEventListener('close', updateControls)
     form.addEventListener('submit', submit)
-    start.disabled = false
+    void audio.ready.then(() => {
+      if (!active) return
+      document.querySelector('#loading')?.remove()
+      start.disabled = false
+    })
     window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       active = false
@@ -267,12 +275,14 @@ class Round extends Phaser.Scene {
       start.disabled = true
       window.removeEventListener('keydown', onKeyDown)
       this.refreshRound = undefined
-      audio.stop()
+      audio.destroy()
     })
 
     async function startRound(deck: readonly string[]) {
       starting = true
       start.disabled = true
+      passes = 0
+      audio.menu(false)
       const audioReady = audio.unlock()
       const access = tiltOptions.requestAccess()
       if (access) await access

@@ -1,19 +1,7 @@
+import musicUrl from './audio/DavidKBD - 07 - Dancing Under the Palm Trees - Skank the Summer.ogg'
+import type Phaser from 'phaser'
+
 const preferenceKey = 'boncesense.sound-muted'
-
-// ZzFX parameters after frequency are attack, sustain, release, waveform,
-// shape curve, pitch slide, slide acceleration, pitch jump and jump time.
-const cues = {
-  three: [0.24, 0, 145, 0.018, 0.09, 0.12, 3, 1, -2, 0, 80, 0.07],
-  two: [0.25, 0, 185, 0.018, 0.11, 0.12, 3, 1, -2, 0, 90, 0.08],
-  one: [0.26, 0, 230, 0.018, 0.13, 0.12, 3, 1, -2, 0, 100, 0.09],
-  start: [0.44, 0, 392, 0.004, 0.10, 0.12, 0, 1, 0, 0, 196, 0.06],
-  correct: [0.55, 0, 560, 0.005, 0.06, 0.08, 0, 1, 5],
-  pass: [0.58, 0, 280, 0.008, 0.035, 0.10, 0, 1, -3],
-  beat: [0.17, 0, 180, 0.003, 0.023, 0.05, 0, 1, -3],
-  end: [0.31, 0, 330, 0.012, 0.19, 0.20, 3, 1, 1, 0, 165, 0.10],
-}
-
-type Cue = keyof typeof cues
 
 export const countdownCues = ['one', 'two', 'three'] as const
 
@@ -25,16 +13,14 @@ export function finalBeat(remainingMs: number) {
   return 11 + Math.floor((2_000 - remainingMs) / 250)
 }
 
-export function setupRoundAudio(toggle: HTMLInputElement) {
-  let synth: typeof import('zzfx').ZZFX | undefined
-  const ready = import('zzfx').then(({ ZZFX }) => {
-    synth = ZZFX
-  }).catch(() => {
-    // Unsupported audio must not block gameplay.
-  })
-  const samples = new Map<Cue, number[]>()
-  let answer: AudioBufferSourceNode | undefined
-  let alert: AudioBufferSourceNode | undefined
+type Cue = typeof countdownCues[number] | 'start' | 'beat' | 'correct' | 'pass' | 'confused' | 'angry' | 'end'
+
+export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
+  const context = (scene.sound as Phaser.Sound.WebAudioSoundManager).context
+  const cache = scene.cache.audio
+  const controller = new AbortController()
+  const voices = new Map<Phaser.Sound.WebAudioSound, Phaser.Tweens.Tween | undefined>()
+  let disposed = false
 
   try {
     toggle.checked = localStorage.getItem(preferenceKey) === 'true'
@@ -42,58 +28,144 @@ export function setupRoundAudio(toggle: HTMLInputElement) {
     // The setting remains usable for this visit.
   }
 
+  async function load() {
+    if (!context) return
+    const { signal } = controller
+    const timeout = window.setTimeout(() => controller.abort(), 3500)
+    // Decoding itself isn't abortable. Release the screen even if it hangs.
+    await Promise.race([
+      new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true })),
+      Promise.allSettled(Object.entries(files).map(async ([path, url]) => {
+        const key = path.split('/').pop()!.replace('.wav', '')
+        if (cache.exists(key)) return
+        const response = await fetch(url, { signal })
+        if (!response.ok) return
+        const buffer = await context.decodeAudioData(await response.arrayBuffer())
+        if (!signal.aborted) cache.add(key, buffer)
+      })),
+    ])
+    clearTimeout(timeout)
+  }
+
   function stop() {
-    answer?.stop()
-    alert?.stop()
-    answer = undefined
-    alert = undefined
+    for (const [sound, tween] of voices) {
+      tween?.stop()
+      sound.destroy()
+    }
+    voices.clear()
+  }
+
+  const music = new Audio()
+  music.preload = 'none'
+  music.loop = true
+  music.volume = .32
+  music.src = musicUrl
+  let inMenu = true
+
+  function menu(visible: boolean) {
+    inMenu = visible
+    stop()
+    if (visible) void unlock()
+    else music.pause()
   }
 
   async function unlock() {
-    if (toggle.checked) return
-    if (!synth) await ready
+    if (disposed || toggle.checked || !context) return
+    if (inMenu && music.paused) void music.play().catch(() => {})
     try {
-      await synth?.audioContext.resume()
+      if (context.state !== 'running') await context.resume()
     } catch {
-      // Audio can be unavailable or blocked by the browser.
+      // A later gesture can retry.
     }
   }
 
-  toggle.addEventListener('change', () => {
+  function changeMute() {
     try {
       localStorage.setItem(preferenceKey, String(toggle.checked))
     } catch {
-      // The setting remains usable for this visit.
+      // Private browsing can restrict storage.
     }
-    if (toggle.checked) stop()
+    if (toggle.checked) {
+      music.pause()
+      stop()
+    }
     else void unlock()
-  })
+  }
+  window.addEventListener('click', unlock)
+  window.addEventListener('keydown', unlock)
+  toggle.addEventListener('change', changeMute)
 
-  function play(cue: Cue) {
-    if (toggle.checked || synth?.audioContext.state !== 'running') return
-
-    const isAnswer = cue === 'correct' || cue === 'pass'
-    if (isAnswer) answer?.stop()
-    else alert?.stop()
-
-    let sound = samples.get(cue)
-    if (!sound) {
-      sound = synth.buildSamples(...cues[cue])
-      if (cue === 'end') {
-        // Four croaks in one buffer so muting or replay stops the whole chorus.
-        sound = [
-          ...synth.buildSamples(...cues.three),
-          ...synth.buildSamples(...cues.two),
-          ...synth.buildSamples(...cues.one),
-          ...sound,
-        ]
-      }
-      samples.set(cue, sound)
-    }
-    const source = synth.playSamples([sound])
-    if (isAnswer) answer = source
-    else alert = source
+  function hit(key: string, volume: number, pitch: number, curve: number[] = [], delay = 0) {
+    if (!cache.exists(key)) return
+    const sound = scene.sound.add(key) as Phaser.Sound.WebAudioSound
+    const detune = pitch + Math.random() * 60 - 30
+    sound.once('complete', () => {
+      voices.get(sound)?.stop()
+      voices.delete(sound)
+      sound.destroy()
+    })
+    sound.play({ volume: volume * (.9 + Math.random() * .1), rate: .98 + Math.random() * .04, detune, delay })
+    const tween = curve.length ? scene.tweens.addCounter({
+      from: 0, to: curve.length, delay: delay * 1000, duration: 270,
+      onUpdate: t => {
+        const position = t.getValue() ?? 0
+        const i = Math.min(Math.floor(position), curve.length - 1)
+        const from = i === 0 ? 0 : curve[i - 1]
+        sound.setDetune(detune + from + (curve[i] - from) * (position - i))
+      },
+    }) : undefined
+    voices.set(sound, tween)
   }
 
-  return { unlock, play, stop }
+  function croak(pitch: number, curve: number[], volume: number, delay = 0) {
+    const variants = ['Heavy', 'Medium', 'Light'].filter(v => cache.exists('Frog_Croak_' + v))
+    if (!variants.length) return
+    const variant = variants[Math.floor(Math.random() * variants.length)]
+    hit('Frog_Croak_' + variant, volume, pitch, curve, delay + Math.random() * .024)
+  }
+
+  function play(cue: Cue) {
+    if (disposed || toggle.checked || context?.state !== 'running') return
+    if (cue !== 'beat') stop()
+    switch (cue) {
+      case 'three': return hit('Frog_Land_02_Heavy', .65, -250)
+      case 'two': return hit('Frog_Land_02', .65, 0)
+      case 'one': return hit('Frog_Land_01_Wet', .65, 300)
+      case 'beat': return hit('Frog_Land_02_Light', .2, 550)
+      case 'start':
+        hit('Frog_Jump_01', .48, 250)
+        return croak(-250, [850], .46)
+      case 'correct':
+        hit('Frog_Jump_02_Light', .4, 400)
+        return croak(100, [550], .5)
+      case 'pass':
+        hit('Frog_Jump_02_Medium', .35, -200)
+        return croak(200, [-700], .5)
+      case 'confused':
+        hit('Frog_Land_01_Wet', .35, 150)
+        return croak(0, [350, -180, 500], .5)
+      case 'angry':
+        hit('Frog_Jump_02_Heavy', .4, -200)
+        return croak(-350, [160, -100, 160, -100, 160, -180], .5)
+      case 'end':
+        // Six frogs invade the stage in two loose triplets.
+        ;[-420, 80, 320, -180, 240, 550].forEach((pitch, i) => {
+          croak(pitch, [i % 2 ? 280 : -180], .19 + i * .008, i * .115 + (i >= 3 ? .09 : 0))
+        })
+    }
+  }
+
+  function destroy() {
+    disposed = true
+    music.pause()
+    music.removeAttribute('src')
+    music.load()
+    window.removeEventListener('click', unlock)
+    window.removeEventListener('keydown', unlock)
+    controller.abort()
+    toggle.removeEventListener('change', changeMute)
+    stop()
+  }
+
+  return { ready: load(), menu, unlock, play, stop, destroy }
 }

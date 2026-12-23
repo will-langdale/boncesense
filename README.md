@@ -56,3 +56,8 @@ Set **Settings → Pages → Source** to **GitHub Actions**. Pull requests run
 the `build` check (unit tests, type checking, production build and browser tests). Keep `dist/`
 out of Git. On pushes to `main` and manual runs on `main`, the workflow
 publishes the successful build to GitHub Pages.
+
+## Sound credits
+
+- [Frog Sound Effects by Frog](https://chillingfrogg.itch.io/frog-sound-effects) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The jumps, landings and individual croaks were trimmed, levelled and converted to mono PCM. Phaser varies their pitch, speed, gain and timing and layers six voices for the finale.
+- [Dancing Under the Palm Trees by David KBD, track 07 from Skank the Summer](https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original Vorbis audio loops at reduced volume during setup only. The extra .ogv filename suffix was removed.
