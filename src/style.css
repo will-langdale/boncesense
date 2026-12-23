@@ -34,27 +34,19 @@ body {
   background: radial-gradient(#23054d66 1.6px, transparent 1.9px) 0 0 / 10px 10px;
   mask-image: radial-gradient(ellipse, transparent 38%, black 90%);
 }
-.art svg {
-  position: absolute; stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round;
+/* The stickers fade together, so the lower layers never show through the top ones. */
+.art {
+  background: url('./stickers.svg?inline') center / 100% auto repeat;
+  opacity: .49;
+  mask-image: radial-gradient(ellipse, transparent 15%, #0005 39%, #000 72%);
 }
-.art .print {
-  width: var(--size); height: var(--size); top: var(--y); left: var(--x);
-  translate: -50% -50%; rotate: var(--angle); overflow: visible;
-  fill: var(--ink); filter: url(#cut) drop-shadow(3px 6px 0 #090615aa);
-  font-family: var(--display); text-anchor: middle;
+body:has(#setup[hidden]) .art { opacity: .35 }
+@media (max-aspect-ratio: 6/5) {
+  .art { background-size: auto 100%; background-position: 5% center }
 }
-.art .scribbles { inset: 0; width: 100%; height: 100%; stroke: none; z-index: -1 }
-.tape { --size: 43vmin; --x: 7%; --y: 42%; --angle: 29deg }
-.record { --size: 23vmin; --x: 97%; --y: 44%; --angle: -16deg }
-.pin { --size: 15vmin; --x: 24%; --y: 81%; --angle: 19deg }
-.bolt { --size: 22vmin; --x: 25%; --y: 9%; --angle: 15deg }
-.scum { --size: 33vmin; --x: 12%; --y: 78%; --angle: 12deg }
-.deck { --size: 46vmin; --x: 85%; --y: 26%; --angle: 35deg }
-.heart { --size: 20vmin; --x: 4%; --y: 100%; --angle: -21deg }
-.fly { --size: 22vmin; --x: 16%; --y: 54%; --angle: -16deg }
-.tag { --size: 35vmin; --x: 87%; --y: 58%; --angle: -14deg }
-.can { --size: 36vmin; --x: 85%; --y: 83%; --angle: -16deg }
-.croak { --size: 35vmin; --x: 13%; --y: 23%; --angle: -12deg }
+@media (max-aspect-ratio: 3/4) {
+  .art { background-size: auto 60%; background-position: left bottom -6dvh }
+}
 canvas { display: block }
 #game:has(#setup:not([hidden])) canvas { visibility: hidden }
 #setup:not([hidden]) {
@@ -141,23 +133,12 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
 #confirm-exit button[value=exit] { background: #ff87ae; box-shadow: 0 5px var(--ink) }
 #tilt-status:empty { display: none }
 @media (max-aspect-ratio: 6/5) {
-  .tape { --x: 3%; --y: 54%; --angle: 72deg }
-  .record { --x: 100%; --y: 72% }
-  .pin { --x: 59%; --y: 94%; --size: 18vmin }
-  .bolt { --x: 49%; --y: 7%; --size: 19vmin }
-  .scum { --x: 21%; --y: 89%; --size: 42vmin }
-  .deck { --x: 92%; --y: 23%; --size: 53vmin }
-  .heart { --x: 38%; --y: 102%; --size: 21vmin }
-  .fly { --x: 4%; --y: 31%; --size: 28vmin }
-  .tag { --x: 75%; --y: 85%; --size: 38vmin }
-  .can { --x: 91%; --y: 96%; --size: 44vmin }
-  .croak { --x: 14%; --y: 17%; --size: 40vmin }
-  .scribbles { display: none }
   #setup form { width: min(90vw, 51em); font-size: min(2vw, 1.35dvh, 11px) }
   #setup select { font-size: max(16px, 1em) }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #setup:not([hidden]) { font-size: min(1.35vw, 1.75dvh) }
+  #mascot { width: 24em; left: 18em; top: -1.4em }
   #setup form { width: min(92vw, max(68em, 410px)); grid-template-columns: repeat(2,minmax(0,1fr)); padding: 3em 2em 2em; border-radius: 18px }
   #setup label { font-size: max(14px, 2.2em) }
   #setup select { font-size: max(15px, 1em) }
@@ -177,13 +158,6 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
 @media (prefers-reduced-motion: reduce) {
   button, select { transition: none }
 }
-@media (orientation: landscape) {
-  body:has(#setup[hidden]) .croak { --y: 12%; --x: 15%; --size: 24vmin }
-  body:has(#setup[hidden]) .bolt { --x: 21% }
-  body:has(#setup[hidden]) .deck { --x: 75%; --y: 12% }
-  body:has(#setup[hidden]) .scum { --x: 3%; --y: 88%; --size: 24vmin }
-  body:has(#setup[hidden]) .can { --x: 94%; --y: 90%; --size: 27vmin }
-}
 /* In portrait a clockwise board starts directly under the header controls. */
 @media (orientation: portrait) {
   #game:has(#setup[hidden]) { top: 68px }
@@ -194,18 +168,4 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
   background: repeating-conic-gradient(#15101d 0 25%, #fffbe9 0 50%) 0 0/1.4em 1.4em;
   clip-path: polygon(0 0,100% 0,97% 20%,100% 34%,96% 60%,100% 100%,0 100%,3% 61%,0 42%,2% 15%);
   pointer-events: none;
-}
-@media (max-aspect-ratio: 2/3) and (max-height: 710px) {
-  .croak { --x: 11%; --y: 19%; --size: 32vmin }
-  .bolt { --x: 38%; --y: 7%; --size: 15vmin }
-  .tag { --y: 91% }
-  .scum { --y: 94% }
-  .can { --y: 103% }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  #mascot { width: 24em; left: 18em; top: -1.4em }
-  .croak { --x: 10% }
-  .deck { --x: 91% }
-  .can { --x: 93% }
-  .scum { --x: 7% }
 }

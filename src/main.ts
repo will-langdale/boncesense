@@ -1,4 +1,3 @@
-import { pasteStickers } from './wall'
 import { createBoard } from './board'
 import { bonce, moods } from './bonce'
 import Phaser from 'phaser'
@@ -9,7 +8,6 @@ import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
 
-pasteStickers(document.querySelector('.art')!)
 document.querySelector('#mascot')!.innerHTML = bonce('smile')
 
 const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!

@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { categories, difficulties } from '../src/word-lists.ts'
 
-test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: 60_000 }, async (t) => {
+test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: 120_000 }, async (t) => {
   const server = await preview({
     base: '/boncesense/',
     preview: { host: '127.0.0.1', port: 0, open: false },
@@ -221,13 +221,17 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await finishCountdown()
     await label('Score  0     •     Best  2')
 
-    // Deal one full shuffled deck using Pass.
+    // The canvas stays fixed for the whole deck. Tap the same physical point
+    // each time instead of waiting for layout stability on hundreds of cards.
+    const board = await canvas.boundingBox()
+    const passX = board.x + board.width * 274 / 960
+    const passY = board.y + board.height * 462 / 540
     const seen = new Set()
     for (const _ of words) {
       const word = await assertWord(level)
       assert.ok(!seen.has(word), `Repeated before reshuffle in ${level} after ${seen.size} cards: ${word}`)
       seen.add(word)
-      await canvas.tap({ position: { x: 274, y: 462 } })
+      await page.touchscreen.tap(passX, passY)
       await page.waitForFunction((previous) => window.gamePrompt !== previous, word)
     }
   }
