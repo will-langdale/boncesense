@@ -5,15 +5,14 @@ const preferenceKey = 'boncesense.sound-muted'
 
 export const countdownCues = ['one', 'two', 'three'] as const
 
-// Beat intervals shorten from 1 s to 500 ms and finally to 250 ms.
-export function finalBeat(remainingMs: number) {
-  if (remainingMs > 10_000) return -1
-  if (remainingMs > 5_000) return Math.floor((10_000 - remainingMs) / 1000)
-  if (remainingMs > 2_000) return 5 + Math.floor((5_000 - remainingMs) / 500)
-  return 11 + Math.floor((2_000 - remainingMs) / 250)
+// Identify the most recent tick by the seconds left on the clock.
+// Skipped frames advance directly to one tick instead of replaying a backlog.
+export function timerBeat(remainingMs: number) {
+  const interval = remainingMs > 10_000 ? 5000 : remainingMs > 3000 ? 1000 : 500
+  return Math.ceil(remainingMs / interval) * interval / 1000
 }
 
-type Cue = typeof countdownCues[number] | 'start' | 'beat' | 'correct' | 'pass' | 'confused' | 'angry' | 'end'
+type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'end'
 
 export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
   const context = (scene.sound as Phaser.Sound.WebAudioSoundManager).context
@@ -140,9 +139,19 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     hit('Frog_Croak_' + variant, volume, pitch, curve, delay + Math.random() * .024)
   }
 
+  function tick(seconds: number) {
+    if (disposed || toggle.checked || context?.state !== 'running') return
+    const pressure = Math.max(0, 10 - seconds) / 10
+    const step = seconds > 10 ? seconds / 5 : seconds > 3 ? seconds : seconds * 2 + 1
+    const accent = step % 2 ? 100 : -100
+    hit('Frog_Land_02_Light', .28 + .1 * pressure, 500 + accent + 450 * pressure)
+    // A hard attack over the landing climbs an octave into the finish.
+    if (seconds <= 10) hit('soft_click_01', .1 + .08 * pressure, -300 + 1200 * pressure)
+  }
+
   function play(cue: Cue) {
     if (disposed || toggle.checked || context?.state !== 'running') return
-    if (cue !== 'beat') stop()
+    stop()
     if (cue === 'correct') hit('notification_01', .21, 0, [], .045)
     if (cue === 'pass' || cue === 'confused' || cue === 'angry') {
       hit('cozy_cancel_01', .17, -100, [], .035)
@@ -151,7 +160,6 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
       case 'three': return hit('Frog_Land_02_Heavy', .65, -250)
       case 'two': return hit('Frog_Land_02', .65, 0)
       case 'one': return hit('Frog_Land_01_Wet', .65, 300)
-      case 'beat': return hit('Frog_Land_02_Light', .2, 550)
       case 'start':
         hit('Frog_Jump_01', .48, 250)
         return croak(-250, [850], .46)
@@ -190,5 +198,5 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     stop()
   }
 
-  return { ready: load(), menu, unlock, play, stop, destroy }
+  return { ready: load(), menu, unlock, play, tick, stop, destroy }
 }

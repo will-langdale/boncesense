@@ -35,10 +35,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     }
     window.soundDurations = []
     window.clicks = 0
+    window.ticks = 0
     const startSound = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       startSound.apply(this, args)
       if (this.buffer.duration < .1) return window.clicks++
+      // The 215 ms light landing is reserved for the clock.
+      if (Math.round(this.buffer.duration * 1000) === 215) return window.ticks++
       window.soundDurations.push(Math.round(this.buffer.duration * 1000))
     }
 
@@ -199,21 +202,22 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
   await assertWord('Easy')
 
-  await page.clock.fastForward(49_000)
-  assert.equal((await sounds()).length, 27)
-  await page.clock.fastForward(1_050)
+  const ticks = () => page.evaluate(() => window.ticks)
+  const before = await ticks()
+  await page.clock.fastForward(5100)
+  await page.waitForFunction(n => window.ticks > n, before)
+  await page.clock.fastForward(44_900)
   await label('TIME LEFT  10s')
-  await waitForSounds(28)
-  const beat = (await sounds())[27]
-  assert.ok(![startSound, correctSound, passSound].includes(beat))
-  await page.clock.fastForward(5_000)
-  await label('TIME LEFT  5s')
-  await waitForSounds(29)
+  const atTen = await ticks()
+  await page.clock.fastForward(1050)
+  await label('TIME LEFT  9s')
+  assert.equal(await ticks(), atTen + 1)
+  await page.clock.fastForward(6000)
+  await label('TIME LEFT  3s')
+  const atThree = await ticks()
   await page.clock.fastForward(500)
-  await waitForSounds(30)
-  assert.deepEqual((await sounds()).slice(27, 30), [beat, beat, beat])
-  await page.clock.fastForward(3_000)
-  await page.clock.fastForward(2_000)
+  await page.waitForFunction(n => window.ticks > n, atThree)
+  await page.clock.fastForward(3000)
   await label('ROUND COMPLETE  •  0s')
   assert.equal(await prompt(), '0')
   assert.ok((await sounds()).slice(-6).every(duration => duration > 350))

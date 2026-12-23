@@ -4,7 +4,7 @@ import { bonce, moods } from './bonce'
 import Phaser from 'phaser'
 import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
-import { countdownCues, finalBeat, setupRoundAudio } from './round-audio'
+import { countdownCues, timerBeat, setupRoundAudio } from './round-audio'
 import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
@@ -331,8 +331,8 @@ class Round extends Phaser.Scene {
       audio.play('start')
       round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, countdown.duration, previousWord)
       previousWord = undefined
+      lastBeat = countdown.duration
       countdown = undefined
-      lastBeat = -1
       start.disabled = false
       starting = false
       layout()
@@ -356,9 +356,9 @@ class Round extends Phaser.Scene {
         return
       }
 
-      const beat = finalBeat(remaining)
+      const beat = timerBeat(remaining)
       if (beat !== lastBeat) {
-        audio.play('beat')
+        audio.tick(beat)
         lastBeat = beat
       }
       // Sample once when the clock reaction appears, not on every animation frame.

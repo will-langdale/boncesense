@@ -1,9 +1,17 @@
 import { expect, test } from 'bun:test'
-import { finalBeat } from './round-audio'
+import { timerBeat } from './round-audio'
 
-test('the final ten seconds move from one beat to four beats per second', () => {
-  expect(finalBeat(10_001)).toBe(-1)
-  expect([10_000, 9_001, 9_000, 5_001].map(finalBeat)).toEqual([0, 0, 1, 4])
-  expect([5_000, 4_501, 4_500, 2_001].map(finalBeat)).toEqual([5, 5, 6, 10])
-  expect([2_000, 1_751, 1_750, 1].map(finalBeat)).toEqual([11, 11, 12, 18])
+test('the first tick is five seconds into every round', () => {
+  for (const seconds of [30, 60, 90, 120]) {
+    expect(timerBeat(seconds * 1000 - 4999)).toBe(seconds)
+    expect(timerBeat(seconds * 1000 - 5000)).toBe(seconds - 5)
+  }
+})
+
+test('tick every five seconds, every second from ten, then twice a second from three', () => {
+  const beats = []
+  for (let ms = 30_000; ms > 0; ms -= 10) {
+    if (timerBeat(ms) !== timerBeat(ms + 10) && ms < 30_000) beats.push(ms / 1000)
+  }
+  expect(beats).toEqual([25, 20, 15, 10, 9, 8, 7, 6, 5, 4, 3, 2.5, 2, 1.5, 1, .5])
 })
