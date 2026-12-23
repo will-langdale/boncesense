@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { categories, difficulties } from '../src/word-lists.ts'
 
-test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: 120_000 }, async (t) => {
+test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: categories.length * 20_000 }, async (t) => {
   const server = await preview({
     base: '/boncesense/',
     preview: { host: '127.0.0.1', port: 0, open: false },
@@ -85,6 +85,9 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const done = page.getByRole('button', { name: 'Done' })
   const landscape = page.getByRole('checkbox', { name: 'Landscape play' })
   const canvas = page.locator('#game canvas')
+  const report = page.getByRole('region', { name: 'Round complete' })
+  const playAgain = report.getByRole('button', { name: 'Play again' })
+  const changeList = report.getByRole('button', { name: 'Change list' })
   const tapLandscape = async (x, y) => {
     const board = await canvas.boundingBox()
     await canvas.tap({ position: { x: board.width * x / 960, y: board.height * y / 540 } })
@@ -142,6 +145,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await hearCountdown(0)
   assert.equal(await page.evaluate(() => window.menuPlaying), false)
   await label('Score  0     •     Best  0')
+  const firstCorrect = await prompt()
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  0')
   await waitForSounds(5)
@@ -199,6 +203,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await canvas.tap({ position: { x: rotatedBoard.width * 240 / 540, y: rotatedBoard.height * 845 / 960 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
   await label('Score  1     •     Best  0')
+  const secondCorrect = await prompt()
   await canvas.tap({ position: { x: rotatedBoard.width * 240 / 540, y: rotatedBoard.height * 115 / 960 } })
   await label('Score  2     •     Best  0')
   const wordAfterRotate = await prompt()
@@ -223,9 +228,11 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await best(), null)
 
   await page.clock.fastForward(60_000)
-  await label('ROUND COMPLETE  •  0s')
-  assert.equal(await prompt(), '2')
-  await label('Play again')
+  await report.waitFor()
+  assert.equal(await report.locator('#report-score').textContent(), 'Score 2')
+  assert.deepEqual(await report.locator('#report-correct li').allTextContents(), [firstCorrect, secondCorrect])
+  assert.deepEqual(await report.locator('#report-passed li').allTextContents(), [wordBeforePass, wordAfterRotate])
+  await page.waitForFunction(() => document.querySelector('#report-frog').naturalWidth > 0)
   assert.equal(await best(), '2')
   await waitForSounds(22)
   const [victory, applause, ...finale] = (await sounds()).slice(14)
@@ -233,7 +240,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(finale.length, 6)
   assert.ok(finale.every(duration => duration > 350))
 
-  await tapLandscape(686, 462)
+  await playAgain.tap()
   await hearCountdown(22)
   await label('Score  0     •     Best  2')
   assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
@@ -248,9 +255,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.clock.fastForward(8000)
   await label('TIME LEFT  7s')
   assert.equal(await clocks(), before + 2)
+  const unansweredWord = await prompt()
   await page.clock.fastForward(7000)
-  await label('ROUND COMPLETE  •  0s')
-  assert.equal(await prompt(), '0')
+  await report.waitFor()
+  assert.equal(await report.locator('#report-score').textContent(), 'Score 0')
+  assert.equal(await report.getByText('No correct guesses this round.').isVisible(), true)
+  assert.deepEqual(await report.locator('#report-passed li').allTextContents(), [unansweredWord])
   assert.ok((await sounds()).slice(-6).every(duration => duration > 350))
   const afterZeroScore = await sounds()
   await page.clock.fastForward(1_000)
@@ -266,8 +276,8 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     }
 
     await page.clock.fastForward(60_000)
-    await label('ROUND COMPLETE  •  0s')
-    await tapLandscape(274, 462)
+    await report.waitFor()
+    await changeList.tap()
     await difficulty.selectOption(level)
     await start.click()
     await finishCountdown()
@@ -293,7 +303,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     const seen = new Set()
     for (const level of difficulties) {
       await page.clock.fastForward(60_000)
-      await label('ROUND COMPLETE  •  0s')
+      await report.waitFor()
       await page.keyboard.press('ArrowLeft')
       if (level === difficulties[0]) await chooseList(name)
       await difficulty.selectOption(level)
@@ -439,7 +449,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await done.tap()
   const soundsBeforeMute = await sounds()
   await page.clock.fastForward(60_000)
-  await label('ROUND COMPLETE  •  0s')
+  await report.waitFor()
   assert.deepEqual(await sounds(), soundsBeforeMute)
 
   await page.reload()
@@ -452,12 +462,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.keyboard.press('ArrowRight')
   await page.clock.fastForward(58_000)
   await page.clock.fastForward(2_000)
-  await label('ROUND COMPLETE  •  0s')
+  await report.waitFor()
   assert.deepEqual(await sounds(), [])
   await openOptions()
   await mute.uncheck()
   await done.tap()
-  await tapLandscape(686, 462)
+  await playAgain.tap()
   await waitForSounds(1)
   await page.reload()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -487,7 +497,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.setViewportSize({ width: 960, height: 540 })
   await page.waitForSelector('#game canvas[width="960"][height="540"]')
   await page.clock.fastForward(31_000)
-  await label('ROUND COMPLETE  •  0s')
+  await report.waitFor()
   await page.keyboard.press('ArrowRight')
   await finishCountdown()
   await label('TIME LEFT  30s')
@@ -614,13 +624,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
 
   await page.clock.fastForward(31_000)
-  await label('ROUND COMPLETE  •  0s')
-  await label('Change list')
-  await label('Play again')
+  await report.waitFor()
+  await changeList.waitFor()
+  await playAgain.waitFor()
   assert.equal(await exitRound.isVisible(), false)
   for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 240 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport)
-    await fitsViewport(canvas)
+    await fitsViewport(report)
     await fitsViewport(options)
   }
   assert.deepEqual(errors, [])

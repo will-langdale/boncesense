@@ -19,6 +19,8 @@ test('correct guesses and passes keep the deck moving without resetting the time
   round.answer(true, 31_000)
   expect(round.word).toBe('Robot')
   expect(round.score).toBe(2)
+  expect(round.correctWords).toEqual(['Pirate', 'Pirate'])
+  expect(round.passedWords).toEqual(['Robot'])
 })
 
 test('the deadline locks the score and replay starts with a full minute', () => {
@@ -36,6 +38,10 @@ test('the deadline locks the score and replay starts with a full minute', () => 
 
   const replay = new GuessingRound(shuffle, 90_000)
   expect(replay.secondsRemaining(90_000)).toBe(60)
+  expect(round.correctWords).toEqual(['Pirate'])
+  expect(round.passedWords).toEqual([])
   expect(replay.score).toBe(0)
+  expect(replay.correctWords).toEqual([])
+  expect(replay.passedWords).toEqual([])
   expect(replay.word).toBe('Pirate')
 })
