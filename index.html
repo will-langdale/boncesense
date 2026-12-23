@@ -53,6 +53,35 @@
       </form>
       <button type="button" id="open-options" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#gear"/></svg>Options</button>
     </section>
+    <section id="report" aria-labelledby="report-title" hidden>
+      <div class="report-heading">
+        <div>
+          <h2 id="report-title" tabindex="-1">Round complete</h2>
+          <p id="report-score"></p>
+          <p id="report-best"></p>
+        </div>
+        <div class="report-reaction">
+          <span id="report-frog" aria-hidden="true"></span>
+          <p id="report-banter"></p>
+        </div>
+      </div>
+      <div class="report-words">
+        <section class="report-correct">
+          <h3>Got it</h3>
+          <ul id="report-correct"></ul>
+          <p>No correct guesses this round.</p>
+        </section>
+        <section class="report-passed">
+          <h3>Pass</h3>
+          <ul id="report-passed"></ul>
+          <p>No passes this round.</p>
+        </section>
+      </div>
+      <div class="report-actions">
+        <button type="button" id="change-list">Change list</button>
+        <button type="button" id="play-again">Play again</button>
+      </div>
+    </section>
   </main>
   <header>
     <button type="button" id="round-tools" aria-label="Round tools" aria-haspopup="dialog" aria-controls="round-drawer" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>

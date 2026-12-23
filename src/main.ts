@@ -113,6 +113,20 @@ class Round extends Phaser.Scene {
     const audio = setupRoundAudio(this, mute, files)
     syncMute()
     const board = createBoard(this, advance)
+    const report = document.querySelector<HTMLElement>('#report')!
+    const reportTitle = report.querySelector<HTMLElement>('#report-title')!
+    const reportScore = report.querySelector('#report-score')!
+    const reportBest = report.querySelector('#report-best')!
+    const reportFrog = report.querySelector('#report-frog')!
+    const reportBanter = report.querySelector('#report-banter')!
+    const correctList = report.querySelector('#report-correct')!
+    const passedList = report.querySelector('#report-passed')!
+    const changeList = report.querySelector<HTMLButtonElement>('#change-list')!
+    const playAgain = report.querySelector<HTMLButtonElement>('#play-again')!
+    const changeReportList = () => advance(false)
+    const replayReport = () => advance(true)
+    changeList.addEventListener('click', changeReportList)
+    playAgain.addEventListener('click', replayReport)
     let passes = 0
     let streak = 0
     let reactionUntil = 0
@@ -205,7 +219,7 @@ class Round extends Phaser.Scene {
 
     const orientation = matchMedia('(orientation: portrait)')
     const placeTools = () => {
-      const button = tools.hidden ? resultsOptions : tools
+      const button = tools
       if (button.hidden) return
       const bounds = this.game.canvas.getBoundingClientRect()
       const sideways = document.body.classList.contains('sideways-round')
@@ -225,7 +239,7 @@ class Round extends Phaser.Scene {
       resultsOptions.hidden = !setup.hidden || !finished
       document.body.classList.toggle('sideways-round', sideways)
       if (tools.hidden && drawer.open) drawer.close()
-      const buttonsVisible = !starting && (finished || !tiltOptions.active)
+      const buttonsVisible = !starting && !finished && !tiltOptions.active
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
@@ -241,6 +255,7 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
+      report.hidden = true
       setup.hidden = false
       audio.menu(true)
       updateLandscape()
@@ -369,6 +384,9 @@ class Round extends Phaser.Scene {
       drawer.removeEventListener('close', resumeTilt)
       drawer.close()
       exitRound.removeEventListener('click', openExitPrompt)
+      changeList.removeEventListener('click', changeReportList)
+      playAgain.removeEventListener('click', replayReport)
+      report.hidden = true
       confirmExit.removeEventListener('close', closeExitPrompt)
       confirmExit.close()
       orientation.removeEventListener('change', updateControls)
@@ -404,6 +422,7 @@ class Round extends Phaser.Scene {
       words = deck
       round = undefined
       finished = false
+      report.hidden = true
       const preparation = {
         deadline: performance.now() + 1000,
         seconds: 3,
@@ -459,9 +478,21 @@ class Round extends Phaser.Scene {
         audio.play('end')
         const record = round.score > best
         const result = record ? 'best' : 'flat'
-        board.react('best', sampleLine(result))
         saveBest(round.score)
-        board.show(String(round.score), 'ROUND COMPLETE  •  0s', record ? 'New personal best!' : 'Personal best  •  ' + best)
+        reportScore.textContent = `Score ${round.score}`
+        reportBest.textContent = record ? 'New personal best!' : `Personal best • ${best}`
+        reportFrog.innerHTML = bonce('best')
+        reportBanter.textContent = sampleLine(result)
+        for (const [list, words] of [[correctList, round.correctWords], [passedList, round.passedWords]] as const) {
+          list.replaceChildren(...words.map((word) => {
+            const item = document.createElement('li')
+            item.textContent = word
+            return item
+          }))
+        }
+        report.hidden = false
+        report.scrollTop = 0
+        reportTitle.focus({ preventScroll: true })
         updateLandscape()
         return
       }
