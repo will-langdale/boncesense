@@ -4,7 +4,7 @@ import { bonce, moods } from './bonce'
 import Phaser from 'phaser'
 import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
-import { countdownCues, timerBeat, setupRoundAudio } from './round-audio'
+import { countdownCues, setupRoundAudio } from './round-audio'
 import { recordBest } from './score'
 import { setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
@@ -85,7 +85,6 @@ class Round extends Phaser.Scene {
     let previousWord: string | undefined
     let exitPromptAt: number | undefined
     let words: readonly string[]
-    let lastBeat = -1
     let finished = false
     let starting = false
     let countdown: { deadline: number; seconds: number; duration: number } | undefined
@@ -188,6 +187,7 @@ class Round extends Phaser.Scene {
         render(now)
         return
       }
+      audio.stop()
       exitPromptAt = now
       confirmExit.returnValue = ''
       confirmExit.showModal()
@@ -331,7 +331,6 @@ class Round extends Phaser.Scene {
       audio.play('start')
       round = new GuessingRound(() => Phaser.Utils.Array.Shuffle([...words]), now, countdown.duration, previousWord)
       previousWord = undefined
-      lastBeat = countdown.duration
       countdown = undefined
       start.disabled = false
       starting = false
@@ -356,11 +355,7 @@ class Round extends Phaser.Scene {
         return
       }
 
-      const beat = timerBeat(remaining)
-      if (beat !== lastBeat) {
-        audio.tick(beat)
-        lastBeat = beat
-      }
+      audio.syncClock(remaining)
       // Sample once when the clock reaction appears, not on every animation frame.
       const urgency = seconds <= 3 ? 'panic' : seconds <= 10 ? 'sweat' : 'smug'
       if (now >= reactionUntil && timerMood !== urgency) {

@@ -1,3 +1,4 @@
+import { createClock } from './clock'
 import musicUrl from './audio/DavidKBD - 07 - Dancing Under the Palm Trees - Skank the Summer.ogg'
 import type Phaser from 'phaser'
 
@@ -5,17 +6,12 @@ const preferenceKey = 'boncesense.sound-muted'
 
 export const countdownCues = ['one', 'two', 'three'] as const
 
-// Identify the most recent tick by the seconds left on the clock.
-// Skipped frames advance directly to one tick instead of replaying a backlog.
-export function timerBeat(remainingMs: number) {
-  const interval = remainingMs > 10_000 ? 5000 : remainingMs > 3000 ? 1000 : 500
-  return Math.ceil(remainingMs / interval) * interval / 1000
-}
-
 type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'end'
 
 export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
-  const context = (scene.sound as Phaser.Sound.WebAudioSoundManager).context
+  const manager = scene.sound as Phaser.Sound.WebAudioSoundManager
+  const context = manager.context
+  const clock = createClock(manager)
   const cache = scene.cache.audio
   const finaleController = new AbortController()
   const controller = new AbortController()
@@ -55,6 +51,11 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   }
 
   function stop() {
+    clock.stop()
+    stopVoices()
+  }
+
+  function stopVoices() {
     for (const [sound, tween] of voices) {
       tween?.stop()
       sound.destroy()
@@ -139,19 +140,13 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     hit('Frog_Croak_' + variant, volume, pitch, curve, delay + Math.random() * .024)
   }
 
-  function tick(seconds: number) {
-    if (disposed || toggle.checked || context?.state !== 'running') return
-    const pressure = Math.max(0, 10 - seconds) / 10
-    const step = seconds > 10 ? seconds / 5 : seconds > 3 ? seconds : seconds * 2 + 1
-    const accent = step % 2 ? 100 : -100
-    hit('Frog_Land_02_Light', .28 + .1 * pressure, 500 + accent + 450 * pressure)
-    // A hard attack over the landing climbs an octave into the finish.
-    if (seconds <= 10) hit('soft_click_01', .1 + .08 * pressure, -300 + 1200 * pressure)
+  function syncClock(remainingMs: number) {
+    if (!disposed && !toggle.checked) clock.sync(remainingMs)
   }
 
   function play(cue: Cue) {
     if (disposed || toggle.checked || context?.state !== 'running') return
-    stop()
+    stopVoices()
     if (cue === 'correct') hit('notification_01', .21, 0, [], .045)
     if (cue === 'pass' || cue === 'confused' || cue === 'angry') {
       hit('cozy_cancel_01', .17, -100, [], .035)
@@ -198,5 +193,5 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     stop()
   }
 
-  return { ready: load(), menu, unlock, play, tick, stop, destroy }
+  return { ready: load(), menu, unlock, play, syncClock, stop, destroy }
 }

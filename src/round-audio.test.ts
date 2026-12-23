@@ -1,17 +1,18 @@
 import { expect, test } from 'bun:test'
-import { timerBeat } from './round-audio'
+import { clockPattern, clockSpeed } from './clock'
 
-test('the first tick is five seconds into every round', () => {
-  for (const seconds of [30, 60, 90, 120]) {
-    expect(timerBeat(seconds * 1000 - 4999)).toBe(seconds)
-    expect(timerBeat(seconds * 1000 - 5000)).toBe(seconds - 5)
-  }
+test('the clock doubles at fifteen seconds and triples at seven', () => {
+  expect([120000, 15001, 15000, 7001, 7000, 1].map(clockSpeed)).toEqual([1, 1, 2, 2, 3, 3])
 })
 
-test('tick every five seconds, every second from ten, then twice a second from three', () => {
-  const beats = []
-  for (let ms = 30_000; ms > 0; ms -= 10) {
-    if (timerBeat(ms) !== timerBeat(ms + 10) && ms < 30_000) beats.push(ms / 1000)
+test('each second contains evenly spaced tick and tock pairs', () => {
+  for (const speed of [1, 2, 3] as const) {
+    const pattern = clockPattern(48000, speed)
+    const starts = []
+    for (let i = 1; i < pattern.length; i++) {
+      if (pattern[i] !== 0 && pattern[i - 1] === 0) starts.push(i - 1)
+    }
+    expect(starts).toEqual(Array.from({ length: speed * 2 }, (_, i) => i * 24000 / speed))
+    expect(pattern.every(sample => Math.abs(sample) < .6)).toBe(true)
   }
-  expect(beats).toEqual([25, 20, 15, 10, 9, 8, 7, 6, 5, 4, 3, 2.5, 2, 1.5, 1, .5])
 })
