@@ -86,6 +86,8 @@
       <div class="options-play">
         <p><label><input type="checkbox" id="sound-muted"> Mute sound effects and music</label></p>
         <p><label><input type="checkbox" id="landscape-enabled"> Landscape play</label></p>
+        <p><label><input type="checkbox" id="keep-screen-awake" checked> Keep screen awake</label></p>
+        <p id="wake-lock-status" role="status" hidden></p>
         <p><label>Round length
           <select id="round-length">
             <option value="30">30 seconds</option>
@@ -103,7 +105,11 @@
         <p>Button and answer tones from Cozy UI &amp; Puzzle SFX.</p>
       </details>
     </div>
-    <form method="dialog"><button>Done</button></form>
+    <p id="reset-score-status" role="status" hidden></p>
+    <form method="dialog">
+      <button type="button" id="reset-high-score" hidden>Reset high score</button>
+      <button>Done</button>
+    </form>
   </dialog>
   <dialog id="confirm-exit" aria-labelledby="exit-title" aria-describedby="exit-description">
     <h2 id="exit-title">Exit round?</h2>

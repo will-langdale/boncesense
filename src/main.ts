@@ -5,7 +5,7 @@ import Phaser from 'phaser'
 import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
 import { countdownCues, setupRoundAudio } from './round-audio'
-import { recordBest } from './score'
+import { recordBest, resetBest } from './score'
 import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
 
@@ -70,6 +70,8 @@ const form = setup.querySelector('form')!
 const category = form.querySelector<HTMLSelectElement>('#category')!
 const difficulty = form.querySelector<HTMLSelectElement>('#difficulty')!
 const start = form.querySelector<HTMLButtonElement>('[type=submit]')!
+const resetHighScore = document.querySelector<HTMLButtonElement>('#reset-high-score')!
+const resetStatus = document.querySelector<HTMLElement>('#reset-score-status')!
 
 const exitRound = document.querySelector<HTMLButtonElement>('#exit-round')!
 const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
@@ -161,6 +163,18 @@ class Round extends Phaser.Scene {
         best = recordBest(best, localStorage)
       } catch {
         // Storage may be blocked. Keep the session record in memory.
+      }
+    }
+
+    function resetHighScoreFromMenu() {
+      if (!window.confirm('Reset your high score to 0?')) return
+      best = 0
+      resetStatus.hidden = false
+      try {
+        resetBest(localStorage)
+        resetStatus.textContent = 'High score reset.'
+      } catch {
+        resetStatus.textContent = 'High score reset for this visit. Browser storage could not be cleared.'
       }
     }
 
@@ -341,6 +355,7 @@ class Round extends Phaser.Scene {
     window.addEventListener('devicemotion', onMotion)
     drawer.addEventListener('close', resumeTilt)
     tiltOptions.dialog.addEventListener('close', resumeTilt)
+    resetHighScore.addEventListener('click', resetHighScoreFromMenu)
     form.addEventListener('submit', submit)
     void audio.ready.then(() => {
       if (!active) return
@@ -365,6 +380,7 @@ class Round extends Phaser.Scene {
       void updateOrientationLock()
       window.removeEventListener('deviceorientation', onOrientation)
       tiltOptions.dialog.removeEventListener('close', resumeTilt)
+      resetHighScore.removeEventListener('click', resetHighScoreFromMenu)
       window.removeEventListener('devicemotion', onMotion)
       document.body.classList.remove('sideways-round')
       form.removeEventListener('submit', submit)
