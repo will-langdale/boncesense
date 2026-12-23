@@ -82,7 +82,7 @@ button, select {
 }
 #setup select { appearance: none; width: 100%; font-size: 1em; height: 2.65em; padding: 0 2em 0 2.6em }
 button { padding: 0 15px; display: flex; align-items: center; justify-content: center; gap: .45em }
-#setup button[type=submit], dialog button {
+#setup button[type=submit] {
   background: var(--lime); font: 3.45em/1 var(--display); letter-spacing: .025em;
   height: 2.15em; margin-top: .2em; padding-top: .18em; border-radius: .19em;
   box-shadow: inset 0 4px #d4ff7c, inset 0 -6px #5dd62a, 0 5px var(--ink);
@@ -96,7 +96,6 @@ header button, #open-options { pointer-events: auto; border-radius: 50px; height
 button svg { width: 24px; height: 24px; fill: var(--ink) }
 header { justify-content: flex-end }
 header button { width: 46px; padding: 0 }
-header #fullscreen { width: auto; margin-right: auto; padding-inline: 12px }
 #round-drawer {
   inset: 0 0 0 auto; margin: 0; width: min(18rem, 90vw); height: 100dvh;
   max-height: none; padding: 12px 16px; border-radius: 12px 0 0 12px;
@@ -104,9 +103,8 @@ header #fullscreen { width: auto; margin-right: auto; padding-inline: 12px }
 #round-drawer[open] { animation: slide-in .2s ease-out both }
 #round-drawer .drawer-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 #round-drawer h2 { font-size: 1.5rem; margin: 0 }
-#round-drawer button { position: relative; height: auto; min-height: 44px; margin: 5px 0; font: 950 1rem Nunito, sans-serif }
-#round-drawer > button { width: 100% }
-#round-drawer #close-drawer { font-size: 1.5rem; padding: 0 10px }
+#round-drawer button { margin: 5px 0 }
+#round-drawer #close-drawer { flex: 0 0 44px; font-size: 1.5rem; padding: 0 }
 @keyframes slide-in { from { transform: translateX(100%) } }
 :focus-visible { outline: 4px solid #179eff; outline-offset: 2px }
 @media (hover:hover) {
@@ -138,7 +136,36 @@ dialog input:checked::before { transform: translateX(18px); background: var(--in
 dialog select { padding-inline: 8px }
 dialog p { margin: 10px 0 14px }
 dialog form { display: flex; gap: 10px; flex-wrap: wrap }
-dialog button { font-size: 1.35rem; flex: 1 0 auto }
+dialog button { position: relative; font: 950 1rem Nunito, sans-serif; flex: 1 0 auto }
+dialog form button { background: var(--lime) }
+#options[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.options-content {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 6px 6px 2px;
+}
+#options form { margin-top: 10px }
+@media (orientation: landscape) and (min-width: 540px) {
+  #options { width: min(620px, calc(100dvw - 28px)) }
+  .options-content { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px }
+}
+body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
+@media (min-height: 540px) {
+  body.sideways-round .options-content { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px }
+}
+.options-content details { grid-column: 1 / -1 }
+#exit-round { background: #ffe0eb }
+#options p { margin-block: 10px }
+#options .options-play > p:first-child { margin-top: 0 }
+#options .tilt-help, #tilt-status { font-size: .9rem }
+#tilt-status:not(:empty) { padding: 7px 10px; border-radius: 6px; background: #ebe0f7 }
+#options details { position: relative; margin-top: 14px }
+#options summary { cursor: pointer; font-weight: 900 }
 #confirm-exit button[value=exit] { background: #ff87ae; box-shadow: 0 5px var(--ink) }
 #tilt-status:empty { display: none }
 @media (max-aspect-ratio: 6/5) {
@@ -165,10 +192,6 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
 }
 @media (prefers-reduced-motion: reduce) {
   button, select { transition: none }
-}
-/* In portrait a clockwise board starts directly under the header controls. */
-@media (orientation: portrait) {
-  #game:has(#setup[hidden]) { top: 68px }
 }
 #setup form::after {
   content: ''; position: absolute; width: 10em; height: 2.8em;
@@ -207,3 +230,55 @@ dialog button { font-size: 1.35rem; flex: 1 0 auto }
 @media (prefers-reduced-motion: reduce) {
   #round-drawer[open] { animation: none }
 }
+
+#round-tools, #results-options {
+  position: fixed;
+  translate: -50% -50%;
+}
+#game:has(#setup[hidden]) {
+  inset: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#round-drawer {
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) 12px;
+}
+.quick-settings, .drawer-actions { position: relative; display: flex; gap: 6px; flex-wrap: wrap }
+#round-drawer .quick-settings { margin-block: 4px }
+#round-drawer .quick-settings label {
+  flex: 1 0 44%;
+  align-content: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 4px;
+}
+.quick-settings svg { width: 18px; height: 18px }
+#round-drawer .quick-settings button { margin: 0 }
+#round-drawer .drawer-actions button { flex: 1 }
+
+body.sideways-round #round-tools { rotate: 90deg }
+body.sideways-round dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  translate: -50% -50%;
+  rotate: 90deg;
+  width: min(410px, calc(100dvh - 24px));
+  max-height: calc(100dvw - 24px);
+}
+body.sideways-round #round-drawer {
+  --drawer-width: min(20rem, calc(100dvh - 10px));
+  inset: 50% auto auto 50%;
+  margin: 0;
+  width: var(--drawer-width);
+  height: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height: none;
+  translate: -50% calc(-50% + (100dvh - var(--drawer-width)) / 2 - env(safe-area-inset-bottom));
+  padding: 10px 14px;
+  animation: none;
+}
+#round-drawer .quick-settings button { flex: 1 0 44% }
+#quick-landscape { flex-shrink: 0 }
+
+dialog label:has(input:disabled) { opacity: .55 }
+dialog input:disabled { cursor: default }
