@@ -258,18 +258,22 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
 
 body.sideways-round #round-tools { rotate: 90deg }
 body.sideways-round dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  translate: -50% -50%;
   rotate: 90deg;
   width: min(410px, calc(100dvh - 24px));
   max-height: calc(100dvw - 24px);
 }
 body.sideways-round #round-drawer {
   --drawer-width: min(20rem, calc(100dvh - 10px));
-  inset: 0;
-  margin: auto;
+  inset: 50% auto auto 50%;
+  margin: 0;
   width: var(--drawer-width);
   height: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right));
   max-height: none;
-  translate: 0 calc((100dvh - var(--drawer-width)) / 2 - env(safe-area-inset-bottom));
+  translate: -50% calc(-50% + (100dvh - var(--drawer-width)) / 2 - env(safe-area-inset-bottom));
   padding: 10px 14px;
   animation: none;
 }

@@ -181,7 +181,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await tools.tap()
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#round-drawer')).rotate === '90deg')
   await openOptions()
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('#options')).rotate === '90deg')
+  await page.waitForFunction(() => {
+    const options = document.querySelector('#options')
+    const { left, right, top, bottom } = options.getBoundingClientRect()
+    return getComputedStyle(options).rotate === '90deg' &&
+      left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight
+  })
   await done.tap()
   await canvas.tap({ position: { x: rotatedBoard.width * 240 / 540, y: rotatedBoard.height * 845 / 960 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
