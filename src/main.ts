@@ -6,7 +6,7 @@ import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
 import { countdownCues, setupRoundAudio } from './round-audio'
 import { recordBest } from './score'
-import { setupTiltOptions, TiltGesture } from './tilt'
+import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
 
 document.querySelector('#mascot')!.innerHTML = bonce('smile')
@@ -62,6 +62,7 @@ const mute = document.querySelector<HTMLInputElement>('#sound-muted')!
 const syncMute = mirrorCheckbox(mute, '#quick-mute')
 const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
 const playOptions = setupPlayOptions(tiltOptions.dialog)
+mirrorCheckbox(playOptions.landscape, '#quick-landscape')
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
 const category = form.querySelector<HTMLSelectElement>('#category')!
@@ -123,6 +124,8 @@ class Round extends Phaser.Scene {
     let active = true
     const tilt = new TiltGesture()
     let usableTilt = false
+    let hasOrientation = false
+    let reading: { facingUp: number; at: number; source: 'orientation' | 'motion' } | undefined
     let orientationLocked = false
     let requestingOrientation = false
     const screenOrientation = screen.orientation as (ScreenOrientation & {
@@ -192,6 +195,7 @@ class Round extends Phaser.Scene {
       const boardHeight = portrait ? 1050 : 540
       tools.hidden = !round || !setup.hidden || finished
       resultsOptions.hidden = !setup.hidden || !finished
+      document.body.classList.toggle('sideways-round', sideways)
       if (tools.hidden && drawer.open) drawer.close()
       fullscreen.hidden = !document.fullscreenEnabled || !tools.hidden
       const buttonsVisible = !starting && (finished || !tiltOptions.active || !usableTilt)
@@ -209,7 +213,7 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
-      usableTilt = false
+      setUsableTilt(false)
       setup.hidden = false
       audio.menu(true)
       updateLandscape()
@@ -249,7 +253,9 @@ class Round extends Phaser.Scene {
     document.addEventListener('fullscreenchange', updateLandscape)
     playOptions.landscape.addEventListener('change', updateLandscape)
     function updateTilt() {
-      usableTilt = false
+      hasOrientation = false
+      reading = undefined
+      setUsableTilt(false)
       updateControls()
     }
     tiltOptions.toggle.addEventListener('change', updateTilt)
@@ -266,28 +272,68 @@ class Round extends Phaser.Scene {
       void startRound(selected.words[difficulty.value as Difficulty])
     }
 
-    const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
+    function setUsableTilt(usable: boolean) {
+      usableTilt = usable
+      tiltOptions.setHasReadings(usable)
+    }
+
+    function sampleTilt(facingUp: number | undefined, now: number, source: 'orientation' | 'motion') {
       if ((!round && !countdown) || finished || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active) return
-      const usable = beta !== null && gamma !== null && Number.isFinite(beta) && Number.isFinite(gamma)
-      if (usableTilt !== usable) {
-        usableTilt = usable
-        if (round) layout()
-      }
-      if (!usable) {
+      if (facingUp === undefined) {
+        if (reading?.source !== source) return
+        reading = undefined
+        setUsableTilt(false)
         tilt.reset()
+        if (round) layout()
         return
       }
+      if (reading?.source !== source) tilt.reset()
+      reading = { facingUp, at: now, source }
+      if (!usableTilt) {
+        setUsableTilt(true)
+        if (round) layout()
+      }
       if (drawer.open || tiltOptions.dialog.open) return
-      const correct = tilt.sample(beta, gamma, performance.now())
-      // A phone held still through the countdown may only report its next tilt.
+      const correct = tilt.sampleFacingUp(facingUp, now)
       if (round && correct !== undefined) advance(correct)
     }
+
+    const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
+      const now = performance.now()
+      if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) {
+        hasOrientation = false
+        sampleTilt(undefined, now, 'orientation')
+        return
+      }
+      hasOrientation = true
+      sampleTilt(orientationFacingUp(beta, gamma), now, 'orientation')
+    }
+
+    const onMotion = ({ accelerationIncludingGravity: gravity }: DeviceMotionEvent) => {
+      const now = performance.now()
+      if (hasOrientation) return
+      if (!gravity || gravity.x === null || gravity.y === null || gravity.z === null) {
+        sampleTilt(undefined, now, 'motion')
+        return
+      }
+      const magnitude = Math.hypot(gravity.x, gravity.y, gravity.z)
+      // Ignore samples far from normal gravity, such as a quick shake.
+      if (magnitude >= 7 && magnitude <= 13) sampleTilt(gravity.z / magnitude, now, 'motion')
+    }
+
+    function resumeTilt() {
+      tilt.reset()
+      // Preserve a recent upright sample when a phone reports only changes.
+      const now = performance.now()
+      if (reading && now - reading.at < 500) tilt.sampleFacingUp(reading.facingUp, now)
+    }
+
     exitRound.addEventListener('click', openExitPrompt)
     confirmExit.addEventListener('close', closeExitPrompt)
     window.addEventListener('deviceorientation', onOrientation)
-    const resetTilt = () => tilt.reset()
-    drawer.addEventListener('close', resetTilt)
-    tiltOptions.dialog.addEventListener('close', updateControls)
+    window.addEventListener('devicemotion', onMotion)
+    drawer.addEventListener('close', resumeTilt)
+    tiltOptions.dialog.addEventListener('close', resumeTilt)
     form.addEventListener('submit', submit)
     void audio.ready.then(() => {
       if (!active) return
@@ -298,7 +344,7 @@ class Round extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       active = false
       tools.hidden = resultsOptions.hidden = true
-      drawer.removeEventListener('close', resetTilt)
+      drawer.removeEventListener('close', resumeTilt)
       drawer.close()
       exitRound.removeEventListener('click', openExitPrompt)
       confirmExit.removeEventListener('close', closeExitPrompt)
@@ -310,7 +356,9 @@ class Round extends Phaser.Scene {
       finished = true
       void updateOrientationLock()
       window.removeEventListener('deviceorientation', onOrientation)
-      tiltOptions.dialog.removeEventListener('close', updateControls)
+      tiltOptions.dialog.removeEventListener('close', resumeTilt)
+      window.removeEventListener('devicemotion', onMotion)
+      document.body.classList.remove('sideways-round')
       form.removeEventListener('submit', submit)
       start.disabled = true
       window.removeEventListener('keydown', onKeyDown)
@@ -329,7 +377,9 @@ class Round extends Phaser.Scene {
       if (!active) return
 
       audio.stop()
-      usableTilt = false
+      setUsableTilt(false)
+      reading = undefined
+      hasOrientation = false
       words = deck
       round = undefined
       finished = false

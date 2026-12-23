@@ -229,6 +229,19 @@ header {
   gap: 4px;
 }
 .quick-settings svg { width: 18px; height: 18px }
-#round-drawer .quick-settings button { flex-basis: 100%; margin: 0 }
+#round-drawer .quick-settings button { margin: 0 }
 #round-drawer .drawer-actions button { flex: 1 }
 #options-fullscreen { font-family: Nunito, sans-serif }
+
+body.sideways-round #round-tools {
+  top: calc(50dvh - 23px);
+  right: calc(6px + env(safe-area-inset-right));
+  left: auto;
+  rotate: 90deg;
+}
+body.sideways-round #game:has(#setup[hidden]) {
+  top: env(safe-area-inset-top);
+  right: calc(58px + env(safe-area-inset-right));
+}
+#round-drawer .quick-settings button { flex: 1 0 44% }
+#quick-landscape { flex-shrink: 0 }
