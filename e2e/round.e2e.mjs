@@ -66,12 +66,22 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     (text) => Array.from(window.gameLabels.values()).includes(text),
     expected,
   )
+  const timeLeft = () => page.evaluate(() => {
+    const timer = [...window.gameLabels.values()].find(text => text.startsWith('TIME LEFT'))
+    return Number(timer.match(/(\d+)s/)[1])
+  })
   const sounds = () => page.evaluate(() => window.soundDurations)
   const waitForSounds = (count) => page.waitForFunction(
     (expected) => window.soundDurations.length >= expected, count,
   )
   const best = () => page.evaluate(() => localStorage.getItem('boncesense.best'))
   const options = page.getByRole('button', { name: 'Options' })
+  const tools = page.getByRole('button', { name: 'Round tools' })
+  const drawer = page.getByRole('dialog', { name: 'Round tools' })
+  const openOptions = async () => {
+    if (await tools.isVisible()) await tools.tap()
+    await options.tap()
+  }
   const done = page.getByRole('button', { name: 'Done' })
   const landscape = page.getByRole('checkbox', { name: 'Landscape play' })
   const canvas = page.locator('#game canvas')
@@ -88,7 +98,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   const finishCountdown = async () => {
     await label('GET READY')
-    await page.clock.fastForward(3_100)
+    for (let beat = 0; beat < 3; beat++) await page.clock.fastForward(1_050)
   }
   const hearCountdown = async (previousSounds) => {
     await label('GET READY')
@@ -96,13 +106,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await waitForSounds(previousSounds + 1)
     await page.keyboard.press('ArrowRight')
     assert.equal(await prompt(), '3')
-    await page.clock.fastForward(1_010)
+    await page.clock.fastForward(1_050)
     await label('2')
     await waitForSounds(previousSounds + 2)
-    await page.clock.fastForward(1_000)
+    await page.clock.fastForward(1_050)
     await label('1')
     await waitForSounds(previousSounds + 3)
-    await page.clock.fastForward(1_000)
+    await page.clock.fastForward(1_050)
     await label('TIME LEFT  60s')
     await waitForSounds(previousSounds + 5)
   }
@@ -128,19 +138,27 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.waitForSelector('#game canvas[height="1050"]')
   const enter = page.getByRole('button', { name: 'Fullscreen', exact: true })
   const exit = page.getByRole('button', { name: 'Exit fullscreen' })
+  await tools.click()
   await enter.click()
+  await tools.click()
   await exit.click()
+  await tools.click()
   await enter.click()
+  await tools.click()
   await exit.waitFor()
+  await page.keyboard.press('Escape')
   await page.evaluate(() => document.exitFullscreen())
+  await tools.click()
   await enter.waitFor()
+  await page.keyboard.press('Escape')
   await page.evaluate(() => {
     document.documentElement.requestFullscreen = async () => { throw new Error('Denied') }
   })
+  await tools.click()
   await enter.click()
-  await page.waitForSelector('#fullscreen[title="Fullscreen request denied"]')
+  await page.waitForSelector('#fullscreen[title="Fullscreen request denied"]', { state: 'attached' })
 
-  await options.tap()
+  await openOptions()
   await landscape.check()
   await done.tap()
   await page.waitForSelector('#game canvas[width="540"][height="960"]')
@@ -148,30 +166,24 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await page.evaluate(() => document.fullscreenElement), null)
   assert.equal(await prompt(), wordBeforePass)
   await label('Score  1     •     Best  0')
+  const beforeClockAdvance = await timeLeft()
   await page.clock.fastForward(5_000)
-  await page.waitForFunction(() => Array.from(window.gameLabels.values()).some(
-    (text) => /^TIME LEFT  4[0-5]s$/.test(text),
-  ))
-  // Clockwise rotation places Pass above Got it, on the left of the portrait viewport.
-  await page.waitForFunction(() => {
-    const context = document.querySelector('#game canvas').getContext('2d')
-    return Array.from(context.getImageData(55, 274, 1, 1).data).join() === '255,118,171,255' &&
-      Array.from(context.getImageData(55, 686, 1, 1).data).join() === '152,250,56,255'
-  })
+  assert.ok(await timeLeft() <= beforeClockAdvance - 5)
+  // Clockwise rotation puts the left-hand Got it above the right-hand Pass.
   const rotatedBoard = await canvas.boundingBox()
   const header = await page.locator('header').boundingBox()
   assert.ok(rotatedBoard.y >= header.y + header.height, 'Header should clear the sideways board')
-  await canvas.tap({ position: { x: rotatedBoard.width * 78 / 540, y: rotatedBoard.height * 274 / 960 } })
+  await canvas.tap({ position: { x: rotatedBoard.width * 240 / 540, y: rotatedBoard.height * 845 / 960 } })
   await page.waitForFunction((word) => window.gamePrompt !== word, wordBeforePass)
   await label('Score  1     •     Best  0')
-  await canvas.tap({ position: { x: rotatedBoard.width * 78 / 540, y: rotatedBoard.height * 686 / 960 } })
+  await canvas.tap({ position: { x: rotatedBoard.width * 240 / 540, y: rotatedBoard.height * 115 / 960 } })
   await label('Score  2     •     Best  0')
   const wordAfterRotate = await prompt()
   await page.setViewportSize({ width: 960, height: 540 })
   await page.waitForSelector('#game canvas[width="960"][height="540"]')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForSelector('#game canvas[width="540"][height="960"]')
-  await options.tap()
+  await openOptions()
   await landscape.uncheck()
   await done.tap()
   await page.waitForSelector('#game canvas[width="960"][height="1050"]')
@@ -241,8 +253,8 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     // The canvas stays fixed for the whole deck. Tap the same physical point
     // each time instead of waiting for layout stability on hundreds of cards.
     const board = await canvas.boundingBox()
-    const passX = board.x + board.width * 274 / 960
-    const passY = board.y + board.height * 462 / 540
+    const passX = board.x + board.width * 845 / 960
+    const passY = board.y + board.height * 300 / 540
     const seen = new Set()
     for (const _ of words) {
       const word = await assertWord(level)
@@ -303,7 +315,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const toggle = page.getByRole('checkbox', { name: 'Tilt controls' })
 
   await page.reload()
-  await options.tap()
+  await openOptions()
   await toggle.check()
   await page.getByRole('status').filter({ hasText: 'Motion access is unavailable' }).waitFor()
   assert.equal(await motionRequests(), 1)
@@ -315,11 +327,11 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await tilt(90)
   await tilt(125)
   assert.equal(await word(), deniedWord)
-  await canvas.tap({ position: { x: 686, y: 462 } })
+  await canvas.tap({ position: { x: 115, y: 300 } })
   await label('Score  1     •     Best  2')
 
   await page.reload()
-  await options.tap()
+  await openOptions()
   assert.equal(await toggle.isChecked(), true)
   await done.tap()
   await page.evaluate(() => { window.motionPermission = 'granted' })
@@ -331,7 +343,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await finishCountdown()
   await label('Score  0     •     Best  2')
   const beforeFallbackTap = await word()
-  await canvas.tap({ position: { x: 274, y: 462 } })
+  await canvas.tap({ position: { x: 845, y: 300 } })
   const firstWord = await word()
   assert.notEqual(firstWord, beforeFallbackTap)
   await tilt(125)
@@ -351,17 +363,17 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await tilt(0, 55)
   assert.notEqual(await word(), secondWord)
   const beforeHiddenTap = await word()
-  await canvas.tap({ position: { x: 686, y: 462 } })
+  await canvas.tap({ position: { x: 115, y: 300 } })
   assert.equal(await word(), beforeHiddenTap)
   await tilt(null)
-  await canvas.tap({ position: { x: 274, y: 462 } })
+  await canvas.tap({ position: { x: 845, y: 300 } })
   assert.notEqual(await word(), beforeHiddenTap)
-  await options.tap()
+  await openOptions()
   await toggle.uncheck()
   await done.tap()
-  await canvas.tap({ position: { x: 686, y: 462 } })
+  await canvas.tap({ position: { x: 115, y: 300 } })
   await label('Score  2     •     Best  2')
-  await options.tap()
+  await openOptions()
   const mute = page.getByRole('checkbox', { name: 'Mute sound effects' })
   await mute.check()
   await done.tap()
@@ -371,7 +383,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.deepEqual(await sounds(), soundsBeforeMute)
 
   await page.reload()
-  await options.tap()
+  await openOptions()
   assert.equal(await mute.isChecked(), true)
   await done.tap()
   await start.tap()
@@ -382,7 +394,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.clock.fastForward(2_000)
   await label('ROUND COMPLETE  •  0s')
   assert.deepEqual(await sounds(), [])
-  await options.tap()
+  await openOptions()
   await mute.uncheck()
   await done.tap()
   await canvas.tap({ position: { x: 686, y: 462 } })
@@ -391,13 +403,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.setViewportSize({ width: 390, height: 844 })
   await category.selectOption({ label: 'British History' })
   await difficulty.selectOption('Hard')
-  await options.tap()
+  await openOptions()
   const roundLength = page.getByLabel('Round length')
   assert.equal(await roundLength.inputValue(), '60')
   await roundLength.selectOption('30')
   await landscape.check()
   await done.tap()
-  await options.tap()
+  await openOptions()
   assert.equal(await roundLength.inputValue(), '30')
   assert.equal(await landscape.isChecked(), true)
   await done.tap()
@@ -423,12 +435,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForSelector('#game canvas[width="540"][height="960"]')
-  await options.tap()
+  await openOptions()
   await landscape.uncheck()
   await done.tap()
   await page.waitForSelector('#game canvas[height="1050"]')
   assert.ok(history.words.Hard.includes(await word()))
-  const exitRound = page.getByRole('button', { name: 'Exit round' })
+  const exitRound = drawer.getByRole('button', { name: 'Exit round' })
   const confirmation = page.getByRole('dialog', { name: 'Exit round?' })
   const keepPlaying = confirmation.getByRole('button', { name: 'Keep playing' })
   const confirmExit = confirmation.getByRole('button', { name: 'Exit round' })
@@ -444,19 +456,20 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 240 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport)
+    assert.equal(await exitRound.isVisible(), false)
+    await fitsViewport(tools)
+    await tools.tap()
     await fitsViewport(exitRound)
+    await drawer.getByRole('button', { name: 'Close round tools' }).tap()
     await fitsViewport(canvas)
   }
 
   await page.setViewportSize({ width: 568, height: 240 })
   const lastWord = await word()
+  await tools.tap()
   await exitRound.tap()
   assert.equal(await keepPlaying.evaluate((button) => button === document.activeElement), true)
   // Resizing and operating Options may already have used part of a second or more.
-  const timeLeft = () => page.evaluate(() => {
-    const timer = [...window.gameLabels.values()].find(text => text.startsWith('TIME LEFT'))
-    return Number(timer.match(/(\d+)s/)[1])
-  })
   const pausedSeconds = await timeLeft()
   const soundsAtPrompt = await sounds()
   await page.keyboard.press('ArrowRight')
@@ -466,17 +479,18 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await best(), '2')
   await page.keyboard.press('Escape')
   await confirmation.waitFor({ state: 'hidden' })
-  assert.equal(await exitRound.evaluate((button) => button === document.activeElement), true)
+  assert.equal(await tools.evaluate((button) => button === document.activeElement), true)
   await page.clock.runFor(100)
   assert.ok([pausedSeconds, pausedSeconds - 1].includes(await timeLeft()))
   await page.keyboard.press('ArrowRight')
   await label('Score  1     •     Best  2')
   const activeBoard = await canvas.boundingBox()
   for (let score = 2; score <= 3; score++) {
-    await canvas.tap({ position: { x: activeBoard.width * 686 / 960, y: activeBoard.height * 462 / 540 } })
+    await canvas.tap({ position: { x: activeBoard.width * 115 / 960, y: activeBoard.height * 300 / 540 } })
     await label('Score  ' + score + '     •     Best  2')
   }
   const abandonedWord = await word()
+  await tools.tap()
   await exitRound.tap()
   await confirmExit.tap()
   await start.waitFor()
@@ -493,7 +507,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.deepEqual(await formBox(), beforeScroll)
   assert.equal(await page.evaluate(() => window.scrollY), 0)
   const setupScroll = () => page.locator('#setup').evaluate((element) => element.scrollTop)
-  await options.tap()
+  await openOptions()
   const settings = page.getByRole('dialog', { name: 'Options' })
   await toggle.check()
   await page.getByRole('status').filter({ hasText: 'Motion access is unavailable' }).waitFor()
@@ -525,6 +539,14 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await label('Score  0     •     Best  2')
   assert.ok(history.words.Hard.includes(await word()))
   assert.notEqual(await word(), abandonedWord)
+  const portraitBoard = await canvas.boundingBox()
+  const beforePortraitPass = await word()
+  await canvas.tap({ position: { x: portraitBoard.width / 2, y: portraitBoard.height * 295 / 1050 } })
+  await page.waitForFunction((previous) => window.gamePrompt !== previous, beforePortraitPass)
+  await label('Score  0     •     Best  2')
+  await canvas.tap({ position: { x: portraitBoard.width / 2, y: portraitBoard.height * 943 / 1050 } })
+  await label('Score  1     •     Best  2')
+
 
   await page.clock.fastForward(31_000)
   await label('ROUND COMPLETE  •  0s')
@@ -555,8 +577,14 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
   await page.goto(server.resolvedUrls.local[0])
   await pending
   assert.equal(await page.locator('#loading').isVisible(), true)
-  await page.clock.fastForward(3600)
+  await page.clock.fastForward(5100)
   await page.getByRole('button', { name: 'Start Game' }).tap()
+  const card = page.locator('#game canvas')
+  assert.equal(await card.getAttribute('aria-label'), '3')
   await page.clock.fastForward(3100)
-  await page.locator('#exit-round').waitFor({ state: 'visible', timeout: 5000 })
+  assert.equal(await card.getAttribute('aria-label'), '2')
+  await page.clock.runFor(1100)
+  assert.equal(await card.getAttribute('aria-label'), '1')
+  await page.clock.runFor(1000)
+  await page.locator('#round-tools').waitFor({ state: 'visible', timeout: 5000 })
 })

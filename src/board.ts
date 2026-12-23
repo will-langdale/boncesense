@@ -24,6 +24,9 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   let showButtons = false
   let mood: Mood = 'smug'
   let word = ''
+  let cardWidth = 876
+  let cardHeight = 277
+  let playing = false
 
   function spring(target: Phaser.GameObjects.Image | Phaser.GameObjects.Container) {
     scene.tweens.killTweensOf(target)
@@ -50,7 +53,13 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     mood = next
     frog.setTexture(next).setDisplaySize(portrait ? 300 : 154, portrait ? 235 : 120)
     frog.setAngle(next === 'pass' ? 10 : next === 'streak' ? -12 : -4)
-    spring(frog)
+    if (next === 'best' && !reduced.matches) {
+      scene.tweens.killTweensOf(frog)
+      scene.tweens.add({
+        targets: frog, angle: 9, y: frog.y - (portrait ? 24 : 11),
+        duration: 240, yoyo: true, repeat: 1, ease: 'Sine.InOut',
+      })
+    } else spring(frog)
   }
 
   function card(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, color: number) {
@@ -58,42 +67,45 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     g.fillStyle(color).fillRoundedRect(x, y, w, h, 12)
   }
 
-  function button(x: number, color: number, correct: boolean) {
+  function button(color: number, correct: boolean) {
     const shape = scene.add.graphics()
     const caption = label(38, true).setPosition(0, 5)
-    const group = scene.add.container(x, 462, [shape, caption])
-    const zone = scene.add.zone(x, 462, 380, 84).setInteractive({ useHandCursor: true })
+    const group = scene.add.container(0, 0, [shape, caption])
+    const zone = scene.add.zone(0, 0, 1, 1).setInteractive({ useHandCursor: true })
     zone.on('pointerup', () => {
       if (!showButtons) return
       spring(group.setScale(1))
       answer(correct)
     })
     return (finished: boolean) => {
-      const y = portrait ? 875 : 462
-      const height = portrait ? 148 : 84
-      group.setVisible(showButtons).setY(y)
+      const sideBySide = !finished && !portrait
+      const x = finished ? (correct ? 686 : 274) : sideBySide ? (correct ? 115 : 845) : 480
+      const y = finished ? (portrait ? 875 : 462) : sideBySide ? 300 : (correct ? 943 : 295)
+      const width = finished ? 380 : sideBySide ? 188 : 696
+      const height = finished ? (portrait ? 148 : 84) : sideBySide ? 330 : 134
+      group.setVisible(showButtons).setPosition(x, y)
       if (!showButtons) {
         zone.disableInteractive()
         return
       }
-      zone.setY(y).setSize(380, height).setInteractive({ useHandCursor: true })
-      card(shape.clear(), -190, -height / 2, 380, height, color)
+      zone.setPosition(x, y).setSize(width, height).setInteractive({ useHandCursor: true })
+      card(shape.clear(), -width / 2, -height / 2, width, height, color)
       // Keep the touch zone fixed while the button face springs back.
-      shape.lineStyle(5, 0xffffff, .55).lineBetween(-159, -height / 2 + 9, 159, -height / 2 + 9)
-      caption.setFontSize(portrait ? 51 : 38).setText(
+      shape.lineStyle(5, 0xffffff, .55).lineBetween(-width / 2 + 16, -height / 2 + 9, width / 2 - 16, -height / 2 + 9)
+      caption.setFontSize(portrait ? 51 : sideBySide ? 34 : 38).setText(
         finished ? (correct ? 'Play again' : 'Change list') : (correct ? 'Got it' : 'Pass')
       )
     }
   }
-  const left = button(274, pink, false)
-  const right = button(686, lime, true)
+  const left = button(pink, false)
+  const right = button(lime, true)
 
   // Use the actual font metrics, including spaces and punctuation. Keep whole words
   // together and choose the largest scale that fits both dimensions.
   function fit(text: string) {
     word = text
-    const width = 806
-    const height = (portrait ? 316 : 143) + (showButtons ? 0 : portrait ? 150 : 82)
+    const width = cardWidth - 70
+    const height = cardHeight - (portrait ? 208 : 134)
     // Search for the largest type that fits before rasterising the final lines.
     metrics.font = '1000 100px Nunito, sans-serif'
     const words = text.split(' ')
@@ -130,36 +142,48 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   function layout(tall: boolean, visible: boolean, finished: boolean) {
     portrait = tall
     showButtons = visible
-    const top = tall ? 211 : 100
-    const height = tall ? (visible ? 524 : 674) : (visible ? 277 : 359)
-    card(paper.clear(), 42, top, 876, height, 0xfff5db)
+    playing = !finished
+    const beside = visible && playing && !tall
+    const stacked = visible && playing && tall
+    const top = stacked ? 374 : tall ? 211 : 100
+    cardWidth = beside ? 510 : 876
+    cardHeight = stacked ? 476 : tall ? (visible ? 524 : 674) : (beside || !visible ? 359 : 277)
+    card(paper.clear(), 480 - cardWidth / 2, top, cardWidth, cardHeight, 0xfff5db)
     // A strip of chequered tape sits outside the prompt and timer lanes.
     for (const side of [-1, 1]) {
-      paper.save().translateCanvas(480 + side * 416, top + 17).rotateCanvas(side * .62)
+      paper.save().translateCanvas(480 + side * (cardWidth / 2 - 22), top + 17).rotateCanvas(side * .62)
       for (let i = 0; i < 8; i++) {
         paper.fillStyle(i % 2 ? ink : 0xffffff).fillRect(i * 11 - 44, -11, 11, 11)
         paper.fillStyle(i % 2 ? 0xffffff : ink).fillRect(i * 11 - 44, 0, 11, 11)
       }
       paper.restore()
     }
-    frog.setY(tall ? 123 : 62)
+    frog.setY(tall ? 116 : 62)
     speech.setPosition(tall ? 165 : 270, tall ? 123 : 54)
     react(mood, aside.text, true)
     status.setY(top + (tall ? 71 : 42)).setFontSize(tall ? 54 : 34)
-    prompt.setY(top + height / 2 + 3)
-    hint.setY(top + height - (tall ? 60 : 36)).setFontSize(tall ? 46 : 29)
-    hint.setScale(Math.min(1, 810 / hint.width))
+    prompt.setY(top + cardHeight / 2 + 3)
+    hint.setY(top + cardHeight - (tall ? 60 : 36)).setFontSize(tall ? 46 : 29)
+    hint.setScale(Math.min(1, (cardWidth - 44) / hint.width))
     left(finished)
     right(finished)
     if (word) fit(word)
   }
 
   function show(text: string, message: string, footer: string, urgent = false) {
-    if (word !== text) fit(text)
+    if (word !== text) {
+      fit(text)
+      scene.tweens.killTweensOf(prompt)
+      prompt.setAlpha(1)
+      if (playing && message.startsWith('TIME LEFT') && !reduced.matches) {
+        prompt.setAlpha(.72)
+        scene.tweens.add({ targets: prompt, alpha: 1, duration: 145, ease: 'Sine.Out' })
+      }
+    }
     if (status.text !== message) status.setText(message).setColor(urgent ? '#bc164d' : '#6523bb')
     if (hint.text !== footer) {
       hint.setText(footer)
-      hint.setScale(Math.min(1, 810 / hint.width))
+      hint.setScale(Math.min(1, (cardWidth - 44) / hint.width))
     }
   }
   return { layout, show, react }

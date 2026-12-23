@@ -29,7 +29,7 @@ export function setupPlayOptions(dialog: HTMLDialogElement) {
       // Settings remain usable for this visit.
     }
   })
-  for (const id of ['#open-options', '#round-options']) {
+  for (const id of ['#open-options', '#round-options', '#results-options']) {
     document.querySelector(id)!.addEventListener('click', () => dialog.showModal())
   }
 
