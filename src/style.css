@@ -73,7 +73,8 @@ h1 { position: relative; width: 60em; height: 28em; margin: 0 0 -1.5em; font-siz
 #setup label { font: 2.2em/1 var(--display); letter-spacing: .04em }
 .field { display: block; position: relative; margin-top: .24em }
 .field svg, .field::after { position: absolute; pointer-events: none; top: 50%; transform: translateY(-50%) }
-.field svg { left: .7em; width: 1.35em; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round }
+.field svg { left: .7em; width: 1.35em }
+.field svg, .category-icon { stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round }
 .field::after { content: ''; right: 1em; width: .46em; height: .46em; border: solid; border-width: 0 4px 4px 0; transform: translateY(-70%) rotate(45deg) }
 button, select {
   cursor: pointer; min-height: 44px; border: 3px solid var(--ink); border-radius: 7px;
@@ -312,10 +313,14 @@ dialog input[type=checkbox]:disabled { cursor: default }
   overscroll-behavior: contain; scroll-padding: 8px;
 }
 #list-results button {
-  display: block; text-align: left; padding: 8px 12px; font-size: 1.1rem;
+  display: block; text-align: left; padding: 8px 12px 8px 48px; font-size: 1.1rem;
+}
+#list-results .category-icon {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px;
 }
 #list-results small { display: block; font-weight: 750; color: #544268 }
-#list-results [aria-current] { background: var(--lime) }
+#list-results [aria-current] { padding-right: 32px; background: var(--lime) }
 #list-results [aria-current]::after {
   content: '✓' / ''; position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
 }

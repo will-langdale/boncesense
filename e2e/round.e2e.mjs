@@ -94,7 +94,10 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const lists = page.getByRole('dialog', { name: 'Word lists' })
   const chooseList = async (name) => {
     await category.click()
-    await lists.getByRole('button', { name, exact: true }).click()
+    const choice = lists.getByRole('button', { name, exact: true })
+    const icon = await choice.locator('svg path').getAttribute('d')
+    await choice.click()
+    assert.equal(await page.locator('#setup .category-icon path').getAttribute('d'), icon)
   }
   const difficulty = page.getByLabel('Difficulty')
   const prompt = () => page.evaluate(() => window.gamePrompt)
@@ -663,6 +666,7 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   await page.getByLabel('Difficulty').selectOption('Hard')
   await category.tap()
   const choices = lists.locator('#list-results button')
+  assert.equal(await choices.locator('svg path[d]').count(), categories.length)
   assert.ok(await choices.evaluateAll(rows => rows.every(row => row.scrollHeight <= row.clientHeight)))
   assert.equal(await choices.count(), categories.length)
   await lists.getByLabel('Topic').selectOption('Music')

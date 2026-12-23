@@ -88,10 +88,15 @@ const icons: Record<string, string> = {
   'British History': 'M5 24 2 6 11 14 16 3 21 14 30 6 27 24ZM5 28H27',
   'Rock Music': note, 'Pop Music': note, 'Dance Music': note,
 }
+const categoryIcon = form.querySelector<SVGSVGElement>('.category-icon')!
+function setIcon(svg: SVGSVGElement, name: string) {
+  svg.querySelector('path')!.setAttribute('d', icons[name] ?? star)
+}
+
 function showCategory() {
   const { name } = selected
   category.textContent = name
-  document.querySelector('#category-icon')!.setAttribute('d', icons[name] ?? star)
+  setIcon(categoryIcon, name)
 }
 showCategory()
 
@@ -115,7 +120,9 @@ function filterLists() {
     : matches.length === 1 ? '1 list' : `${matches.length} lists`
   results.replaceChildren(...matches.map(list => {
     const button = document.createElement('button')
-    button.textContent = list.name
+    const icon = categoryIcon.cloneNode(true) as SVGSVGElement
+    setIcon(icon, list.name)
+    button.append(icon, list.name)
     const detail = document.createElement('small')
     detail.textContent = list.topic
     detail.setAttribute('aria-hidden', 'true')
