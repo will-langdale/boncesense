@@ -89,7 +89,7 @@ class Round extends Phaser.Scene {
     let countdown: { deadline: number; seconds: number; duration: number } | undefined
     let active = true
     const tilt = new TiltGesture()
-    let receivedMotion = false
+    let usedTilt = false
     let orientationLocked = false
     let requestingOrientation = false
     const screenOrientation = screen.orientation as (ScreenOrientation & {
@@ -157,7 +157,7 @@ class Round extends Phaser.Scene {
       const portrait = orientation.matches && !sideways
       const boardHeight = portrait ? 1050 : 540
       exitRound.hidden = !round || !setup.hidden || finished
-      const buttonsVisible = !starting && (finished || !tiltOptions.active || !receivedMotion)
+      const buttonsVisible = !starting && (finished || !tiltOptions.active || !usedTilt)
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
@@ -172,7 +172,7 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
-      receivedMotion = false
+      usedTilt = false
       setup.hidden = false
       updateLandscape()
       category.focus()
@@ -209,7 +209,7 @@ class Round extends Phaser.Scene {
     document.addEventListener('fullscreenchange', updateLandscape)
     playOptions.landscape.addEventListener('change', updateLandscape)
     function updateTilt() {
-      receivedMotion = false
+      usedTilt = false
       updateControls()
     }
     tiltOptions.toggle.addEventListener('change', updateTilt)
@@ -227,18 +227,20 @@ class Round extends Phaser.Scene {
     }
 
     const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
-      if (!round || finished || starting || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active || tiltOptions.dialog.open) return
-      const usable = beta !== null && gamma !== null && Number.isFinite(beta) && Number.isFinite(gamma)
-      if (usable !== receivedMotion) {
-        receivedMotion = usable
-        layout()
-      }
-      if (!usable) {
-        tilt.reset()
+      if ((!round && !countdown) || finished || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active || tiltOptions.dialog.open) return
+      if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) {
+        if (usedTilt) updateTilt()
+        else tilt.reset()
         return
       }
       const correct = tilt.sample(beta, gamma, performance.now())
-      if (correct !== undefined) advance(correct)
+      // A phone held still through the countdown may only report its next tilt.
+      if (!round || correct === undefined) return
+      if (!usedTilt) {
+        usedTilt = true
+        layout()
+      }
+      advance(correct)
     }
     exitRound.addEventListener('click', openExitPrompt)
     confirmExit.addEventListener('close', closeExitPrompt)
@@ -277,7 +279,7 @@ class Round extends Phaser.Scene {
       if (!active) return
 
       audio.stop()
-      receivedMotion = false
+      usedTilt = false
       words = deck
       round = undefined
       finished = false
@@ -299,7 +301,8 @@ class Round extends Phaser.Scene {
     }
 
     function ready(seconds: number) {
-      board.show(String(seconds), 'GET READY', 'Hold the screen facing your teammates')
+      const instruction = tiltOptions.active ? 'Hold your phone upright' : 'Hold the screen facing your teammates'
+      board.show(String(seconds), 'GET READY', instruction)
     }
 
     function updateCountdown(now: number) {
