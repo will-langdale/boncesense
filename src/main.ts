@@ -5,37 +5,73 @@ import Phaser from 'phaser'
 import { setupPlayOptions } from './play-options'
 import { GuessingRound } from './round'
 import { countdownCues, setupRoundAudio } from './round-audio'
-import { recordBest } from './score'
-import { setupTiltOptions, TiltGesture } from './tilt'
+import { recordBest, resetBest } from './score'
+import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
 import { categories, difficulties, type Difficulty } from './word-lists'
 
 document.querySelector('#mascot')!.innerHTML = bonce('smile')
 
-const fullscreen = document.querySelector<HTMLButtonElement>('#fullscreen')!
+const tools = document.querySelector<HTMLButtonElement>('#round-tools')!
+const resultsOptions = document.querySelector<HTMLButtonElement>('#results-options')!
+const drawer = document.querySelector<HTMLDialogElement>('#round-drawer')!
+tools.addEventListener('click', () => drawer.showModal())
+drawer.addEventListener('click', event => {
+  const bounds = drawer.getBoundingClientRect()
+  const outside = event.target === drawer && (event.clientX < bounds.left || event.clientX > bounds.right ||
+    event.clientY < bounds.top || event.clientY > bounds.bottom)
+  if (outside || (event.target instanceof Element &&
+      event.target.closest('#close-drawer, #round-options, #exit-round'))) drawer.close()
+}, { capture: true })
+
+const fullscreenButtons = document.querySelectorAll<HTMLButtonElement>('.fullscreen')
 if (document.fullscreenEnabled) {
-  fullscreen.hidden = false
-  document.addEventListener('fullscreenchange', () => {
-    fullscreen.removeAttribute('title')
-    fullscreen.setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen')
-  })
-  fullscreen.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else await document.documentElement.requestFullscreen()
-    } catch {
-      // Browsers can deny fullscreen even when the API is available.
-      fullscreen.title = 'Fullscreen request denied'
+  function updateFullscreen() {
+    for (const button of fullscreenButtons) {
+      button.removeAttribute('title')
+      button.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
     }
+  }
+
+  document.addEventListener('fullscreenchange', updateFullscreen)
+  for (const button of fullscreenButtons) {
+    button.hidden = false
+    button.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen()
+        else await document.documentElement.requestFullscreen()
+      } catch {
+        button.title = 'Fullscreen request denied'
+      }
+    })
+  }
+  updateFullscreen()
+}
+
+function mirrorCheckbox(setting: HTMLInputElement, shortcut: string) {
+  const quick = document.querySelector<HTMLInputElement>(shortcut)!
+  const sync = () => { quick.checked = setting.checked }
+  setting.addEventListener('change', sync)
+  quick.addEventListener('change', () => {
+    setting.checked = quick.checked
+    setting.dispatchEvent(new Event('change', { bubbles: true }))
   })
+  sync()
+  return sync
 }
 
 const tiltOptions = setupTiltOptions()
+mirrorCheckbox(tiltOptions.toggle, '#quick-tilt')
+const mute = document.querySelector<HTMLInputElement>('#sound-muted')!
+const syncMute = mirrorCheckbox(mute, '#quick-mute')
 const playOptions = setupPlayOptions(tiltOptions.dialog)
+mirrorCheckbox(playOptions.landscape, '#quick-landscape')
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
 const category = form.querySelector<HTMLSelectElement>('#category')!
 const difficulty = form.querySelector<HTMLSelectElement>('#difficulty')!
 const start = form.querySelector<HTMLButtonElement>('[type=submit]')!
+const resetHighScore = document.querySelector<HTMLButtonElement>('#reset-high-score')!
+const resetStatus = document.querySelector<HTMLElement>('#reset-score-status')!
 
 const exitRound = document.querySelector<HTMLButtonElement>('#exit-round')!
 const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
@@ -74,7 +110,8 @@ class Round extends Phaser.Scene {
 
   create() {
     const files = import.meta.glob<string>('./audio/*.{wav,mp3}', { eager: true, query: '?url', import: 'default' })
-    const audio = setupRoundAudio(this, document.querySelector<HTMLInputElement>('#sound-muted')!, files)
+    const audio = setupRoundAudio(this, mute, files)
+    syncMute()
     const board = createBoard(this, advance)
     const report = document.querySelector<HTMLElement>('#report')!
     const reportTitle = report.querySelector<HTMLElement>('#report-title')!
@@ -104,7 +141,8 @@ class Round extends Phaser.Scene {
     let countdown: { deadline: number; seconds: number; duration: number } | undefined
     let active = true
     const tilt = new TiltGesture()
-    let usedTilt = false
+    let hasOrientation = false
+    let reading: { facingUp: number; at: number; source: 'orientation' | 'motion' } | undefined
     let orientationLocked = false
     let requestingOrientation = false
     const screenOrientation = screen.orientation as (ScreenOrientation & {
@@ -142,8 +180,20 @@ class Round extends Phaser.Scene {
       }
     }
 
+    function resetHighScoreFromMenu() {
+      if (!window.confirm('Reset your high score to 0?')) return
+      best = 0
+      resetStatus.hidden = false
+      try {
+        resetBest(localStorage)
+        resetStatus.textContent = 'High score reset.'
+      } catch {
+        resetStatus.textContent = 'High score reset for this visit. Browser storage could not be cleared.'
+      }
+    }
+
     function advance(correct: boolean) {
-      if (!round || !setup.hidden || starting || exitPromptAt !== undefined || tiltOptions.dialog.open) return
+      if (!round || !setup.hidden || starting || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       if (finished) {
         if (correct) void startRound(words)
         else {
@@ -168,18 +218,35 @@ class Round extends Phaser.Scene {
     }
 
     const orientation = matchMedia('(orientation: portrait)')
+    const placeTools = () => {
+      const button = tools
+      if (button.hidden) return
+      const bounds = this.game.canvas.getBoundingClientRect()
+      const sideways = document.body.classList.contains('sideways-round')
+      const portrait = orientation.matches && !sideways
+      const { x, y } = board.toolsAnchor(portrait)
+      const left = bounds.left + bounds.width * (sideways ? (540 - y) / 540 : x / 960)
+      const top = bounds.top + bounds.height * (sideways ? x / 960 : y / (portrait ? 1050 : 540))
+      button.style.left = `${left}px`
+      button.style.top = `${top}px`
+    }
+    this.scale.on(Phaser.Scale.Events.RESIZE, placeTools)
     const layout = () => {
       const sideways = orientation.matches && landscapePlay()
       const portrait = orientation.matches && !sideways
       const boardHeight = portrait ? 1050 : 540
-      exitRound.hidden = !round || !setup.hidden || finished
-      const buttonsVisible = !starting && !finished && (!tiltOptions.active || !usedTilt)
+      tools.hidden = !round || !setup.hidden || finished
+      resultsOptions.hidden = !setup.hidden || !finished
+      document.body.classList.toggle('sideways-round', sideways)
+      if (tools.hidden && drawer.open) drawer.close()
+      const buttonsVisible = !starting && !finished && !tiltOptions.active
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
       // Phaser uses the same camera transform for rendering and pointer hit testing.
       this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
-      board.layout(portrait, buttonsVisible)
+      board.layout(portrait, buttonsVisible, finished)
+      placeTools()
     }
     layout()
     function updateControls() {
@@ -188,7 +255,6 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
-      usedTilt = false
       report.hidden = true
       setup.hidden = false
       audio.menu(true)
@@ -196,7 +262,7 @@ class Round extends Phaser.Scene {
       category.focus()
     }
     function openExitPrompt() {
-      if (exitRound.hidden || !round || exitPromptAt !== undefined || tiltOptions.dialog.open) return
+      if (tools.hidden || !round || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       const now = performance.now()
       if (round.millisecondsRemaining(now) === 0) {
         render(now)
@@ -218,6 +284,7 @@ class Round extends Phaser.Scene {
       } else {
         round.extend(performance.now() - pausedAt)
         updateControls()
+        tools.focus()
       }
     }
     function updateLandscape() {
@@ -228,43 +295,82 @@ class Round extends Phaser.Scene {
     document.addEventListener('fullscreenchange', updateLandscape)
     playOptions.landscape.addEventListener('change', updateLandscape)
     function updateTilt() {
-      usedTilt = false
-      updateControls()
+      layout()
+      resumeTilt()
     }
     tiltOptions.toggle.addEventListener('change', updateTilt)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || !setup.hidden || exitPromptAt !== undefined || tiltOptions.dialog.open) return
+      if (event.defaultPrevented || event.repeat || !setup.hidden || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       advance(event.key === 'ArrowRight')
     }
     const submit = (event: SubmitEvent) => {
       event.preventDefault()
-      if (starting) return
+      if (start.disabled) return
       const selected = categories[Number(category.value)]
       void startRound(selected.words[difficulty.value as Difficulty])
     }
 
+    function sampleTilt(facingUp: number | undefined, now: number, source: 'orientation' | 'motion') {
+      if (!tiltOptions.canRead()) return
+      const wasAvailable = Boolean(reading)
+      if (facingUp === undefined) {
+        if (reading?.source !== source) return
+        reading = undefined
+        tilt.reset()
+      } else {
+        if (reading?.source !== source) tilt.reset()
+        reading = { facingUp, at: now, source }
+      }
+      if (wasAvailable !== Boolean(reading)) {
+        tiltOptions.setHasReadings(Boolean(reading))
+        if (round && !finished) layout()
+      }
+      if (facingUp === undefined || (!round && !countdown) || finished || exitPromptAt !== undefined ||
+          !setup.hidden || !tiltOptions.active || drawer.open || tiltOptions.dialog.open) return
+      const correct = tilt.sampleFacingUp(facingUp, now)
+      if (round && correct !== undefined) advance(correct)
+    }
+
     const onOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
-      if ((!round && !countdown) || finished || exitPromptAt !== undefined || !setup.hidden || !tiltOptions.active || tiltOptions.dialog.open) return
+      if (!tiltOptions.canRead()) return
+      const now = performance.now()
       if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) {
-        if (usedTilt) updateTilt()
-        else tilt.reset()
+        hasOrientation = false
+        sampleTilt(undefined, now, 'orientation')
         return
       }
-      const correct = tilt.sample(beta, gamma, performance.now())
-      // A phone held still through the countdown may only report its next tilt.
-      if (!round || correct === undefined) return
-      if (!usedTilt) {
-        usedTilt = true
-        layout()
-      }
-      advance(correct)
+      hasOrientation = true
+      sampleTilt(orientationFacingUp(beta, gamma), now, 'orientation')
     }
+
+    const onMotion = ({ accelerationIncludingGravity: gravity }: DeviceMotionEvent) => {
+      const now = performance.now()
+      if (hasOrientation) return
+      if (!gravity || gravity.x === null || gravity.y === null || gravity.z === null) {
+        sampleTilt(undefined, now, 'motion')
+        return
+      }
+      const magnitude = Math.hypot(gravity.x, gravity.y, gravity.z)
+      // Ignore samples far from normal gravity, such as a quick shake.
+      if (magnitude >= 7 && magnitude <= 13) sampleTilt(gravity.z / magnitude, now, 'motion')
+    }
+
+    function resumeTilt() {
+      tilt.reset()
+      // Preserve a recent upright sample when a phone reports only changes.
+      const now = performance.now()
+      if (reading && now - reading.at < 500) tilt.sampleFacingUp(reading.facingUp, now)
+    }
+
     exitRound.addEventListener('click', openExitPrompt)
     confirmExit.addEventListener('close', closeExitPrompt)
     window.addEventListener('deviceorientation', onOrientation)
-    tiltOptions.dialog.addEventListener('close', updateControls)
+    window.addEventListener('devicemotion', onMotion)
+    drawer.addEventListener('close', resumeTilt)
+    tiltOptions.dialog.addEventListener('close', resumeTilt)
+    resetHighScore.addEventListener('click', resetHighScoreFromMenu)
     form.addEventListener('submit', submit)
     void audio.ready.then(() => {
       if (!active) return
@@ -274,7 +380,9 @@ class Round extends Phaser.Scene {
     window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       active = false
-      exitRound.hidden = true
+      tools.hidden = resultsOptions.hidden = true
+      drawer.removeEventListener('close', resumeTilt)
+      drawer.close()
       exitRound.removeEventListener('click', openExitPrompt)
       changeList.removeEventListener('click', changeReportList)
       playAgain.removeEventListener('click', replayReport)
@@ -282,13 +390,17 @@ class Round extends Phaser.Scene {
       confirmExit.removeEventListener('close', closeExitPrompt)
       confirmExit.close()
       orientation.removeEventListener('change', updateControls)
+      this.scale.off(Phaser.Scale.Events.RESIZE, placeTools)
       document.removeEventListener('fullscreenchange', updateLandscape)
       playOptions.landscape.removeEventListener('change', updateLandscape)
       tiltOptions.toggle.removeEventListener('change', updateTilt)
       finished = true
       void updateOrientationLock()
       window.removeEventListener('deviceorientation', onOrientation)
-      tiltOptions.dialog.removeEventListener('close', updateControls)
+      tiltOptions.dialog.removeEventListener('close', resumeTilt)
+      resetHighScore.removeEventListener('click', resetHighScoreFromMenu)
+      window.removeEventListener('devicemotion', onMotion)
+      document.body.classList.remove('sideways-round')
       form.removeEventListener('submit', submit)
       start.disabled = true
       window.removeEventListener('keydown', onKeyDown)
@@ -302,18 +414,17 @@ class Round extends Phaser.Scene {
       passes = 0
       audio.menu(false)
       const audioReady = audio.unlock()
-      const access = tiltOptions.requestAccess()
+      const access = tiltOptions.requestSavedAccess()
       if (access) await access
       if (!active) return
 
       audio.stop()
-      usedTilt = false
       words = deck
       round = undefined
       finished = false
       report.hidden = true
       const preparation = {
-        deadline: performance.now() + 3000,
+        deadline: performance.now() + 1000,
         seconds: 3,
         duration: playOptions.durationSeconds,
       }
@@ -324,6 +435,7 @@ class Round extends Phaser.Scene {
       ready(3)
       setup.hidden = true
       updateLandscape()
+      resumeTilt()
       void audioReady.then(() => {
         if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
       })
@@ -336,14 +448,13 @@ class Round extends Phaser.Scene {
 
     function updateCountdown(now: number) {
       if (!countdown) return
-      const seconds = Math.ceil((countdown.deadline - now) / 1000)
+      if (now < countdown.deadline) return
+      const seconds = --countdown.seconds
       if (seconds > 0) {
-        if (seconds !== countdown.seconds) {
-          countdown.seconds = seconds
-          ready(seconds)
-          board.react(seconds === 2 ? 'smile' : 'cheer')
-          audio.play(countdownCues[seconds - 1])
-        }
+        countdown.deadline = now + 1000
+        ready(seconds)
+        board.react(seconds === 2 ? 'smile' : 'cheer')
+        audio.play(countdownCues[seconds - 1])
         return
       }
 
@@ -370,7 +481,7 @@ class Round extends Phaser.Scene {
         saveBest(round.score)
         reportScore.textContent = `Score ${round.score}`
         reportBest.textContent = record ? 'New personal best!' : `Personal best • ${best}`
-        reportFrog.innerHTML = bonce(result)
+        reportFrog.innerHTML = bonce('best')
         reportBanter.textContent = sampleLine(result)
         for (const [list, words] of [[correctList, round.correctWords], [passedList, round.passedWords]] as const) {
           list.replaceChildren(...words.map((word) => {

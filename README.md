@@ -11,8 +11,8 @@ to rotate the board sideways when your browser stays in portrait. Face the scree
 they can give clues while you guess. Tap Pass or Got it, or use the
 left and right arrows. With Tilt controls enabled, hold the phone upright against
 your forehead, then tilt the screen down for Got it or up for Pass. Return it
-briefly to a steady upright position between cards. Pass and Got it hide after
-the first tilt that records an answer. The deck reshuffles when you reach the end. When time runs
+briefly to a steady upright position between cards. Pass and Got it hide when the phone reports usable motion readings.
+During a round, open the gear drawer to change tilt, sound or fullscreen. The deck reshuffles when you reach the end. When time runs
 out, select Play again (right arrow) to reuse the list and round settings, or
 Change list (left arrow) to return to setup.
 The browser saves your best score in localStorage under `boncesense.best`.

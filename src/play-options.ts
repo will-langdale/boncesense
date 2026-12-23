@@ -1,11 +1,15 @@
 import { defaultRoundSeconds } from './round'
+import { setupScreenWakeLock } from './screen-wake-lock'
 
 const roundLengthKey = 'boncesense.round-length'
 const landscapeKey = 'boncesense.landscape'
 
 export function setupPlayOptions(dialog: HTMLDialogElement) {
+  setupScreenWakeLock()
   const length = document.querySelector<HTMLSelectElement>('#round-length')!
   const landscape = document.querySelector<HTMLInputElement>('#landscape-enabled')!
+  const reset = document.querySelector<HTMLButtonElement>('#reset-high-score')!
+  const resetStatus = document.querySelector<HTMLElement>('#reset-score-status')!
 
   try {
     const savedLength = localStorage.getItem(roundLengthKey)
@@ -29,8 +33,12 @@ export function setupPlayOptions(dialog: HTMLDialogElement) {
       // Settings remain usable for this visit.
     }
   })
-  for (const id of ['#open-options', '#round-options']) {
-    document.querySelector(id)!.addEventListener('click', () => dialog.showModal())
+  for (const id of ['#open-options', '#round-options', '#results-options']) {
+    document.querySelector(id)!.addEventListener('click', () => {
+      reset.hidden = id !== '#open-options'
+      resetStatus.hidden = true
+      dialog.showModal()
+    })
   }
 
   return {

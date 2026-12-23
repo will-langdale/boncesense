@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Boncesense</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -84,38 +84,61 @@
     </section>
   </main>
   <header>
-    <button type="button" id="fullscreen" aria-label="Fullscreen" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
-        <path d="M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3"/>
-      </svg>
-    </button>
-    <button type="button" id="round-options" aria-label="Options" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#gear"/></svg></button>
-    <button type="button" id="exit-round" aria-haspopup="dialog" hidden>Exit round</button>
+    <button type="button" id="round-tools" aria-label="Round tools" aria-haspopup="dialog" aria-controls="round-drawer" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>
+    <button type="button" id="results-options" aria-label="Options" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>
   </header>
+  <dialog id="round-drawer" aria-labelledby="round-drawer-title">
+    <div class="drawer-heading">
+      <h2 id="round-drawer-title">Round tools</h2>
+      <button type="button" id="close-drawer" aria-label="Close round tools" autofocus>×</button>
+    </div>
+    <div class="quick-settings">
+      <label><input type="checkbox" id="quick-tilt" disabled aria-describedby="tilt-status"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(23 12 12)" fill="none" stroke="currentColor" stroke-width="2"/></svg>Tilt</label>
+      <label><input type="checkbox" id="quick-mute"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Mute</label>
+      <label><input type="checkbox" id="quick-landscape" aria-label="Landscape play">Landscape</label>
+      <button type="button" id="quick-fullscreen" class="fullscreen" hidden>Fullscreen</button>
+    </div>
+    <div class="drawer-actions">
+      <button type="button" id="round-options" aria-haspopup="dialog">Options</button>
+      <button type="button" id="exit-round" aria-haspopup="dialog">Exit round</button>
+    </div>
+  </dialog>
   <dialog id="options" aria-labelledby="options-title">
     <h2 id="options-title">Options</h2>
-    <label><input type="checkbox" id="tilt-enabled"> Tilt controls</label>
-    <p>Hold the phone upright against your forehead with the screen facing your teammates.</p>
-    <p>Tilt the screen down for <strong>Got it</strong> or up for <strong>Pass</strong>. Bring it upright between cards.</p>
-    <p id="tilt-status" role="status"></p>
-    <p><label><input type="checkbox" id="sound-muted"> Mute sound effects and music</label></p>
-    <p><label><input type="checkbox" id="landscape-enabled"> Landscape play</label></p>
-    <p><label>Round length
-      <select id="round-length">
-        <option value="30">30 seconds</option>
-        <option value="60" selected>60 seconds</option>
-        <option value="90">90 seconds</option>
-        <option value="120">120 seconds</option>
-      </select>
-    </label></p>
-    <details><summary>Who made that racket?</summary>
-      <p><a href="https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack">Dancing Under the Palm Trees by David KBD</a>. Looped on the menu under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-      <p><a href="https://chillingfrogg.itch.io/frog-sound-effects">Frog Sound Effects by Frog</a>. Trimmed, mixed and pitch-bent under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-      <p><a href="https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack">Skank the Summer – Victory by David KBD</a> (converted to MP3, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with <a href="https://freesound.org/people/peridactyloptrix/sounds/196092/">applause by peridactyloptrix</a> (edited and faded).</p>
-      <p>Button and answer tones from Cozy UI &amp; Puzzle SFX.</p>
-    </details>
-    <form method="dialog"><button>Done</button></form>
+    <div class="options-content">
+      <div class="options-tilt">
+        <label><input type="checkbox" id="tilt-enabled" disabled aria-describedby="tilt-status"> Tilt controls</label>
+        <p class="tilt-help">Hold the phone upright with the screen facing your teammates. Tilt down for <strong>Got it</strong> or up for <strong>Pass</strong>, then return upright.</p>
+        <p id="tilt-status" role="status"></p>
+        <button type="button" id="motion-access" hidden>Allow motion access</button>
+      </div>
+      <div class="options-play">
+        <p><label><input type="checkbox" id="sound-muted"> Mute sound effects and music</label></p>
+        <p><label><input type="checkbox" id="landscape-enabled"> Landscape play</label></p>
+        <p><label><input type="checkbox" id="keep-screen-awake" checked> Keep screen awake</label></p>
+        <p id="wake-lock-status" role="status" hidden></p>
+        <p><label>Round length
+          <select id="round-length">
+            <option value="30">30 seconds</option>
+            <option value="60" selected>60 seconds</option>
+            <option value="90">90 seconds</option>
+            <option value="120">120 seconds</option>
+          </select>
+        </label></p>
+        <button type="button" id="options-fullscreen" class="fullscreen" hidden>Fullscreen</button>
+      </div>
+      <details><summary>Sound credits</summary>
+        <p><a href="https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack">Dancing Under the Palm Trees by David KBD</a>. Looped on the menu under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <p><a href="https://chillingfrogg.itch.io/frog-sound-effects">Frog Sound Effects by Frog</a>. Trimmed, mixed and pitch-bent under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <p><a href="https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack">Skank the Summer – Victory by David KBD</a> (converted to MP3, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with <a href="https://freesound.org/people/peridactyloptrix/sounds/196092/">applause by peridactyloptrix</a> (edited and faded).</p>
+        <p>Button and answer tones from Cozy UI &amp; Puzzle SFX.</p>
+      </details>
+    </div>
+    <p id="reset-score-status" role="status" hidden></p>
+    <form method="dialog">
+      <button type="button" id="reset-high-score" hidden>Reset high score</button>
+      <button>Done</button>
+    </form>
   </dialog>
   <dialog id="confirm-exit" aria-labelledby="exit-title" aria-describedby="exit-description">
     <h2 id="exit-title">Exit round?</h2>
