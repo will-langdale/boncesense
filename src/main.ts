@@ -67,7 +67,7 @@ const playOptions = setupPlayOptions(tiltOptions.dialog)
 mirrorCheckbox(playOptions.landscape, '#quick-landscape')
 const setup = document.querySelector<HTMLElement>('#setup')!
 const form = setup.querySelector('form')!
-const category = form.querySelector<HTMLSelectElement>('#category')!
+const category = form.querySelector<HTMLButtonElement>('#category')!
 const difficulty = form.querySelector<HTMLSelectElement>('#difficulty')!
 const start = form.querySelector<HTMLButtonElement>('[type=submit]')!
 const resetHighScore = document.querySelector<HTMLButtonElement>('#reset-high-score')!
@@ -76,7 +76,7 @@ const resetStatus = document.querySelector<HTMLElement>('#reset-score-status')!
 const exitRound = document.querySelector<HTMLButtonElement>('#exit-round')!
 const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
 
-category.replaceChildren(...categories.map(({ name }, index) => new Option(name, String(index))))
+let selected = categories[0]
 difficulty.replaceChildren(...difficulties.map((level) => new Option(level)))
 
 const star = 'M16 2 21 11 31 12 24 19 26 30 16 25 6 30 8 19 1 12 11 11Z'
@@ -86,14 +86,73 @@ const icons: Record<string, string> = {
   Movies: 'M3 12H29V29H3Z M3 12 2 6 28 1 29 7Z M8 5 12 10 M17 3 21 8 M3 18H29',
   Food: 'M3 15Q3 3 16 3T29 15Z M3 18H29V22H3Z M3 25H29Q29 30 24 30H8Q3 30 3 25Z',
   'British History': 'M5 24 2 6 11 14 16 3 21 14 30 6 27 24ZM5 28H27',
-  'Rock Music': note, 'Pop Music': note, 'Dance Music': note,
+  'Rock Music': note, 'Pop Music': note, 'Dance Music': note, 'Indie Hits': note,
 }
+const categoryIcon = form.querySelector<SVGSVGElement>('.category-icon')!
+function setIcon(svg: SVGSVGElement, name: string) {
+  svg.querySelector('path')!.setAttribute('d', icons[name] ?? star)
+}
+
 function showCategory() {
-  const name = categories[Number(category.value)].name
-  document.querySelector('#category-icon')!.setAttribute('d', icons[name] ?? star)
+  const { name } = selected
+  category.textContent = name
+  setIcon(categoryIcon, name)
 }
-category.addEventListener('change', showCategory)
 showCategory()
+
+const lists = document.querySelector<HTMLDialogElement>('#lists')!
+const search = lists.querySelector('input')!
+const topic = lists.querySelector('select')!
+const results = lists.querySelector<HTMLElement>('#list-results')!
+const summary = lists.querySelector('[role=status]')!
+const clearFilters = lists.querySelector<HTMLButtonElement>('#clear-lists')!
+const alphabetical = [...categories].sort((a, b) => a.name.localeCompare(b.name))
+for (const label of [...new Set(categories.map(list => list.topic))].sort()) {
+  topic.add(new Option(label))
+}
+
+function filterLists() {
+  const query = search.value.trim().toLowerCase()
+  const matches = alphabetical.filter(list =>
+    (!topic.value || list.topic === topic.value) && list.name.toLowerCase().includes(query))
+  clearFilters.hidden = !search.value && !topic.value
+  summary.textContent = matches.length === 0 ? 'No matching lists'
+    : matches.length === 1 ? '1 list' : `${matches.length} lists`
+  results.replaceChildren(...matches.map(list => {
+    const button = document.createElement('button')
+    const icon = categoryIcon.cloneNode(true) as SVGSVGElement
+    setIcon(icon, list.name)
+    button.append(icon, list.name)
+    const detail = document.createElement('small')
+    detail.textContent = list.topic
+    detail.setAttribute('aria-hidden', 'true')
+    button.append(detail)
+    if (list === selected) button.setAttribute('aria-current', 'true')
+    button.onclick = () => {
+      selected = list
+      showCategory()
+      lists.close()
+    }
+    return button
+  }))
+  results.scrollTop = 0
+}
+
+function resetLists() {
+  search.value = topic.value = ''
+  filterLists()
+}
+
+category.onclick = () => {
+  resetLists()
+  lists.showModal()
+}
+search.oninput = topic.onchange = filterLists
+clearFilters.onclick = () => {
+  resetLists()
+  topic.focus()
+}
+lists.querySelector<HTMLButtonElement>('#cancel-list')!.onclick = () => lists.close()
 
 class Round extends Phaser.Scene {
   private refreshRound?: () => void
@@ -307,7 +366,6 @@ class Round extends Phaser.Scene {
     const submit = (event: SubmitEvent) => {
       event.preventDefault()
       if (start.disabled) return
-      const selected = categories[Number(category.value)]
       void startRound(selected.words[difficulty.value as Difficulty])
     }
 

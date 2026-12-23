@@ -2,7 +2,7 @@
 
 A local party guessing game built with Phaser 3, strict TypeScript, Bun 1.5.0 and Vite.
 
-Run `bun install --frozen-lockfile` and `bun run dev`. Choose a category and
+Run `bun install --frozen-lockfile` and `bun run dev`. Open Category to search word lists by name or filter by topic. Choose a list and
 difficulty, then select Start Game for a three-second countdown before the
 first word appears. The final ten seconds have a quickening beat, and a frog
 chorus plays when the score appears. Open Options from setup to change the
@@ -27,7 +27,7 @@ The browser saves your best score in localStorage under `boncesense.best`.
 
 ## Adding word lists
 
-Add a category in `src/word-lists.ts` with a display name and arrays for Easy,
+Add a category in `src/word-lists.ts` with a display name, topic and arrays for Easy,
 Medium and Hard. The setup screen uses those entries to populate the category
 picker. Each round shuffles a copy of the selected array.
 

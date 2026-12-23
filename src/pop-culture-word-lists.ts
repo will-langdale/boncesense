@@ -1,6 +1,7 @@
 export const popCultureCategories = [
   {
     name: 'Movie Taglines',
+    topic: 'Entertainment',
     words: {
       Easy: [
         'To infinity and beyond! (Toy Story)',
@@ -162,6 +163,7 @@ export const popCultureCategories = [
   },
   {
     name: 'Indie Hits',
+    topic: 'Music',
     words: {
       Easy: [
         'Mr. Brightside (The Killers)', 'Somebody Told Me (The Killers)', 'I Predict a Riot (Kaiser Chiefs)', 'Ruby (Kaiser Chiefs)', 'Everyday I Love You Less and Less (Kaiser Chiefs)',
@@ -203,6 +205,7 @@ export const popCultureCategories = [
   },
   {
     name: 'Halloween Monsters',
+    topic: 'Seasonal',
     words: {
       Easy: [
         'Ghost', 'Zombie', 'Vampire', 'Werewolf', 'Mummy', 'Witch', 'Skeleton', 'Frankenstein’s Monster', 'Count Dracula', 'Grim Reaper',
@@ -229,6 +232,7 @@ export const popCultureCategories = [
   },
   {
     name: 'Cartoon Characters',
+    topic: 'Entertainment',
     words: {
       Easy: [
         'Mickey Mouse', 'Minnie Mouse', 'Donald Duck', 'Daisy Duck', 'Goofy', 'Pluto', 'Bugs Bunny', 'Daffy Duck', 'Tweety', 'Sylvester',
@@ -255,6 +259,7 @@ export const popCultureCategories = [
   },
   {
     name: 'British TV',
+    topic: 'Entertainment',
     words: {
       Easy: [
         'Doctor Who', 'EastEnders', 'Coronation Street', 'Emmerdale', 'Strictly Come Dancing', 'The Great British Bake Off', 'Britain’s Got Talent', 'The X Factor', 'The Voice UK', 'The Masked Singer',
@@ -281,6 +286,7 @@ export const popCultureCategories = [
   },
   {
     name: '1990s Pop Culture',
+    topic: 'Entertainment',
     words: {
       Easy: [
         'Tamagotchi', 'Furby', 'Beanie Babies', 'Pokémon Cards', 'Game Boy Color', 'Nintendo 64', 'Sony PlayStation', 'Sega Mega Drive', 'Sonic the Hedgehog', 'Mario Kart 64',
@@ -307,6 +313,7 @@ export const popCultureCategories = [
   },
   {
     name: 'Christmas Concepts',
+    topic: 'Seasonal',
     words: {
       Easy: [
         'Father Christmas', 'Rudolph', 'Santa’s Sleigh', 'Santa’s Workshop', 'North Pole',

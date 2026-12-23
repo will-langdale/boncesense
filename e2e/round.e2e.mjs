@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { categories, difficulties } from '../src/word-lists.ts'
 
-test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: 120_000 }, async (t) => {
+test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: categories.length * 20_000 }, async (t) => {
   const server = await preview({
     base: '/boncesense/',
     preview: { host: '127.0.0.1', port: 0, open: false },
@@ -93,7 +93,15 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await canvas.tap({ position: { x: board.width * x / 960, y: board.height * y / 540 } })
   }
   const start = page.getByRole('button', { name: 'Start Game' })
-  const category = page.getByLabel('Category')
+  const category = page.getByRole('button', { name: /^Category/ })
+  const lists = page.getByRole('dialog', { name: 'Word lists' })
+  const chooseList = async (name) => {
+    await category.click()
+    const choice = lists.getByRole('button', { name, exact: true })
+    const icon = await choice.locator('svg path').getAttribute('d')
+    await choice.click()
+    assert.equal(await page.locator('#setup .category-icon path').getAttribute('d'), icon)
+  }
   const difficulty = page.getByLabel('Difficulty')
   const prompt = () => page.evaluate(() => window.gamePrompt)
   const [animals] = categories
@@ -129,7 +137,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await page.getByRole('button', { name: 'Fullscreen', exact: true }).count(), 0)
   await page.clock.fastForward(61_000)
   assert.equal(await prompt(), '')
-  assert.equal(await category.locator('option:checked').textContent(), 'Animals')
+  assert.equal(await category.textContent(), 'Animals')
   await options.click()
   await page.waitForFunction(() => window.menuPlaying)
   await done.click()
@@ -297,7 +305,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
       await page.clock.fastForward(60_000)
       await report.waitFor()
       await page.keyboard.press('ArrowLeft')
-      await category.selectOption({ label: name })
+      if (level === difficulties[0]) await chooseList(name)
       await difficulty.selectOption(level)
       await start.click()
       await finishCountdown()
@@ -463,7 +471,6 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await waitForSounds(1)
   await page.reload()
   await page.setViewportSize({ width: 390, height: 844 })
-  await category.selectOption({ label: 'British History' })
   await difficulty.selectOption('Hard')
   await openOptions()
   const roundLength = page.getByLabel('Round length')
@@ -471,13 +478,14 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await roundLength.selectOption('30')
   await landscape.check()
   await done.tap()
+  await chooseList('British History')
   await openOptions()
   assert.equal(await roundLength.inputValue(), '30')
   assert.equal(await landscape.isChecked(), true)
   await done.tap()
   await page.clock.fastForward(31_000)
   assert.equal(await prompt(), '')
-  assert.equal(await category.locator('option:checked').textContent(), 'British History')
+  assert.equal(await category.textContent(), 'British History')
   assert.equal(await difficulty.inputValue(), 'Hard')
 
   await start.tap()
@@ -561,7 +569,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await exitRound.tap()
   await confirmExit.tap()
   await start.waitFor()
-  assert.equal(await category.locator('option:checked').textContent(), 'British History')
+  assert.equal(await category.textContent(), 'British History')
   assert.equal(await difficulty.inputValue(), 'Hard')
   assert.equal(await best(), '2')
   assert.equal(await category.evaluate((select) => select === document.activeElement), true)
@@ -654,4 +662,46 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
   assert.equal(await card.getAttribute('aria-label'), '1')
   await page.clock.runFor(1000)
   await page.locator('#round-tools').waitFor({ state: 'visible', timeout: 5000 })
+})
+
+test('browse word lists by touch and keyboard on a phone', async t => {
+  const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+  t.after(() => server.httpServer.close())
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  await page.goto(server.resolvedUrls.local[0])
+  const category = page.getByRole('button', { name: /^Category/ })
+  const lists = page.getByRole('dialog', { name: 'Word lists' })
+  await page.getByLabel('Difficulty').selectOption('Hard')
+  await category.tap()
+  const choices = lists.locator('#list-results button')
+  assert.equal(await choices.locator('svg path[d]').count(), categories.length)
+  assert.ok(await choices.evaluateAll(rows => rows.every(row => row.scrollHeight <= row.clientHeight)))
+  assert.equal(await choices.count(), categories.length)
+  await lists.getByLabel('Topic').selectOption('Music')
+  await lists.getByRole('searchbox').fill(' ROCK ')
+  assert.equal(await choices.count(), 1)
+  await lists.getByRole('searchbox').fill('Animals')
+  assert.equal(await choices.count(), 0)
+  await lists.getByText('Clear filters').tap()
+  assert.equal(await choices.count(), categories.length)
+  await lists.getByText('Cancel').tap()
+  assert.equal(await category.textContent(), 'Animals')
+  await category.press('Enter')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('history')
+  assert.equal(await choices.count(), 1)
+  await page.keyboard.press('Tab') // Topic
+  await page.keyboard.press('Tab') // Clear filters
+  await page.keyboard.press('Tab') // British History
+  await page.keyboard.press('Enter')
+  assert.equal(await category.textContent(), 'British History')
+  assert.equal(await page.getByLabel('Difficulty').inputValue(), 'Hard')
+  await category.tap()
+  assert.equal(await choices.count(), categories.length)
+  assert.equal(await lists.getByRole('button', { name: 'British History' }).getAttribute('aria-current'), 'true')
+  await page.keyboard.press('Escape')
+  assert.equal(await category.textContent(), 'British History')
 })
