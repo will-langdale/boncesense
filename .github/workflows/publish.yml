@@ -1,0 +1,64 @@
+name: Publish game and PR previews
+on:
+  workflow_run:
+    workflows: [Check and deploy game]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+
+# Each run reconciles all open PRs, so superseded pending runs can be skipped.
+concurrency: pages
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Assemble successful builds without executing PR code
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/pages.py assemble
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v4
+    outputs:
+      url: ${{ steps.publish.outputs.page_url }}
+      previews: ${{ steps.plan.outputs.previews }}
+
+  report:
+    needs: publish
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PAGE_URL: ${{ needs.publish.outputs.url }}
+          PREVIEWS: ${{ needs.publish.outputs.previews }}
+          RESULT: ${{ needs.publish.result }}
+        run: python3 .github/pages.py report
