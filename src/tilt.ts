@@ -124,6 +124,7 @@ export function setupTiltOptions() {
     dialog,
     requestSavedAccess: () => toggle.checked && permission === 'prompt' ? requestAccess() : undefined,
     canRead,
+    requestAccess,
     toggle,
     setHasReadings(available: boolean) {
       if (hasReadings === available) return

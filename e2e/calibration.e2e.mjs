@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+
+test('calibration advances only by time and exports both sensor streams', async t => {
+  const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+  t.after(() => server.httpServer.close())
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 375, height: 667 } })
+  page.setDefaultTimeout(5000)
+  await page.clock.install()
+  await page.addInitScript(() => {
+    DeviceOrientationEvent.requestPermission = async () => window.permission ?? 'denied'
+  })
+  await page.goto(server.resolvedUrls.local[0])
+  await page.click('#open-options')
+  await page.click('#open-calibration')
+  await page.click('#capture-action')
+  assert.match(await page.textContent('#capture-status'), /unavailable/)
+  await page.evaluate(() => { window.permission = 'granted' })
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 2000)))
+  await page.click('#capture-action')
+  await page.clock.fastForward(3000)
+  const moves = ['nod', 'pass', 'nod', 'pass', 'clues', 'annoyed', 'clues', 'annoyed', 'pass', 'nod']
+  for (const [index, move] of moves.entries()) {
+    await page.evaluate(() => {
+      dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 }))
+      dispatchEvent(new DeviceMotionEvent('devicemotion', {
+        rotationRate: { alpha: 1, beta: 2, gamma: 3 },
+        accelerationIncludingGravity: { x: 0, y: 9.8, z: 0 },
+      }))
+    })
+    await page.clock.fastForward(4999)
+    await page.evaluate(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 140, gamma: 0 })))
+    assert.equal(await page.locator('#capture-card .' + move).count(), 1)
+    assert.match(await page.textContent('#capture-status'), new RegExp('Move ' + (index + 1) + ' /'))
+    await page.clock.fastForward(1)
+  }
+  const download = page.waitForEvent('download')
+  await page.click('#capture-action')
+  const report = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  assert.equal(report.schemaVersion, 1)
+  assert.deepEqual(report.windows.map(w => w.move), moves)
+  assert.deepEqual(report.windows.map(w => w.endMs - w.startMs), moves.map(() => 5000))
+  assert.equal(report.samples.filter(s => s.beta === 90 || s.beta === 140).length, 20)
+  assert.equal(report.samples.filter(s => s.rotationRate?.beta === 2).length, 10)
+  assert.equal(report.samples.filter(s => s.beta === 140).at(-1).t, 49999)
+})

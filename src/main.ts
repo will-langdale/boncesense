@@ -1,3 +1,4 @@
+import { setupCalibration } from './calibration'
 import { gestures, gestureArt } from './gestures'
 import { sampleLine } from './banter'
 import { createBoard } from './board'
@@ -61,6 +62,7 @@ function mirrorCheckbox(setting: HTMLInputElement, shortcut: string) {
 }
 
 const tiltOptions = setupTiltOptions()
+setupCalibration(tiltOptions)
 mirrorCheckbox(tiltOptions.toggle, '#quick-tilt')
 const mute = document.querySelector<HTMLInputElement>('#sound-muted')!
 const syncMute = mirrorCheckbox(mute, '#quick-mute')
