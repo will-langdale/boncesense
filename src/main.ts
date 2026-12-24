@@ -11,7 +11,7 @@ import { recordBest, resetBest } from './score'
 import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
 import { categories, clueInstructions, difficulties, type Difficulty } from './word-lists'
 
-document.querySelector('#mascot')!.innerHTML = bonce('smile')
+document.querySelector('#mascot')!.innerHTML = bonce('smile') + bonce('streak')
 
 // Cover the DOM/canvas swap without delaying input, audio or the game clock.
 const wipe = document.querySelector<HTMLElement>('#wipe')!
@@ -19,10 +19,11 @@ function reveal(screen: 'setup' | 'play' | 'report') {
   wipe.getAnimations().forEach(animation => animation.cancel())
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   wipe.dataset.screen = screen
+  // Constant speed keeps the checker edge visible across the middle of the screen.
   wipe.animate([
     { transform: 'translateX(0) skewX(-12deg)' },
     { transform: 'translateX(103%) skewX(-12deg)' },
-  ], { duration: 440, easing: 'cubic-bezier(.55, 0, .22, 1)' })
+  ], { duration: 800, easing: 'linear' })
 }
 
 const tools = document.querySelector<HTMLButtonElement>('#round-tools')!

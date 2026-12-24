@@ -55,8 +55,8 @@ canvas { display: block }
   padding-bottom: 1em;
 }
 h1 { position: relative; width: 60em; height: 28em; margin: 0 0 -1.5em; font-size: inherit; z-index: 1; pointer-events: none }
-#mascot { position: absolute; width: 30em; left: 14.4em; top: -4.7em; rotate: -8deg }
-#mascot svg { width: 100%; height: auto }
+#mascot { position: absolute; width: 30em; left: 14.4em; top: -4.7em; rotate: -8deg; display: grid; transform-origin: 50% 85% }
+#mascot svg { width: 100%; height: auto; grid-area: 1 / 1 }
 .logo {
   width: 100%; position: absolute; bottom: 0; overflow: visible;
   font: 105px var(--display); stroke-linejoin: round; rotate: -4deg; transform: skew(-7deg);
@@ -175,7 +175,7 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #setup:not([hidden]) { font-size: min(1.35vw, 1.75dvh) }
-  #mascot { width: 24em; left: 18em; top: -1.4em }
+  #mascot { width: 24em; left: 18em; top: 1.6em }
   #setup form { width: min(92vw, max(68em, 410px)); grid-template-columns: repeat(2,minmax(0,1fr)); padding: 3em 2em 2em; border-radius: 18px }
   #setup label { font-size: max(14px, 2.2em) }
   #setup :is(select, #category) { font-size: max(15px, 1em) }
@@ -212,16 +212,60 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
   font: clamp(1.6rem, 8vw, 4rem)/1 var(--display);
 }
 
+#mascot svg + svg { visibility: hidden }
+.sparks {
+  position: absolute; top: -2em; width: 100%; overflow: visible;
+  filter: drop-shadow(0 3px var(--ink)) drop-shadow(0 0 2px white);
+}
+.sparks g { transform-box: fill-box; transform-origin: center }
+@media (max-height: 600px) and (orientation: portrait) {
+  #mascot { top: -2em }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .sparks { display: none }
+}
 @media (prefers-reduced-motion: no-preference) {
-  #setup:not([hidden]) #mascot svg { animation: frog-bop 2.1s ease-in-out infinite }
+  /* Pan the printed wall as one layer, with spare paper beyond every edge. */
+  body:has(#setup:not([hidden])) .art {
+    inset: -11vmin; opacity: .58;
+    animation: wall-pan 16s ease-in-out infinite;
+  }
+  #setup:not([hidden]) #mascot { animation: frog-bop 3.8s ease-in-out infinite }
+  #setup:not([hidden]) #mascot svg:first-child { animation: grin 3.8s steps(1) infinite }
+  #setup:not([hidden]) #mascot svg + svg { animation: star-eyes 3.8s steps(1) infinite }
+  #setup:not([hidden]) .sparks g { animation: spark-pop 1.9s ease-out infinite }
+  #setup:not([hidden]) .sparks g + g { animation-delay: -.93s }
   #setup:not([hidden]) form::after { animation: tape-wiggle 2.8s ease-in-out infinite }
 }
+@keyframes wall-pan {
+  0%, 100% { transform: translate(-9vmin, 6vmin) }
+  27% { transform: translate(7vmin, -9vmin) }
+  52% { transform: translate(10vmin, 8vmin) }
+  76% { transform: translate(-8vmin, -6vmin) }
+}
 @keyframes frog-bop {
-  0%, 100% { transform: rotate(-3deg) }
-  18% { transform: translateY(-5%) rotate(5deg) }
-  32% { transform: translateY(1%) rotate(-5deg) }
-  48% { transform: translateY(-2%) rotate(2deg) }
-  68% { transform: rotate(-3deg) }
+  0%, 43%, 100% { transform: rotate(-3deg) }
+  9%, 61% { transform: translateY(4%) rotate(5deg) scale(1.06, .88) }
+  17% { transform: translate(5%, -10%) rotate(15deg) scale(1.05) }
+  25%, 78% { transform: translateY(3%) rotate(-6deg) scale(1.08, .91) }
+  32% { transform: translate(-4%, -5%) rotate(-9deg) }
+  52% { transform: rotate(9deg) }
+  69% { transform: translate(-5%, -9%) rotate(-7deg) scale(1.08) }
+  88% { transform: rotate(8deg) }
+}
+@keyframes grin {
+  0%, 24%, 77% { visibility: visible }
+  11%, 63% { visibility: hidden }
+}
+@keyframes star-eyes {
+  0%, 24%, 77% { visibility: hidden }
+  11%, 63% { visibility: visible }
+}
+@keyframes spark-pop {
+  0%, 45%, 100% { transform: scale(.8) rotate(-7deg) }
+  22% { transform: scale(1.13) rotate(8deg) }
+  33% { transform: scale(.95) rotate(-3deg) }
+  75% { transform: scale(.94) rotate(2deg) }
 }
 @keyframes tape-wiggle {
   0%, 55%, 100% { transform: rotate(-34deg) }
@@ -349,17 +393,20 @@ dialog input[type=checkbox]:disabled { cursor: default }
 #wipe[data-screen=report] { --wipe-color: #ff76ab }
 #wipe[data-screen=setup] { --wipe-color: #ffed3c }
 #wipe::before {
-  content: ''; position: absolute; inset: 0 auto 0 0; width: 12vmin;
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 16vmin;
   border-right: 6px solid var(--ink);
-  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 6vmin 6vmin;
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 8vmin 8vmin;
 }
 @media (prefers-reduced-motion: no-preference) {
   #wipe { display: block }
   #setup:not([hidden]) .logo { animation: logo-kick 4.7s ease-in-out infinite }
-  #report:not([hidden]) #report-frog { animation: victory-hop 1.55s .22s both }
-  #report:not([hidden]) .burst { animation: ink-burst .65s .47s both }
-  #report:not([hidden]) #report-score { animation: stamp .4s .42s both }
-  #report:not([hidden]) #report-banter { animation: stamp .32s .82s both }
+  /* Let the checker edge clear the right side before Bonce skates in. */
+  #report:not([hidden]) #report-frog {
+    animation: skate-in .7s .8s backwards, victory-hop 3.6s 1.5s infinite;
+  }
+  #report:not([hidden]) .burst { animation: ink-burst .65s 1.15s both }
+  #report:not([hidden]) #report-score { animation: stamp .4s .6s both }
+  #report:not([hidden]) #report-banter { animation: stamp .32s 1.45s both }
 }
 @keyframes logo-kick {
   0%, 69%, 87%, 100% { rotate: -4deg }
@@ -367,18 +414,22 @@ dialog input[type=checkbox]:disabled { cursor: default }
   77% { rotate: -6deg }
   82% { rotate: -3deg }
 }
-@keyframes victory-hop {
-  0% { transform: translate(55%, 28%) rotate(36deg) scale(.35) }
-  15% { transform: translate(-5%, -6%) rotate(-10deg) scale(1.05) }
-  23%, 55% { transform: translateY(8%) rotate(9deg) scale(1.1, .78) }
-  38% { transform: translate(5%, -12%) rotate(21deg) scale(.94, 1.05) }
-  68% { transform: translate(-4%, -8%) rotate(-9deg) }
-  78% { transform: translateY(4%) rotate(6deg) scale(1.04, .92) }
-  89% { transform: rotate(-4deg) }
+@keyframes skate-in {
+  0% { transform: translate(130%, 38%) rotate(48deg) scale(.8); animation-timing-function: ease-out }
+  65% { transform: translate(-9%, -6%) rotate(-16deg) scale(1.04) }
+  82% { transform: translate(2%, 8%) rotate(8deg) scale(1.08, .82) }
   100% { transform: none }
 }
+@keyframes victory-hop {
+  0%, 31%, 100% { transform: none }
+  5% { transform: translateY(8%) scale(1.1, .78) }
+  12% { transform: translate(5%, -12%) rotate(21deg) scale(.94, 1.05) }
+  18% { transform: translateY(8%) rotate(9deg) scale(1.1, .78) }
+  24% { transform: translate(-4%, -8%) rotate(-9deg) }
+  28% { transform: translateY(4%) rotate(6deg) scale(1.04, .92) }
+}
 @keyframes ink-burst {
-  0% { transform: rotate(-18deg) scale(.2) }
+  0% { transform: rotate(-18deg) scale(0) }
   35% { transform: rotate(5deg) scale(1.12) }
   64% { transform: rotate(-3deg) scale(.95) }
   100% { transform: none }

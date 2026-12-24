@@ -29,7 +29,21 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     window.reveals = []
     new MutationObserver(() => {
       const wipe = document.querySelector('#wipe')
-      if (wipe.getAnimations().length) window.reveals.push(wipe.dataset.screen)
+      const [sweep] = wipe.getAnimations()
+      if (!sweep) return
+      window.reveals.push(wipe.dataset.screen)
+      if (wipe.dataset.screen !== 'report' || window.sweepFrames) return
+
+      // Measure time on screen, excluding the overscan on either side.
+      window.sweepFrames = []
+      function sampleEdge() {
+        const bounds = wipe.getBoundingClientRect()
+        const edge = bounds.left + (bounds.width - wipe.offsetWidth) / 2
+        if (edge >= 0 && edge <= innerWidth) window.sweepFrames.push(sweep.currentTime)
+        if (sweep.playState === 'running') requestAnimationFrame(sampleEdge)
+      }
+      requestAnimationFrame(sampleEdge)
+      window.sweepDuration = sweep.effect.getTiming().duration
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-screen'] })
 
     const NativeAudio = window.Audio
@@ -242,6 +256,15 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   for (const selector of ['#report-frog', '#report-score', '.burst']) {
     assert.notEqual(await report.locator(selector).evaluate(el => getComputedStyle(el).animationName), 'none')
   }
+  await page.waitForFunction(() => !document.querySelector('#wipe').getAnimations().length)
+  const visibleTime = await page.evaluate(() => window.sweepFrames.at(-1) - window.sweepFrames[0])
+  assert.ok(visibleTime > 300, `Checker edge visible for only ${visibleTime} ms`)
+  const frog = report.locator('#report-frog')
+  assert.ok(await frog.evaluate(el => {
+    const style = getComputedStyle(el)
+    const entranceDelay = parseFloat(style.animationDelay) * 1000
+    return entranceDelay >= window.sweepDuration && style.animationIterationCount.includes('infinite')
+  }))
   assert.equal(await report.locator('#report-score').textContent(), 'Score 2')
   assert.deepEqual(await report.locator('#report-correct li').allTextContents(), [firstCorrect, secondCorrect])
   assert.deepEqual(await report.locator('#report-passed li').allTextContents(), [wordBeforePass, wordAfterRotate])
