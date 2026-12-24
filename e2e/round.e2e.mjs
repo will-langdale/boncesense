@@ -34,15 +34,21 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
       window.reveals.push(wipe.dataset.screen)
       if (wipe.dataset.screen !== 'report' || window.sweepFrames) return
 
-      // Measure time on screen, excluding the overscan on either side.
+      // The leading strip must be visible before the outgoing board changes.
+      const report = document.querySelector('#report')
       const frog = document.querySelector('#report-frog')
-      window.coverReady = sweep.currentTime === 0 && getComputedStyle(frog).animationPlayState.startsWith('paused')
+      const bounds = wipe.getBoundingClientRect()
+      window.startedOnBoard = report.hidden && bounds.right > 0 && bounds.right < innerWidth
       window.sweepFrames = []
       function sampleEdge() {
+        if (sweep.playState === 'idle') return
         const bounds = wipe.getBoundingClientRect()
         const edge = bounds.left + (bounds.width - wipe.offsetWidth) / 2
+        if (!report.hidden && window.coverReady === undefined) {
+          window.coverReady = edge <= 0 && getComputedStyle(frog).animationPlayState.startsWith('paused')
+        }
         if (edge >= 0 && edge <= innerWidth) window.sweepFrames.push(sweep.currentTime)
-        if (sweep.playState !== 'idle') requestAnimationFrame(sampleEdge)
+        requestAnimationFrame(sampleEdge)
       }
       requestAnimationFrame(sampleEdge)
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-screen'] })
@@ -258,6 +264,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     assert.notEqual(await report.locator(selector).evaluate(el => getComputedStyle(el).animationName), 'none')
   }
   await page.waitForFunction(() => !document.querySelector('#wipe').getAnimations().length)
+  assert.ok(await page.evaluate(() => window.startedOnBoard))
   assert.ok(await page.evaluate(() => window.coverReady))
   const visibleTime = await page.evaluate(() => window.sweepFrames.at(-1) - window.sweepFrames[0])
   assert.ok(await page.evaluate(() => window.sweepFrames.every((time, i, frames) =>
@@ -777,7 +784,7 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
   await page.clock.fastForward(5100)
   await page.getByRole('button', { name: 'Start Game' }).tap()
   const card = page.locator('#game canvas')
-  assert.equal(await card.getAttribute('aria-label'), '3')
+  await page.waitForSelector('#game canvas[aria-label="3"]')
   await page.clock.fastForward(3100)
   assert.equal(await card.getAttribute('aria-label'), '2')
   await page.clock.runFor(1100)

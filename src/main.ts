@@ -1,3 +1,4 @@
+import { cancelTransition, transition } from './transition'
 import { setupCalibration } from './calibration'
 import { gestures, gestureArt } from './gestures'
 import { sampleLine } from './banter'
@@ -12,39 +13,6 @@ import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
 import { categories, clueInstructions, difficulties, type Difficulty } from './word-lists'
 
 document.querySelector('#mascot')!.innerHTML = bonce('smile') + bonce('streak')
-
-// Cover the DOM/canvas swap without delaying input, audio or the game clock.
-const wipe = document.querySelector<HTMLElement>('#wipe')!
-function reveal(screen: 'setup' | 'play' | 'report') {
-  wipe.getAnimations().forEach(animation => animation.cancel())
-  wipe.classList.remove('preparing')
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  wipe.dataset.screen = screen
-  wipe.classList.add('preparing')
-  const sweep = wipe.animate([
-    { transform: 'translateX(0) skewX(-12deg)' },
-    { transform: 'translateX(103%) skewX(-12deg)' },
-  ], { duration: 800, easing: 'linear' })
-
-  // A slow first paint can eat most of a wall-clock animation. Advance from
-  // rendered frames instead, limiting the jump after a stall to 1/16 of a wipe.
-  sweep.pause()
-  let previous: number | undefined
-  let elapsed = 0
-  function advance(timestamp: number) {
-    if (sweep.playState === 'idle') return // A newer transition cancelled it.
-    if (previous !== undefined) elapsed += Math.min(50, timestamp - previous)
-    previous = timestamp
-    if (elapsed >= 800) {
-      wipe.classList.remove('preparing')
-      sweep.cancel()
-      return
-    }
-    sweep.currentTime = elapsed
-    requestAnimationFrame(advance)
-  }
-  requestAnimationFrame(advance)
-}
 
 const tools = document.querySelector<HTMLButtonElement>('#round-tools')!
 const resultsOptions = document.querySelector<HTMLButtonElement>('#results-options')!
@@ -215,6 +183,7 @@ class Round extends Phaser.Scene {
     const audio = setupRoundAudio(this, { muteMusic, muteEffects }, files)
     syncMusicMute()
     syncEffectsMute()
+    const game = this.game
     const board = createBoard(this, advance)
     const report = document.querySelector<HTMLElement>('#report')!
     const reportTitle = report.querySelector<HTMLElement>('#report-title')!
@@ -298,6 +267,7 @@ class Round extends Phaser.Scene {
     function advance(correct: boolean) {
       if (calibrating || !round || !setup.hidden || starting || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       if (finished) {
+        if (report.hidden) return
         if (correct) startRound(words)
         else {
           returnToSetup()
@@ -372,15 +342,16 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
-      report.hidden = true
-      setup.hidden = false
       audio.menu(true)
-      updateLandscape()
-      reveal('setup')
-      category.focus()
+      transition('setup', () => {
+        report.hidden = true
+        setup.hidden = false
+        updateLandscape()
+        category.focus()
+      })
     }
     function openExitPrompt() {
-      if (tools.hidden || !round || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
+      if (tools.hidden || !round || finished || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       const now = performance.now()
       if (round.millisecondsRemaining(now) === 0) {
         render(now)
@@ -496,6 +467,7 @@ class Round extends Phaser.Scene {
     })
     window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      cancelTransition()
       calibration.destroy()
       active = false
       tools.hidden = resultsOptions.hidden = true
@@ -538,23 +510,24 @@ class Round extends Phaser.Scene {
       words = deck
       round = undefined
       finished = false
-      report.hidden = true
-      const preparation = {
-        deadline: performance.now() + 1000,
-        seconds: 3,
-        duration: playOptions.durationSeconds,
-      }
-      countdown = preparation
-      streak = reactionUntil = 0
-      timerMood = undefined
-      board.react('smug')
-      setup.hidden = true
-      updateLandscape()
-      ready(3)
-      reveal('play')
-      resumeTilt()
-      void audioReady.then(() => {
-        if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
+      transition('play', () => {
+        report.hidden = true
+        const preparation = {
+          deadline: performance.now() + 1000,
+          seconds: 3,
+          duration: playOptions.durationSeconds,
+        }
+        countdown = preparation
+        streak = reactionUntil = 0
+        timerMood = undefined
+        setup.hidden = true
+        updateLandscape()
+        board.react('smug')
+        ready(3)
+        resumeTilt()
+        void audioReady.then(() => {
+          if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
+        })
       })
     }
 
@@ -597,22 +570,29 @@ class Round extends Phaser.Scene {
         const record = round.score > best
         const result = record ? 'best' : 'flat'
         saveBest(round.score)
-        reportScore.textContent = `Score ${round.score}`
-        reportBest.textContent = record ? 'New personal best!' : `Personal best • ${best}`
-        reportBanter.textContent = sampleLine(result)
-        const missedWords = [...round.passedWords, round.word]
-        for (const [list, words] of [[correctList, round.correctWords], [passedList, missedWords]] as const) {
-          list.replaceChildren(...words.map((word) => {
-            const item = document.createElement('li')
-            item.textContent = word
-            return item
-          }))
-        }
-        report.hidden = false
-        reveal('report')
-        report.scrollTop = 0
-        reportTitle.focus({ preventScroll: true })
-        updateLandscape()
+        const completed = round
+        // Hold the last card still while the tape travels over it. The wipe
+        // uses the browser frame clock, independently of Phaser.
+        if (drawer.open) drawer.close()
+        game.pause()
+        transition('report', () => {
+          game.resume()
+          reportScore.textContent = `Score ${completed.score}`
+          reportBest.textContent = record ? 'New personal best!' : `Personal best • ${best}`
+          reportBanter.textContent = sampleLine(result)
+          const missedWords = [...completed.passedWords, completed.word]
+          for (const [list, words] of [[correctList, completed.correctWords], [passedList, missedWords]] as const) {
+            list.replaceChildren(...words.map((word) => {
+              const item = document.createElement('li')
+              item.textContent = word
+              return item
+            }))
+          }
+          report.hidden = false
+          report.scrollTop = 0
+          reportTitle.focus({ preventScroll: true })
+          updateLandscape()
+        })
         return
       }
 
