@@ -652,6 +652,12 @@ test('loading detects tilt automatically and respects a saved opt-out', async t 
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.addInitScript(() => {
+    // Headless browsers can report null readings after the simulated sensor starts.
+    for (const type of ['deviceorientation', 'devicemotion']) {
+      window.addEventListener(type, event => {
+        if (event.isTrusted) event.stopImmediatePropagation()
+      }, true)
+    }
     const readings = setInterval(() => {
       if (!document.querySelector('#loading')) return
       window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 }))
@@ -659,14 +665,19 @@ test('loading detects tilt automatically and respects a saved opt-out', async t 
     document.addEventListener('click', () => clearInterval(readings), { once: true })
   })
   await page.goto(server.resolvedUrls.local[0])
+  await page.locator('#loading').waitFor({ state: 'detached' })
   const options = page.getByRole('button', { name: 'Options', exact: true })
   const tilt = page.getByRole('checkbox', { name: 'Tilt controls' })
   await options.click()
-  assert.equal(await tilt.isEnabled(), true)
+  assert.equal(await tilt.isEnabled(), true, await page.locator('#tilt-status').innerText())
   assert.equal(await tilt.isChecked(), true)
   await tilt.uncheck()
   await page.reload()
+  await page.locator('#loading').waitFor({ state: 'detached' })
+  // A saved opt-out skips the startup wait. Supply a reading even on a fast reload.
+  await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 })))
   await options.click()
+  assert.equal(await tilt.isEnabled(), true, await page.locator('#tilt-status').innerText())
   assert.equal(await tilt.isChecked(), false)
 })
 

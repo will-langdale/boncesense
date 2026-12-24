@@ -83,7 +83,7 @@
       </div>
     </section>
   </main>
-  <dialog id="calibration" aria-label="Motion calibration">
+  <dialog id="calibration" aria-label="Collect calibration data">
     <div id="capture-card"></div>
     <p id="capture-status" role="status"></p>
     <form method="dialog"><button type="button" id="capture-action">Start</button>
@@ -136,7 +136,6 @@
         <label><input type="checkbox" id="tilt-enabled" checked disabled aria-describedby="tilt-status"> Tilt controls</label>
         <p class="tilt-help">Hold the phone upright with the screen facing your teammates. Tilt down for <strong>Got it</strong> or up for <strong>Pass</strong>, then return upright.</p>
         <p id="tilt-status" role="status"></p>
-        <button type="button" id="open-calibration" aria-haspopup="dialog">Calibration</button>
       </div>
       <div class="options-play">
         <p><label><input type="checkbox" id="sound-muted"> Mute sound effects and music</label></p>
@@ -158,6 +157,10 @@
         <p><a href="https://chillingfrogg.itch.io/frog-sound-effects">Frog Sound Effects by Frog</a>. Trimmed, mixed and pitch-bent under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
         <p><a href="https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack">Skank the Summer – Victory by David KBD</a> (converted to MP3, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with <a href="https://freesound.org/people/peridactyloptrix/sounds/196092/">applause by peridactyloptrix</a> (edited and faded).</p>
         <p>Button and answer tones from Cozy UI &amp; Puzzle SFX.</p>
+      </details>
+      <details><summary>Diagnostics</summary>
+        <p>Enable Tilt controls to record motion data for debugging. This won’t change how tilt works.</p>
+        <button type="button" id="open-calibration" aria-haspopup="dialog">Collect calibration data</button>
       </details>
     </div>
     <p id="reset-score-status" role="status" hidden></p>

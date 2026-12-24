@@ -83,7 +83,7 @@ Main rebuilds monthly. Re-run checks to refresh an expired preview, or run
 
 ### Testing tilt with friends
 
-On an HTTPS phone, open **Options** before or after a round. Allow motion access, enable **Tilt controls**, then choose **Calibration**. The board follows **Landscape play**. The top timer counts down the whole test and the bottom timer resets for each move. Have a friend read each prompt immediately. Repeat naturally if you like, returning upright between moves. In the middle four prompts, look around or act annoyed without deliberately accepting or passing. Stop if uncomfortable. Save the JSON before closing the results. The file includes browser and device details. Share it manually with the person running the test.
+On an HTTPS phone, open **Options** before or after a round. Allow motion access, enable **Tilt controls**, then open **Diagnostics** and choose **Collect calibration data**. The board follows **Landscape play**. The top timer counts down the whole test and the bottom timer resets for each move. Have a friend read each prompt immediately. Repeat naturally if you like, returning upright between moves. In the middle four prompts, look around or act annoyed without deliberately accepting or passing. Stop if uncomfortable. Save the JSON before closing the results. The file includes browser and device details. Share it manually with the person running the test.
 
 For phone verification, try Safari on iOS and Chrome on Android. Check permission denial and retry, portrait and landscape, cancellation, and saving and reopening the file. Confirm ten consecutive five-second windows, including when the phone stays still or moves repeatedly.
 
