@@ -6,6 +6,7 @@ export function orientationFacingUp(beta: number, gamma: number) {
 }
 
 export class TiltGesture {
+  private history: { t: number, tilt: number }[] = []
   private armed = false
   private uprightSince?: number
   private cooldownUntil = 0
@@ -13,6 +14,7 @@ export class TiltGesture {
   constructor(private readonly settings: TiltSettings = tiltDefaults) {}
 
   reset() {
+    this.history.length = 0
     this.armed = false
     this.uprightSince = undefined
   }
@@ -27,6 +29,12 @@ export class TiltGesture {
     const angle = Math.asin(Math.max(-1, Math.min(1, facingUp))) * 180 / Math.PI
     const tilt = Math.round((angle - restingAngleDeg) * 1e6) / 1e6
 
+    // Use contiguous readings from the last 100 ms, including the approach to the trigger.
+    const last = this.history.at(-1)
+    if (last && (now < last.t || now - last.t > 50)) this.history.length = 0
+    while (this.history.length && now - this.history[0].t > 100) this.history.shift()
+    this.history.push({ t: now, tilt })
+
     if (!this.armed) {
       if (this.uprightSince !== undefined && now - this.uprightSince >= neutralDurationMs) {
         // Some devices only report changes, so the next sample may leave upright.
@@ -40,9 +48,16 @@ export class TiltGesture {
     }
     if (!this.armed || (tilt > acceptAngleDeg && tilt < passAngleDeg)) return
 
+    const nod = tilt <= acceptAngleDeg
+    const first = this.history[0]
+    const elapsed = now - first.t
+    const minimum = this.settings.minNodSpeedDegPerSec
+
+    // Consume slow crossings too. Moving farther while held must not score.
     this.reset()
     this.cooldownUntil = now + cooldownMs
-    return tilt <= acceptAngleDeg
+    if (nod && minimum > 0 && (elapsed < 60 || (first.tilt - tilt) * 1000 < minimum * elapsed)) return
+    return nod
   }
 }
 

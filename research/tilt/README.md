@@ -77,7 +77,7 @@ git diff -- research/tilt/data
   indicate unavailable measurements. Crossings estimate threshold coverage.
   They cannot replay repeated crossings, continuous dwell or arbitrary filters.
 - The extractor replays [TiltGesture](../../src/tilt.ts) from a fresh state
-  once per recording for the defaults and once for the previous ±22° trigger
+  once per recording for the original angle-only defaults and once for the previous ±22° trigger
   and ±15° neutral band. It matches a same-direction event in the 500 ms up
   to each peak. Delay is default minus legacy trigger time for shared hits.
   Matching is per peak, so closely spaced peaks can share a hit. Session totals

@@ -404,8 +404,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await word(), firstWord)
   // Closing Options resets gesture history, so take a fresh upright reading.
   await tilt(90)
-  await page.clock.runFor(140)
-  await tilt(140)
+  // Freeze wall time so browser scheduling cannot introduce sensor gaps.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
+  for (const beta of [90, 100, 110, 120, 140]) {
+    await page.clock.runFor(35)
+    await tilt(beta)
+  }
+  await page.clock.resume()
   await label('Score  1     •     Best  2')
   const secondWord = await word()
   assert.notEqual(secondWord, firstWord)

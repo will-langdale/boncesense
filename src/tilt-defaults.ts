@@ -2,6 +2,7 @@
 // See research/tilt/findings.md for the replay and limitations.
 export const tiltDefaults = {
   acceptAngleDeg: -45,
+  minNodSpeedDegPerSec: 150, // 0 disables the speed requirement for historical replays.
   passAngleDeg: 45,
   restingAngleDeg: 0,
   neutralAngleDeg: 20,
