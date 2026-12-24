@@ -52,10 +52,23 @@ knowledge or guess them much faster than the rest of the list.
 
 ## GitHub Pages
 
-Set **Settings → Pages → Source** to **GitHub Actions**. Pull requests run
-the `build` check (unit tests, type checking, production build and browser tests). Keep `dist/`
-out of Git. On pushes to `main` and manual runs on `main`, the workflow
-publishes the successful build to GitHub Pages.
+Set **Settings → Pages → Source** to **GitHub Actions**. Keep `dist/` out of Git.
+The read-only build workflow runs tests, type checks, builds the game and runs
+Chromium before uploading a game artifact. The publisher runs from `main`
+and extracts static files without executing the submitted build.
+
+After the first successful build on `main`, open or update a PR and follow
+**Play this PR** in its description. Branch names become lowercase slugs with
+a PR number to distinguish forks. For example, PR 42 from `feat/touch` uses
+`/boncesense/feat-touch-42/`. Treat fork previews as untrusted web content.
+They share the Pages origin and browser storage with the main game.
+
+Each publish rebuilds the site from the latest successful main build and
+available successful builds for open PRs. Closing or merging a PR removes its
+path on the next successful publish. Failed checks leave the previous build
+available. Artifacts expire according to repository retention settings.
+Main rebuilds monthly. Re-run checks to refresh an expired preview, or run
+**Check and deploy game** on main if its artifact is missing.
 
 ## Sound credits
 

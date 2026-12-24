@@ -7,7 +7,7 @@ import { categories, difficulties } from '../src/word-lists.ts'
 
 test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: categories.length * 20_000 }, async (t) => {
   const server = await preview({
-    base: '/boncesense/',
+    base: '/boncesense/codex-game-42/',
     preview: { host: '127.0.0.1', port: 0, open: false },
   })
   t.after(async () => {
@@ -61,7 +61,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   })
 
   const url = server.resolvedUrls.local[0]
-  assert.equal(new URL(url).pathname, '/boncesense/')
+  assert.equal(new URL(url).pathname, '/boncesense/codex-game-42/')
   const label = (expected) => page.waitForFunction(
     (text) => Array.from(window.gameLabels.values()).includes(text),
     expected,
