@@ -62,8 +62,9 @@ function replay(detector: TiltGesture) {
     return result === undefined ? [] : [{ t, sign: result ? -1 : 1 }]
   })
 }
-const legacy = replay(new TiltGesture({ ...tiltDefaults, acceptAngleDeg: -22, passAngleDeg: 22, neutralAngleDeg: 15 }))
-const current = replay(new TiltGesture())
+const legacy = replay(new TiltGesture({ ...tiltDefaults, minNodSpeedDegPerSec: 0, acceptAngleDeg: -22, passAngleDeg: 22, neutralAngleDeg: 15 }))
+// Keep method 1 comparable to the original angle-only recordings.
+const current = replay(new TiltGesture({ ...tiltDefaults, minNodSpeedDegPerSec: 0 }))
 const observations: Row[] = []
 const crossings: Row[] = []
 for (const [index, { i, prominence }] of peaks.entries()) {
