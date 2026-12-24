@@ -14,7 +14,7 @@ export function setupPlayOptions(dialog: HTMLDialogElement) {
   try {
     const savedLength = localStorage.getItem(roundLengthKey)
     if (savedLength && [...length.options].some(({ value }) => value === savedLength)) length.value = savedLength
-    landscape.checked = localStorage.getItem(landscapeKey) === 'true'
+    landscape.checked = localStorage.getItem(landscapeKey) !== 'false'
   } catch {
     // Settings remain usable for this visit.
   }

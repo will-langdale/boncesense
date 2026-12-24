@@ -6,10 +6,13 @@ Run `bun install --frozen-lockfile` and `bun run dev`. Open Category to search w
 difficulty, then select Start Game for a three-second countdown before the
 first word appears. The final ten seconds have a quickening beat, and a frog
 chorus plays when the score appears. Open Options from setup to change the
-default 60-second round length, enable tilt or mute sounds. Enable Landscape play
-to rotate the board sideways when your browser stays in portrait. Face the screen toward your teammates so
+default 60-second round length, controls or sound. Landscape play is on by
+default and rotates the board sideways when your browser stays in portrait.
+Fullscreen is optional. Face the screen toward your teammates so
 they can give clues while you guess. Tap Pass or Got it, or use the
-left and right arrows. With Tilt controls enabled, hold the phone upright against
+left and right arrows. Tilt turns on automatically when the game receives motion
+readings. Some browsers ask for motion access when you select Start Game.
+With Tilt controls enabled, hold the phone upright against
 your forehead, then tilt the screen down for Got it or up for Pass. Return it
 briefly to a steady upright position between cards. Pass and Got it hide when the phone reports usable motion readings.
 During a round, open the gear drawer to change tilt, sound or fullscreen. The deck reshuffles when you reach the end. When time runs

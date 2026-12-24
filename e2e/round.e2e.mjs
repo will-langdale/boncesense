@@ -139,6 +139,8 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.equal(await prompt(), '')
   assert.equal(await category.textContent(), 'Animals')
   await options.click()
+  assert.equal(await landscape.isChecked(), true)
+  await landscape.uncheck()
   await page.waitForFunction(() => window.menuPlaying)
   await done.click()
   await start.click()
@@ -335,8 +337,12 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.addInitScript(() => {
     window.motionPermissionRequests = 0
     DeviceOrientationEvent.requestPermission = async () => {
+      assertActivation()
       window.motionPermissionRequests++
       return window.motionPermission
+    }
+    function assertActivation() {
+      if (!navigator.userActivation.isActive) throw new DOMException('User gesture required', 'NotAllowedError')
     }
     window.motionPermission = 'denied'
   })
@@ -346,18 +352,19 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   }, [beta, gamma])
   const word = () => page.evaluate(() => window.gamePrompt)
   const toggle = page.getByRole('checkbox', { name: 'Tilt controls' })
-  const allowMotion = page.getByRole('button', { name: 'Allow motion access' })
 
   await page.reload()
   await openOptions()
-  assert.equal(await toggle.isDisabled(), true)
-  await allowMotion.tap()
-  await page.getByRole('status').filter({ hasText: 'Motion access is unavailable' }).waitFor()
-  assert.equal(await motionRequests(), 1)
-  assert.equal(await toggle.isDisabled(), true)
+  assert.equal(await toggle.isChecked(), true)
+  assert.equal(await motionRequests(), 0)
   await done.tap()
   await start.tap()
   await finishCountdown()
+  await openOptions()
+  await page.locator('#tilt-status').filter({ hasText: 'Tilt is unavailable' }).waitFor()
+  assert.equal(await motionRequests(), 1)
+  assert.equal(await toggle.isDisabled(), true)
+  await done.tap()
   await label('Score  0     •     Best  2')
   const deniedWord = await word()
   await tilt(90)
@@ -370,7 +377,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   await page.evaluate(() => { window.motionPermission = 'granted' })
   await start.tap()
   await label('GET READY')
-  assert.equal(await motionRequests(), 0)
+  assert.equal(await motionRequests(), 1)
   await finishCountdown()
   await label('Score  0     •     Best  2')
   const beforeFallbackTap = await word()
@@ -382,14 +389,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const quickTilt = drawer.getByRole('checkbox', { name: 'Tilt', exact: true })
   assert.equal(await quickTilt.isDisabled(), true)
   await openOptions()
-  await allowMotion.tap()
-  await allowMotion.waitFor({ state: 'hidden' })
-  assert.equal(await motionRequests(), 1)
   assert.equal(await toggle.isDisabled(), true)
   await tilt(90)
   assert.equal(await toggle.isEnabled(), true)
+  assert.equal(await toggle.isChecked(), true)
   await done.tap()
   await tools.tap()
+  await quickTilt.uncheck()
   await quickTilt.check()
   await openOptions()
   assert.equal(await toggle.isChecked(), true)
@@ -634,6 +640,31 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await fitsViewport(options)
   }
   assert.deepEqual(errors, [])
+})
+
+test('loading detects tilt automatically and respects a saved opt-out', async t => {
+  const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+  t.after(() => server.httpServer.close())
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  await page.addInitScript(() => {
+    const readings = setInterval(() => {
+      if (!document.querySelector('#loading')) return
+      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 }))
+    }, 50)
+    document.addEventListener('click', () => clearInterval(readings), { once: true })
+  })
+  await page.goto(server.resolvedUrls.local[0])
+  const options = page.getByRole('button', { name: 'Options', exact: true })
+  const tilt = page.getByRole('checkbox', { name: 'Tilt controls' })
+  await options.click()
+  assert.equal(await tilt.isEnabled(), true)
+  assert.equal(await tilt.isChecked(), true)
+  await tilt.uncheck()
+  await page.reload()
+  await options.click()
+  assert.equal(await tilt.isChecked(), false)
 })
 
 test('a stalled soundcheck and unavailable music still allow the first round', async t => {
