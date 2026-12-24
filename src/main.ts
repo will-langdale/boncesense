@@ -217,7 +217,7 @@ class Round extends Phaser.Scene {
     let words: readonly string[]
     let finished = false
     let starting = false
-    let countdown: { deadline: number; seconds: number; duration: number } | undefined
+    let countdown: { deadline?: number; seconds: number; duration: number } | undefined
     let active = true
     const tilt = new TiltGesture()
     let hasOrientation = false
@@ -529,13 +529,12 @@ class Round extends Phaser.Scene {
       words = deck
       round = undefined
       finished = false
+      const preparation: NonNullable<typeof countdown> = {
+        seconds: 3,
+        duration: playOptions.durationSeconds,
+      }
       transition('play', () => {
         report.hidden = true
-        const preparation = {
-          deadline: performance.now() + 1000,
-          seconds: 3,
-          duration: playOptions.durationSeconds,
-        }
         countdown = preparation
         streak = reactionUntil = 0
         timerMood = undefined
@@ -544,6 +543,9 @@ class Round extends Phaser.Scene {
         board.react('smug')
         ready(3)
         resumeTilt()
+      }, () => {
+        preparation.deadline = performance.now() + 1000
+        board.countIn()
         void audioReady.then(() => {
           if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
         })
@@ -553,16 +555,15 @@ class Round extends Phaser.Scene {
     function ready(seconds: number) {
       const instruction = tiltOptions.active ? 'Hold your phone upright' : 'Hold the screen facing your teammates'
       board.show(String(seconds), 'GET READY', instruction)
-      board.countIn()
     }
 
     function updateCountdown(now: number) {
-      if (!countdown) return
-      if (now < countdown.deadline) return
+      if (countdown?.deadline === undefined || now < countdown.deadline) return
       const seconds = --countdown.seconds
       if (seconds > 0) {
         countdown.deadline = now + 1000
         ready(seconds)
+        board.countIn()
         board.react(seconds === 2 ? 'smile' : 'cheer')
         audio.play(countdownCues[seconds - 1])
         return

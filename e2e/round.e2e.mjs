@@ -32,6 +32,16 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
       const [sweep] = wipe.getAnimations()
       if (!sweep) return
       window.reveals.push(wipe.dataset.screen)
+      if (wipe.dataset.screen === 'play' && !window.countdownTiming) {
+        const timing = window.countdownTiming = {}
+        function sampleCountdown(time) {
+          if (sweep.playState === 'idle') timing.revealedAt ??= time
+          if (window.gamePrompt === '3' && timing.revealedAt === undefined) timing.previewed = true
+          if (window.gamePrompt === '2') timing.twoAt = time
+          else requestAnimationFrame(sampleCountdown)
+        }
+        requestAnimationFrame(sampleCountdown)
+      }
       if (wipe.dataset.screen !== 'report' || window.sweepFrames) return
 
       // The leading strip must be visible before the outgoing board changes.
@@ -141,6 +151,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   const finishCountdown = async () => {
     await label('GET READY')
+    await page.locator('#wipe.preparing').waitFor({ state: 'detached' })
     for (let beat = 0; beat < 3; beat++) await page.clock.fastForward(1_050)
   }
   const hearCountdown = async (previousSounds) => {
@@ -149,7 +160,15 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await waitForSounds(previousSounds + 1)
     await page.keyboard.press('ArrowRight')
     assert.equal(await prompt(), '3')
-    await page.clock.fastForward(1_050)
+    if (previousSounds === 0) {
+      await page.clock.runFor(1_050)
+      const { previewed, revealedAt, twoAt } = await page.evaluate(() => window.countdownTiming)
+      assert.equal(previewed, true)
+      // Sampling on animation frames allows one frame of measurement tolerance.
+      assert.ok(twoAt - revealedAt >= 983, '3 should last a full beat after the wipe')
+    } else {
+      await page.clock.fastForward(1_050)
+    }
     await label('2')
     await waitForSounds(previousSounds + 2)
     await page.clock.fastForward(1_050)
