@@ -1,0 +1,43 @@
+export const britishIndieLists = [
+  {
+    name: '2010s British Indie Bands',
+    words: {
+      Easy: [
+        'Arctic Monkeys', 'The 1975', 'Bastille', 'Florence + the Machine', 'Mumford & Sons',
+        'alt-J', 'Foals', 'The xx', 'London Grammar', 'Two Door Cinema Club',
+        'The Vaccines', 'The Wombats', 'The Kooks', 'Bombay Bicycle Club', 'Everything Everything',
+        'Blossoms', 'Catfish and the Bottlemen', 'Wolf Alice', 'Glass Animals', 'The Libertines',
+        'Kasabian', 'The Courteeners', 'The Maccabees', 'The Last Shadow Puppets', 'White Lies',
+        'Editors', 'Franz Ferdinand', 'The Fratellis', 'Kaiser Chiefs', 'Scouting for Girls',
+        'Noah and the Whale', 'The Ting Tings', 'The Big Moon', 'Gorillaz', 'Jungle',
+        'Easy Life', 'The Amazons', 'Biffy Clyro', 'Twin Atlantic', 'Frightened Rabbit',
+        'Belle and Sebastian', 'Teenage Fanclub', 'The Twilight Sad', 'We Were Promised Jetpacks', 'Django Django',
+        'Primal Scream', 'Bloc Party', 'Maxïmo Park', 'Mystery Jets', 'The Coral',
+      ],
+      Medium: [
+        'Wild Beasts', 'The Horrors', 'The Cribs', 'British Sea Power', 'The Futureheads',
+        'Field Music', 'The Wave Pictures', 'Los Campesinos!', 'Slow Club', 'The Joy Formidable',
+        'Yuck', 'Peace', 'Palma Violets', 'Spector', 'Swim Deep',
+        'Superfood', 'Jaws', 'Sundara Karma', 'Circa Waves', 'The Magic Gang',
+        'The Orielles', 'Honeyblood', 'Sports Team', 'Shame', 'Goat Girl',
+        'Sorry', 'Dream Wife', 'Pale Waves', 'Fickle Friends', 'The Night Café',
+        'The Pigeon Detectives', 'The Enemy', 'The Rifles', 'Little Comets', 'Viola Beach',
+        'The Boxer Rebellion', 'The Duke Spirit', 'Dry the River', 'The Staves', 'Bear’s Den',
+        'Public Service Broadcasting', 'Dutch Uncles', 'Cymbals', 'Teleman', 'Metronomy',
+        'Hot Chip', 'The Go! Team', 'Friendly Fires', 'The Chapman Family', 'Is Tropical',
+      ],
+      Hard: [
+        'Porridge Radio', 'Our Girl', 'The Lovely Eggs', 'Black Midi', 'Squid',
+        'Black Country, New Road', 'Talk Show', 'Crows', 'Life', 'Bdrmm',
+        'Working Men’s Club', 'Martha', 'Trust Fund', 'Joanna Gruesome', 'The Spook School',
+        'Tigercats', 'Shopping', 'Sacred Paws', 'Mammoth Penguins', 'The Tuts',
+        'Cowtown', 'Menace Beach', 'Hookworms', 'Eagulls', 'TRAAMS',
+        'Ulrika Spacek', 'Toy', 'Telegram', 'The Wytches', 'PINS',
+        'Bas Jan', 'Savages', 'The Fat White Family', 'Cabbage', 'Drenge',
+        'Slaves (now Soft Play)', 'Idles', 'Tigercub', 'Pulled Apart by Horses', 'The Computers',
+        'Mogwai', 'Admiral Fallow', 'Meursault', 'Kid Canaveral', 'Broken Records',
+        'The Unwinding Hours', 'The Phantom Band', 'Errors', 'Remember Remember', 'PAWS',
+      ],
+    },
+  },
+]

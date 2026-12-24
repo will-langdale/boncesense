@@ -163,7 +163,7 @@ export const popCultureCategories = [
   },
   {
     name: 'Indie Hits',
-    topic: 'Music',
+    topic: 'Sing It!',
     words: {
       Easy: [
         'Mr. Brightside (The Killers)', 'Somebody Told Me (The Killers)', 'I Predict a Riot (Kaiser Chiefs)', 'Ruby (Kaiser Chiefs)', 'Everyday I Love You Less and Less (Kaiser Chiefs)',
