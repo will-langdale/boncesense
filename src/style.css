@@ -282,8 +282,10 @@ body.sideways-round #round-drawer {
 #quick-landscape { flex-shrink: 0 }
 
 @media (orientation: landscape) and (max-height: 280px) {
-  #round-drawer { width: min(24rem, 90vw) }
+  #round-drawer { width: min(27rem, 90vw) }
   #round-drawer .quick-settings :is(label, button) { flex-basis: 30% }
+  #round-drawer .quick-settings label { flex-wrap: nowrap }
+  #round-drawer .quick-settings input { flex-shrink: 0 }
 }
 
 dialog label:has(input:disabled) { opacity: .55 }

@@ -513,6 +513,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await start.waitFor()
   }
 
+  await page.reload()
   await page.setViewportSize({ width: 390, height: 844 })
   await difficulty.selectOption('Hard')
   await openOptions()
