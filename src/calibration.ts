@@ -18,6 +18,7 @@ export function setupCalibration(
   const card = dialog.querySelector<HTMLElement>('#capture-card')!
   const status = dialog.querySelector<HTMLElement>('#capture-status')!
   const action = dialog.querySelector<HTMLButtonElement>('#capture-action')!
+  const testSound = dialog.querySelector<HTMLButtonElement>('#capture-test')!
   const close = dialog.querySelector<HTMLButtonElement>('#capture-close')!
   let session: AbortController | undefined
   let timer: number
@@ -43,7 +44,8 @@ export function setupCalibration(
       <p>Help Bonce tell a nod from a wobble. This test won’t change your settings or score.</p>
       <p>Phone on your forehead, screen facing your friends. Have a friend read each move aloud. <strong>Feel free to repeat the move at your own pace.</strong> Return upright between moves. The Pass sound means it’s time for the next move.</p>
       <p>After a 3-second countdown, you’ll get 10 moves, 5 seconds each. We record motion, screen orientation and browser details for 50 seconds. Only you can share the file.</p>`
-    status.textContent = message
+    testSound.hidden = false
+    status.textContent = message || audio.moveSoundStatus()
     action.hidden = false
     action.textContent = 'Start calibration'
     close.textContent = 'Close'
@@ -77,6 +79,7 @@ export function setupCalibration(
     session = new AbortController()
     const { signal } = session
     tilt.dialog.close()
+    testSound.hidden = true
     action.hidden = true
     close.textContent = 'Cancel'
     card.replaceChildren()
@@ -115,7 +118,7 @@ export function setupCalibration(
         }
         recording.boundary(index)
         if (index === prompts.length) return finish(recording)
-        if (index > 0) audio.play('pass')
+        if (index > 0) audio.play('move')
         current = index
         const [, move, , caption] = prompts[index]
         card.innerHTML = `${gestureArt(move)}<h2>${caption}</h2>`
@@ -144,6 +147,12 @@ export function setupCalibration(
     link.click()
   }
   const { signal } = listeners
+  testSound.addEventListener('click', async () => {
+    await audio.unlock()
+    if (session || !dialog.open) return
+    status.textContent = audio.moveSoundStatus()
+    audio.play('move')
+  }, { signal })
   open.addEventListener('click', () => {
     if (!tilt.active) return
     intro()

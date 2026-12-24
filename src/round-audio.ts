@@ -1,4 +1,5 @@
 import { createClock } from './clock'
+import passUrl from './audio/cozy_cancel_01.wav?inline'
 import musicUrl from './audio/DavidKBD - 07 - Dancing Under the Palm Trees - Skank the Summer.ogg'
 import type Phaser from 'phaser'
 
@@ -6,7 +7,7 @@ const preferenceKey = 'boncesense.sound-muted'
 
 export const countdownCues = ['one', 'two', 'three'] as const
 
-type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'applause' | 'end'
+type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'move' | 'confused' | 'angry' | 'applause' | 'end'
 
 export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
   const manager = scene.sound as Phaser.Sound.WebAudioSoundManager
@@ -27,10 +28,11 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     return Promise.allSettled(Object.entries(files).map(async ([path, url]) => {
       const key = path.split('/').pop()!.replace(/\.[^.]+$/, '')
       if (cache.exists(key)) return
-      const response = await fetch(url, { signal })
+      // Keep the move cue available even on a slow connection.
+      const response = key === 'cozy_cancel_01' ? await fetch(passUrl) : await fetch(url, { signal })
       if (!response.ok) return
       const buffer = await context.decodeAudioData(await response.arrayBuffer())
-      if (!signal.aborted) cache.add(key, buffer)
+      if (!disposed && (!signal.aborted || key === 'cozy_cancel_01')) cache.add(key, buffer)
     }))
   }
 
@@ -168,6 +170,10 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
       case 'correct':
         hit('Frog_Jump_02_Light', .4, 400)
         return croak(100, [550], .5)
+      case 'move':
+        hit('cozy_cancel_01', .72, -100)
+        hit('Frog_Jump_02_Medium', .16, -200)
+        return croak(200, [-700], .22, .12)
       case 'pass':
         hit('Frog_Jump_02_Medium', .35, -200)
         return croak(200, [-700], .5)
@@ -201,5 +207,11 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   }
 
   void unlock()
-  return { ready: load(), menu, unlock, play, syncClock, stop, destroy }
+  function moveSoundStatus() {
+    if (toggle.checked) return 'Sound is muted. Uncheck Mute in Options to hear move changes.'
+    if (context?.state !== 'running' || !cache.exists('cozy_cancel_01')) return 'Move sound unavailable. Try again or reload the game.'
+    return ''
+  }
+
+  return { moveSoundStatus, ready: load(), menu, unlock, play, syncClock, stop, destroy }
 }

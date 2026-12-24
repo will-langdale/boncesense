@@ -15,6 +15,7 @@ test('calibration advances only by time and exports both sensor streams', async 
   await page.addInitScript(() => {
     DeviceOrientationEvent.requestPermission = async () => window.permission ?? 'denied'
     window.clockStarts = 0
+    window.notifications = 0
     window.effects = 0
     window.menuStarts = 0
     const play = HTMLMediaElement.prototype.play
@@ -24,11 +25,13 @@ test('calibration advances only by time and exports both sensor streams', async 
     }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
+      if (Math.abs(this.buffer.duration - .52918) < .001) window.notifications++
       if (this.loop) window.clockStarts++
       else window.effects++
       return start.apply(this, args)
     }
   })
+  await page.route('**/cozy_cancel*.wav', route => route.abort())
   await page.goto(server.resolvedUrls.local[0])
   await page.click('#open-options')
   const open = page.locator('#open-calibration')
@@ -41,7 +44,12 @@ test('calibration advances only by time and exports both sensor streams', async 
   assert.ok(await open.isDisabled())
   await page.check('#tilt-enabled')
   await page.check('#landscape-enabled')
+  const gap = await open.evaluate(button =>
+    document.querySelector('#sound-muted').getBoundingClientRect().top - button.getBoundingClientRect().bottom)
+  assert.ok(gap >= 14)
   await open.click()
+  await page.click('#capture-test')
+  assert.equal(await page.evaluate(() => window.notifications), 1)
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 2000)))
   await page.click('#capture-action')
   await page.clock.fastForward(3000)
@@ -74,6 +82,7 @@ test('calibration advances only by time and exports both sensor streams', async 
     const effects = index === moves.length - 1 ? 1 : 3
     assert.deepEqual(await page.evaluate(() => [window.effects, window.menuStarts]), [before[0] + effects, before[1]])
   }
+  assert.equal(await page.evaluate(() => window.notifications), 10)
   assert.equal(await page.evaluate(() => window.clockStarts), 3)
   assert.equal(await page.locator('body.sideways-round').count(), 0)
   const download = page.waitForEvent('download')
