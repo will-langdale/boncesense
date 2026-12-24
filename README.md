@@ -77,3 +77,15 @@ Main rebuilds monthly. Re-run checks to refresh an expired preview, or run
 - [Skank the Summer – Victory, David KBD](https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Level adjusted and converted to MP3 for the results sting.
 - [Applause enthusiastic short some cheering, peridactyloptrix, Freesound #196092](https://freesound.org/people/peridactyloptrix/sounds/196092/). Trimmed, mixed to stereo, faded and converted to MP3.
 - Cozy UI & Puzzle SFX Pack (Free Lite) provides the click, notification and cancel tones. Its licence permits use in games and prohibits redistribution as a standalone sound or asset pack.
+
+### Testing tilt with friends
+
+On an HTTPS phone, open **Options** before or after a round. Allow motion access, enable **Tilt controls**, then choose **Calibration**. The board follows **Landscape play**. The top timer counts down the whole test and the bottom timer resets for each move. Have a friend read each prompt immediately. Repeat naturally if you like, returning upright between moves. In the middle four prompts, look around or act annoyed without deliberately accepting or passing. Stop if uncomfortable. Save the JSON before closing the results. The file includes browser and device details. Share it manually with the person running the test.
+
+For phone verification, try Safari on iOS and Chrome on Android. Check permission denial and retry, portrait and landscape, cancellation, and saving and reopening the file. Confirm ten consecutive five-second windows, including when the phone stays still or moves repeatedly.
+
+Schema 1 uses elapsed milliseconds from the first prompt. Match samples to windows with `startMs <= t < endMs`. Timestamps mark event delivery and prompt changes. They cannot identify the exact instant a player understood or performed a move. Null axes are unavailable, while zero is a real reading.
+
+Each window labels the requested action. A player may perform it zero, one or several times. Files with `repetitionPolicy` set to `optional-return-upright` explicitly invite repeats. Earlier instructions asked for one move, though repeats can still occur.
+
+For analysis, check gaps and axis availability per stream before comparing devices. Replay orientation through `TiltGesture` in src/tilt.ts and compare it with a separate replay of normalized gravity-included Z using the game's 7–13 m/s² magnitude filter. Review individual excursions and returns to upright independently of the detector under test. Flag ambiguous rebounds and movements spanning prompts before scoring. Compare missed, wrong-direction and duplicate answers on deliberate moves against unwanted answers during the middle four windows. Inspect neutral offsets, peak angles, angular speeds and time back upright, including across prompt boundaries. Review late responses with the adjacent window. Compare repeated moves within each recording and validate threshold changes on separate phones.

@@ -1,4 +1,7 @@
 import { createClock } from './clock'
+import passUrl from './audio/cozy_cancel_01.wav?inline'
+import jumpUrl from './audio/Frog_Jump_02_Medium.wav?inline'
+import croakUrl from './audio/Frog_Croak_Medium.wav?inline'
 import musicUrl from './audio/DavidKBD - 07 - Dancing Under the Palm Trees - Skank the Summer.ogg'
 import type Phaser from 'phaser'
 
@@ -6,7 +9,7 @@ const preferenceKey = 'boncesense.sound-muted'
 
 export const countdownCues = ['one', 'two', 'three'] as const
 
-type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'end'
+type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'applause' | 'end'
 
 export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
   const manager = scene.sound as Phaser.Sound.WebAudioSoundManager
@@ -23,14 +26,22 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     // The setting remains usable for this visit.
   }
 
+  // Keep a complete Pass cue (including one croak variant) in the game bundle.
+  const bundled = new Map([
+    ['cozy_cancel_01', passUrl],
+    ['Frog_Jump_02_Medium', jumpUrl],
+    ['Frog_Croak_Medium', croakUrl],
+  ])
+
   function loadSamples(signal: AbortSignal) {
     return Promise.allSettled(Object.entries(files).map(async ([path, url]) => {
       const key = path.split('/').pop()!.replace(/\.[^.]+$/, '')
       if (cache.exists(key)) return
-      const response = await fetch(url, { signal })
+      const inline = bundled.get(key)
+      const response = inline ? await fetch(inline) : await fetch(url, { signal })
       if (!response.ok) return
       const buffer = await context.decodeAudioData(await response.arrayBuffer())
-      if (!signal.aborted) cache.add(key, buffer)
+      if (!disposed && (!signal.aborted || inline)) cache.add(key, buffer)
     }))
   }
 
@@ -177,6 +188,7 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
       case 'angry':
         hit('Frog_Jump_02_Heavy', .4, -200)
         return croak(-350, [160, -100, 160, -100, 160, -180], .5)
+      case 'applause': return hit('Applause', .48, 0)
       case 'end':
         hit('Victory', .30, 0, [], .18)
         hit('Applause', .48, 0, [], .35)

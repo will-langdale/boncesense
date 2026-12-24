@@ -83,6 +83,12 @@
       </div>
     </section>
   </main>
+  <dialog id="calibration" aria-label="Motion calibration">
+    <div id="capture-card"></div>
+    <p id="capture-status" role="status"></p>
+    <form method="dialog"><button type="button" id="capture-action">Start</button>
+      <button id="capture-close">Close</button></form>
+  </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <form method="dialog"><h2 id="guide-title">How to Play</h2><button>Close</button></form>
     <p>Phone on your forehead, screen facing your friends. Guess the word, then return upright after each move.</p>
@@ -131,6 +137,7 @@
         <p class="tilt-help">Hold the phone upright with the screen facing your teammates. Tilt down for <strong>Got it</strong> or up for <strong>Pass</strong>, then return upright.</p>
         <p id="tilt-status" role="status"></p>
         <button type="button" id="motion-access" hidden>Allow motion access</button>
+        <button type="button" id="open-calibration" aria-haspopup="dialog">Calibration</button>
       </div>
       <div class="options-play">
         <p><label><input type="checkbox" id="sound-muted"> Mute sound effects and music</label></p>

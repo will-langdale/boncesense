@@ -12,7 +12,11 @@ const faces = {
 export type Mood = keyof typeof faces
 export const moods = Object.keys(faces) as Mood[]
 
+// Inline SVG references resolve across the entire document, including hidden dialogs.
+let nextMouth = 0
+
 export function bonce(mood: Mood) {
+  const mouth = `bonce-mouth-${++nextMouth}`
   const head = 'M31 75C8 17 80 -10 98 43Q110 41 122 43C148 -13 214 24 189 76C237 128 182 153 110 153C35 153 -16 125 31 75Z'
   const cap = 'M52 31Q69 -13 131 -5Q165 -1 178 37L163 38Q122 20 75 44L50 48Q-2 53 -7 37Q20 32 52 31Z'
   const worried = mood === 'sweat' || mood === 'panic'
@@ -46,8 +50,8 @@ export function bonce(mood: Mood) {
       <path d="M104 81l-2 -3m14 3 3 -3M26 88l9 9m-9 0 10 -11M186 87l6 2" stroke-width="4"/>
       <path d="M164 25Q178 25 174 40M175 29Q188 33 182 45" stroke-width="7" fill="none"/>
       <path d="M164 25Q178 25 174 40M175 29Q188 33 182 45" stroke-width="3" stroke="#fff" fill="none"/>
-      <clipPath id="mouth"><path d="${faces[mood]}"/></clipPath>
-      <g clip-path="url(#mouth)"><rect width="220" height="155" fill="#210e20"/>
+      <clipPath id="${mouth}"><path d="${faces[mood]}"/></clipPath>
+      <g clip-path="url(#${mouth})"><rect width="220" height="155" fill="#210e20"/>
         <path fill="#ff467e" d="M61 144Q75 117 106 123Q141 110 156 146V160H61Z" stroke-width="3"/>
         ${mood === 'panic' ? '' : '<path fill="white" stroke-width="3" d="M58 87V108Q105 135 163 106V82Z"/><path d="M124 101L125 119L143 114L141 100" fill="#ffda23" stroke-width="3"/>'}
       </g>

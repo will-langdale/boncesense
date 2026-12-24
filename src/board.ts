@@ -176,7 +176,8 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     if (word) fit(word)
   }
 
-  function show(text: string, message: string, footer: string, urgent = false) {
+  function show(text: string, message: string, footer: string, urgent = false, illustrated = false) {
+    prompt.setVisible(!illustrated)
     if (word !== text) {
       fit(text)
       scene.tweens.killTweensOf(prompt)

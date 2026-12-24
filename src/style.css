@@ -478,3 +478,31 @@ dialog input[type=checkbox]:disabled { cursor: default }
   8%, 31% { translate: calc(-14px * var(--direction)) }
   35%, 69% { translate: calc(14px * var(--direction)) }
 }
+
+.options-tilt { padding-bottom: 18px }
+#open-calibration { display: block; background: var(--lime); margin-top: 14px }
+#calibration { width: min(94vw, 520px); text-align: center; padding: 16px }
+#capture-card h2 { font-size: clamp(24px, 5vw, 34px); margin: 0 }
+#capture-status:not(:empty) {
+  background: #ffea30; border: 3px solid; padding: 5px; font-weight: 950;
+  box-shadow: 3px 3px; margin: 12px auto;
+}
+#capture-close { background: white }
+#calibration.recording {
+  position: fixed; inset: auto; translate: -50% -50%; margin: 0; padding: 0;
+  border: none; background: transparent; box-shadow: none; max-height: none;
+  overflow: hidden; container-type: size;
+}
+#calibration.recording::backdrop { background: transparent }
+#calibration.recording::before { display: none }
+.recording #capture-card {
+  position: absolute; inset: 34% 9% 14%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.recording.tall #capture-card { inset: 31% 9% 26% }
+.recording #capture-card .gesture { min-height: 0; flex: 1; max-width: none; margin: 0 }
+#calibration.recording h2 { font: 1000 4.6cqw/1.08 Nunito, sans-serif; margin-top: 1cqh }
+#calibration.recording.tall h2 { font-size: 6cqw }
+.recording form { position: absolute; top: 10%; left: 25%; translate: -50% -50% }
+.recording #capture-close { font-size: clamp(14px, 3.5cqw, 22px); padding: 6px 12px }
+.recording #capture-status { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }

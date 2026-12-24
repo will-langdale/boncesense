@@ -50,6 +50,7 @@ export function setupTiltOptions() {
   const dialog = document.querySelector<HTMLDialogElement>('#options')!
   const toggle = document.querySelector<HTMLInputElement>('#tilt-enabled')!
   const quick = document.querySelector<HTMLInputElement>('#quick-tilt')!
+  const calibration = document.querySelector<HTMLButtonElement>('#open-calibration')!
   const allow = document.querySelector<HTMLButtonElement>('#motion-access')!
   const status = document.querySelector<HTMLElement>('#tilt-status')!
   const orientation = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {
@@ -74,6 +75,8 @@ export function setupTiltOptions() {
 
   function updateStatus() {
     toggle.disabled = quick.disabled = !canRead() || !hasReadings
+    calibration.disabled = toggle.disabled || !toggle.checked
+    calibration.textContent = calibration.disabled ? 'Enable Tilt to calibrate' : 'Calibration'
     allow.hidden = !supported || !permissionSource?.requestPermission || permission === 'granted'
     allow.disabled = Boolean(pending)
     if (!supported || permission === 'denied') {
@@ -112,6 +115,7 @@ export function setupTiltOptions() {
 
   allow.addEventListener('click', requestAccess)
   toggle.addEventListener('change', () => {
+    updateStatus()
     try {
       localStorage.setItem(preferenceKey, String(toggle.checked))
     } catch {
