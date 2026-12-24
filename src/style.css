@@ -226,8 +226,9 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Pan the printed wall as one layer, with spare paper beyond every edge. */
+  .art { inset: -11vmin }
   body:has(#setup:not([hidden])) .art {
-    inset: -11vmin; opacity: .58;
+    opacity: .58;
     animation: wall-pan 16s ease-in-out infinite;
   }
   #setup:not([hidden]) #mascot { animation: frog-bop 3.8s ease-in-out infinite }
