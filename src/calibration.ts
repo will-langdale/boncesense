@@ -41,7 +41,7 @@ export function setupCalibration(
     stop()
     card.innerHTML = `<h2>Calibration</h2>
       <p>Help Bonce tell a nod from a wobble. This test won’t change your settings or score.</p>
-      <p>Phone on your forehead, screen facing your friends. Have a friend read each move aloud. <strong>Do each move once, then return upright.</strong> Wait for the next card. Moves won’t trigger feedback.</p>
+      <p>Phone on your forehead, screen facing your friends. Have a friend read each move aloud. <strong>Feel free to repeat the move at your own pace.</strong> Return upright between moves. Cards change on the timer, with no score or feedback.</p>
       <p>After a 3-second countdown, you’ll get 10 moves, 5 seconds each. We record motion, screen orientation and browser details for 50 seconds. Only you can share the file.</p>`
     status.textContent = message
     action.hidden = false

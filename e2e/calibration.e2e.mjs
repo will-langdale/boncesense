@@ -80,6 +80,7 @@ test('calibration advances only by time and exports both sensor streams', async 
   await page.click('#capture-action')
   const report = JSON.parse(await readFile(await (await download).path(), 'utf8'))
   assert.equal(report.schemaVersion, 1)
+  assert.equal(report.repetitionPolicy, 'optional-return-upright')
   assert.deepEqual(report.windows.map(w => w.move), moves)
   assert.deepEqual(report.windows.map(w => w.endMs - w.startMs), moves.map(() => 5000))
   assert.equal(report.samples.filter(s => s.beta === 90 || s.beta === 140).length, 20)

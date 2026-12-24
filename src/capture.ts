@@ -70,7 +70,7 @@ export function capture(start: number, signal: AbortSignal) {
     },
     report() {
       return {
-        schemaVersion: 1, userAgent: navigator.userAgent, screens, windowMs, windows,
+        schemaVersion: 1, repetitionPolicy: 'optional-return-upright', userAgent: navigator.userAgent, screens, windowMs, windows,
         units: {
           t: 'ms from first prompt at event delivery', interval: 'ms',
           orientation: 'degrees', rotationRate: 'degrees/s', acceleration: 'm/s²', gravityIncluded: 'm/s²',
