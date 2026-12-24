@@ -481,7 +481,6 @@ dialog input[type=checkbox]:disabled { cursor: default }
 
 .options-tilt { padding-bottom: 18px }
 #open-calibration { display: block; background: var(--lime); margin-top: 14px }
-#capture-test { background: #ffea30 }
 #calibration { width: min(94vw, 520px); text-align: center; padding: 16px }
 #capture-card h2 { font-size: clamp(24px, 5vw, 34px); margin: 0 }
 #capture-status:not(:empty) {

@@ -207,11 +207,5 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   }
 
   void unlock()
-  function moveSoundStatus() {
-    if (toggle.checked) return 'Sound is muted. Uncheck Mute in Options to hear move changes.'
-    if (context?.state !== 'running' || !cache.exists('cozy_cancel_01')) return 'Move sound unavailable. Try again or reload the game.'
-    return ''
-  }
-
-  return { moveSoundStatus, ready: load(), menu, unlock, play, syncClock, stop, destroy }
+  return { ready: load(), menu, unlock, play, syncClock, stop, destroy }
 }

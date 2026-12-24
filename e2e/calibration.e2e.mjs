@@ -48,8 +48,6 @@ test('calibration advances only by time and exports both sensor streams', async 
     document.querySelector('#sound-muted').getBoundingClientRect().top - button.getBoundingClientRect().bottom)
   assert.ok(gap >= 14)
   await open.click()
-  await page.click('#capture-test')
-  assert.equal(await page.evaluate(() => window.notifications), 1)
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 2000)))
   await page.click('#capture-action')
   await page.clock.fastForward(3000)
@@ -82,7 +80,7 @@ test('calibration advances only by time and exports both sensor streams', async 
     const effects = index === moves.length - 1 ? 1 : 3
     assert.deepEqual(await page.evaluate(() => [window.effects, window.menuStarts]), [before[0] + effects, before[1]])
   }
-  assert.equal(await page.evaluate(() => window.notifications), 10)
+  assert.equal(await page.evaluate(() => window.notifications), 9)
   assert.equal(await page.evaluate(() => window.clockStarts), 3)
   assert.equal(await page.locator('body.sideways-round').count(), 0)
   const download = page.waitForEvent('download')
