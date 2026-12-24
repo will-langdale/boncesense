@@ -1,96 +1,25 @@
 # 🐸 Boncesense
 
-A local party guessing game built with Phaser 3, strict TypeScript, Bun 1.5.0 and Vite.
+A party guessing game for one screen and a room full of friends. Get a word on
+your forehead, take clues from your mates and see how many you can guess before
+time runs out. The frogs handle the applause.
 
-Run `bun install --frozen-lockfile` and `bun run dev`. Open Category to search word lists by name or filter by topic. Choose a list and
-difficulty, then select Start Game for a three-second countdown before the
-first word appears. The final ten seconds have a quickening beat, and a frog
-chorus plays when the score appears. Open Options from setup to change the
-default 60-second round length, controls or sound. Landscape play is on by
-default and rotates the board sideways when your browser stays in portrait.
-Fullscreen is optional. Face the screen toward your teammates so
-they can give clues while you guess. Tap Pass or Got it, or use the
-left and right arrows. Tilt turns on automatically when the game receives motion
-readings. Some browsers ask for motion access when you select Start Game.
-With Tilt controls enabled, hold the phone upright against
-your forehead, then tilt the screen down for Got it or up for Pass. Return it
-briefly to a steady upright position between cards. Pass and Got it hide when the phone reports usable motion readings.
-During a round, open the gear drawer to change tilt, sound or fullscreen. The deck reshuffles when you reach the end. When time runs
-out, select Play again (right arrow) to reuse the list and round settings, or
-Change list (left arrow) to return to setup.
-The browser saves your best score in localStorage under `boncesense.best`.
+## How to play
 
-- `bun test` checks round timing, deck cycling and scoring persistence.
-- `bun run check` checks types.
-- `bun run build` checks types and builds static files into dist/.
-- `bun run preview` serves the production build locally.
-- `bun run test:e2e` plays rounds across all difficulties in headless Chromium,
-  including rotated touch controls under a GitHub Pages-style path. Run
-  `bunx playwright install chromium` once and `bun run build` before testing.
+1. Pick a word list and difficulty, then hit **Start Game**.
+2. Face the screen towards your mates so they can see the word and you can’t.
+3. Tap **Got it** or **Pass**, or use **→** and **←**. On a phone with tilt controls
+   enabled, tilt down for **Got it** or up to **Pass**.
 
-## Adding word lists
+## Run it locally
 
-Add a category in `src/word-lists.ts` with a display name, topic and arrays for Easy,
-Medium and Hard. The setup screen uses those entries to populate the category
-picker. Each round shuffles a copy of the selected array.
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
 
-Give these instructions to an LLM when drafting a category. Assume players are British and judge familiarity using British
-culture, everyday life and schooling. Produce at least 50 unique, short prompts per difficulty,
-aiming for 100. Use common display names, remove aliases and near-duplicates, and check that each prompt has
-distinct clues a teammate could give quickly. Return one array per difficulty.
+Open the local URL Vite prints and round up your mates.
 
-- **Easy** — Choose prompts children up to age ten know from daily life,
-  school or stories. For Animals, use names like Cow, Penguin and Butterfly.
-- **Medium** — Choose prompts most adults recognise and can describe with a
-  few familiar clues. For Animals, use names like Ox, Capybara and Narwhal.
-- **Hard** — Choose less familiar names for quiz-loving adults. Each prompt
-  should still have a distinctive clue. For Animals, use names like Ibex,
-  Shoebill and Pangolin.
-
-Browser play-throughs dealt all 100 prompts from each Animals difficulty
-without repeats before reshuffling. That supports keeping the current list
-size. Test the difficulty with children and adult groups before adjusting the
-audience examples. Move prompts when players consistently need specialist
-knowledge or guess them much faster than the rest of the list.
-
-## GitHub Pages
-
-Set **Settings → Pages → Source** to **GitHub Actions**. Keep `dist/` out of Git.
-The read-only build workflow runs tests, type checks, builds the game and runs
-Chromium before uploading a game artifact. The publisher runs from `main`
-and extracts static files without executing the submitted build.
-
-After the first successful build on `main`, open or update a PR and follow
-**Play this PR** in its description. Branch names become lowercase slugs with
-a PR number to distinguish forks. For example, PR 42 from `feat/touch` uses
-`/boncesense/feat-touch-42/`. Treat fork previews as untrusted web content.
-They share the Pages origin and browser storage with the main game.
-
-Each publish rebuilds the site from the latest successful main build and
-available successful builds for open PRs. Closing or merging a PR removes its
-path on the next successful publish. Failed checks leave the previous build
-available. Artifacts expire according to repository retention settings.
-Main rebuilds monthly. Re-run checks to refresh an expired preview, or run
-**Check and deploy game** on main if its artifact is missing.
-
-## Sound credits
-
-- [Frog Sound Effects by Frog](https://chillingfrogg.itch.io/frog-sound-effects) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The jumps, landings and individual croaks were trimmed, levelled and converted to mono PCM. Phaser varies their pitch, speed, gain and timing and layers six voices for the finale.
-- [Dancing Under the Palm Trees by David KBD, track 07 from Skank the Summer](https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original Vorbis audio loops at reduced volume during setup only. The extra .ogv filename suffix was removed.
-- [Skank the Summer – Victory, David KBD](https://davidkbd.itch.io/skank-the-summer-ska-punk-summer-music-pack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Level adjusted and converted to MP3 for the results sting.
-- [Applause enthusiastic short some cheering, peridactyloptrix, Freesound #196092](https://freesound.org/people/peridactyloptrix/sounds/196092/). Trimmed, mixed to stereo, faded and converted to MP3.
-- Cozy UI & Puzzle SFX Pack (Free Lite) provides the click, notification and cancel tones. Its licence permits use in games and prohibits redistribution as a standalone sound or asset pack.
-
-### Testing tilt with friends
-
-On an HTTPS phone, open **Options** before or after a round. Allow motion access, enable **Tilt controls**, then open **Diagnostics** and choose **Collect calibration data**. The board follows **Landscape play**. The top timer counts down the whole test and the bottom timer resets for each move. Have a friend read each prompt immediately. Repeat naturally if you like, returning upright between moves. In the middle four prompts, look around or act annoyed without deliberately accepting or passing. Stop if uncomfortable. Save the JSON before closing the results. The file includes browser and device details. Share it manually with the person running the test.
-
-For phone verification, try Safari on iOS and Chrome on Android. Check permission denial and retry, portrait and landscape, cancellation, and saving and reopening the file. Confirm ten consecutive five-second windows, including when the phone stays still or moves repeatedly.
-
-Schema 1 uses elapsed milliseconds from the first prompt. Match samples to windows with `startMs <= t < endMs`. Timestamps mark event delivery and prompt changes. They cannot identify the exact instant a player understood or performed a move. Null axes are unavailable, while zero is a real reading.
-
-Each window labels the requested action. A player may perform it zero, one or several times. Files with `repetitionPolicy` set to `optional-return-upright` explicitly invite repeats. Earlier instructions asked for one move, though repeats can still occur.
-
-For analysis, check gaps and axis availability per stream before comparing devices. Replay orientation through `TiltGesture` in src/tilt.ts and compare it with a separate replay of normalized gravity-included Z using the game's 7–13 m/s² magnitude filter. Review individual excursions and returns to upright independently of the detector under test. Flag ambiguous rebounds and movements spanning prompts before scoring. Compare missed, wrong-direction and duplicate answers on deliberate moves against unwanted answers during the middle four windows. Inspect neutral offsets, peak angles, angular speeds and time back upright, including across prompt boundaries. Review late responses with the adjacent window. Compare repeated moves within each recording and validate threshold changes on separate phones.
-
-See [tilt research](research/tilt/README.md) for the detector defaults, calibration data and analysis workflow.
+Want to add a word list or tinker with the game? See the
+[contributing guide](CONTRIBUTING.md). Meet the people behind the croaks and tunes
+in the [sound credits](CONTRIBUTING.md#sound-credits).
