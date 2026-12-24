@@ -14,9 +14,13 @@ export function cancelTransition() {
 }
 
 // Only the outgoing screen is inert. The new controls work as soon as they appear.
-export function transition(screen: 'setup' | 'play' | 'report', swap: () => void) {
+export function transition(screen: 'setup' | 'play' | 'report', swap: () => void, complete?: () => void) {
   cancelTransition()
-  if (reduced.matches) return swap()
+  if (reduced.matches) {
+    swap()
+    complete?.()
+    return
+  }
 
   game.inert = header.inert = true
   wipe.dataset.screen = screen
@@ -46,6 +50,7 @@ export function transition(screen: 'setup' | 'play' | 'report', swap: () => void
     if (!covered) elapsed = Math.min(elapsed, coverMs)
     if (elapsed >= duration || reduced.matches) {
       cancelTransition()
+      complete?.()
       return
     }
     sweep.currentTime = elapsed
