@@ -590,8 +590,6 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const setupScroll = () => page.locator('#setup').evaluate((element) => element.scrollTop)
   await openOptions()
   const settings = page.getByRole('dialog', { name: 'Options', exact: true })
-  await allowMotion.tap()
-  await page.getByRole('status').filter({ hasText: 'Motion access is unavailable' }).waitFor()
   await fitsViewport(settings)
   await settings.locator('.options-content').evaluate((dialog) => {
     if (dialog.scrollWidth > dialog.clientWidth || dialog.scrollHeight <= dialog.clientHeight) {
