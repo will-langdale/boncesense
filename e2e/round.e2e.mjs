@@ -25,6 +25,13 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   page.on('pageerror', (error) => errors.push(error.message))
   await page.clock.install()
   await page.addInitScript(() => {
+    // Capture even short reveals before the simulated clock advances.
+    window.reveals = []
+    new MutationObserver(() => {
+      const wipe = document.querySelector('#wipe')
+      if (wipe.getAnimations().length) window.reveals.push(wipe.dataset.screen)
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-screen'] })
+
     const NativeAudio = window.Audio
     window.Audio = class extends NativeAudio {
       constructor() {
@@ -231,6 +238,10 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   await page.clock.fastForward(60_000)
   await report.waitFor()
+  assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report'])
+  for (const selector of ['#report-frog', '#report-score', '.burst']) {
+    assert.notEqual(await report.locator(selector).evaluate(el => getComputedStyle(el).animationName), 'none')
+  }
   assert.equal(await report.locator('#report-score').textContent(), 'Score 2')
   assert.deepEqual(await report.locator('#report-correct li').allTextContents(), [firstCorrect, secondCorrect])
   assert.deepEqual(await report.locator('#report-passed li').allTextContents(), [wordBeforePass, wordAfterRotate])
@@ -243,6 +254,8 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.ok(finale.every(duration => duration > 350))
 
   await playAgain.tap()
+  assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await hearCountdown(22)
   await label('Score  0     •     Best  2')
   assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
@@ -260,6 +273,9 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const unansweredWord = await prompt()
   await page.clock.fastForward(7000)
   await report.waitFor()
+  assert.equal(await report.evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+  assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.equal(await report.locator('#report-score').textContent(), 'Score 0')
   assert.equal(await report.getByText('No correct guesses this round.').isVisible(), true)
   assert.deepEqual(await report.locator('#report-passed li').allTextContents(), [unansweredWord])
@@ -280,6 +296,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await page.clock.fastForward(60_000)
     await report.waitFor()
     await changeList.tap()
+    assert.equal(await page.evaluate(() => window.reveals.at(-1)), 'setup')
     await difficulty.selectOption(level)
     await start.click()
     await finishCountdown()

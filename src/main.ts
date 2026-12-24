@@ -13,6 +13,18 @@ import { categories, clueInstructions, difficulties, type Difficulty } from './w
 
 document.querySelector('#mascot')!.innerHTML = bonce('smile')
 
+// Cover the DOM/canvas swap without delaying input, audio or the game clock.
+const wipe = document.querySelector<HTMLElement>('#wipe')!
+function reveal(screen: 'setup' | 'play' | 'report') {
+  wipe.getAnimations().forEach(animation => animation.cancel())
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  wipe.dataset.screen = screen
+  wipe.animate([
+    { transform: 'translateX(0) skewX(-12deg)' },
+    { transform: 'translateX(103%) skewX(-12deg)' },
+  ], { duration: 440, easing: 'cubic-bezier(.55, 0, .22, 1)' })
+}
+
 const tools = document.querySelector<HTMLButtonElement>('#round-tools')!
 const resultsOptions = document.querySelector<HTMLButtonElement>('#results-options')!
 const drawer = document.querySelector<HTMLDialogElement>('#round-drawer')!
@@ -338,6 +350,7 @@ class Round extends Phaser.Scene {
       setup.hidden = false
       audio.menu(true)
       updateLandscape()
+      reveal('setup')
       category.focus()
     }
     function openExitPrompt() {
@@ -509,9 +522,10 @@ class Round extends Phaser.Scene {
       streak = reactionUntil = 0
       timerMood = undefined
       board.react('smug')
-      ready(3)
       setup.hidden = true
       updateLandscape()
+      ready(3)
+      reveal('play')
       resumeTilt()
       void audioReady.then(() => {
         if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
@@ -521,6 +535,7 @@ class Round extends Phaser.Scene {
     function ready(seconds: number) {
       const instruction = tiltOptions.active ? 'Hold your phone upright' : 'Hold the screen facing your teammates'
       board.show(String(seconds), 'GET READY', instruction)
+      board.countIn()
     }
 
     function updateCountdown(now: number) {
@@ -568,6 +583,7 @@ class Round extends Phaser.Scene {
           }))
         }
         report.hidden = false
+        reveal('report')
         report.scrollTop = 0
         reportTitle.focus({ preventScroll: true })
         updateLandscape()

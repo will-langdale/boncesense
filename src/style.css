@@ -338,8 +338,56 @@ dialog input[type=checkbox]:disabled { cursor: default }
   top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
   translate: none;
 }
+/* Leave enough bleed for the diagonal edge even on a tall phone. */
+#wipe {
+  display: none; position: fixed; inset: 0 -14dvh; z-index: 15; pointer-events: none;
+  transform: translateX(103%);
+  background: radial-gradient(#100c1733 1.5px, transparent 1.7px) 0 0 / 9px 9px var(--wipe-color, var(--lime));
+  border-left: 6px solid var(--ink);
+  box-shadow: -12px 0 #ffed3c, -18px 0 var(--ink);
+}
+#wipe[data-screen=report] { --wipe-color: #ff76ab }
+#wipe[data-screen=setup] { --wipe-color: #ffed3c }
+#wipe::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 12vmin;
+  border-right: 6px solid var(--ink);
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 6vmin 6vmin;
+}
 @media (prefers-reduced-motion: no-preference) {
-  #report:not([hidden]) #report-frog { animation: frog-bop 1.2s ease-out }
+  #wipe { display: block }
+  #setup:not([hidden]) .logo { animation: logo-kick 4.7s ease-in-out infinite }
+  #report:not([hidden]) #report-frog { animation: victory-hop 1.55s .22s both }
+  #report:not([hidden]) .burst { animation: ink-burst .65s .47s both }
+  #report:not([hidden]) #report-score { animation: stamp .4s .42s both }
+  #report:not([hidden]) #report-banter { animation: stamp .32s .82s both }
+}
+@keyframes logo-kick {
+  0%, 69%, 87%, 100% { rotate: -4deg }
+  73% { rotate: -1deg }
+  77% { rotate: -6deg }
+  82% { rotate: -3deg }
+}
+@keyframes victory-hop {
+  0% { transform: translate(55%, 28%) rotate(36deg) scale(.35) }
+  15% { transform: translate(-5%, -6%) rotate(-10deg) scale(1.05) }
+  23%, 55% { transform: translateY(8%) rotate(9deg) scale(1.1, .78) }
+  38% { transform: translate(5%, -12%) rotate(21deg) scale(.94, 1.05) }
+  68% { transform: translate(-4%, -8%) rotate(-9deg) }
+  78% { transform: translateY(4%) rotate(6deg) scale(1.04, .92) }
+  89% { transform: rotate(-4deg) }
+  100% { transform: none }
+}
+@keyframes ink-burst {
+  0% { transform: rotate(-18deg) scale(.2) }
+  35% { transform: rotate(5deg) scale(1.12) }
+  64% { transform: rotate(-3deg) scale(.95) }
+  100% { transform: none }
+}
+@keyframes stamp {
+  0% { opacity: 0; transform: rotate(-10deg) scale(1.35) }
+  38% { opacity: 1; transform: rotate(3deg) scale(.89) }
+  65% { transform: rotate(-2deg) scale(1.06) }
+  100% { transform: none }
 }
 #report {
   position: absolute; inset: 4px 0 12px; margin-inline: auto;
@@ -352,20 +400,37 @@ dialog input[type=checkbox]:disabled { cursor: default }
 .report-heading {
   display: flex; align-items: center; justify-content: space-between;
   gap: 10px; padding-block: 12px;
+  /* Keep the flying stickers out of the report's scrollable area. */
+  overflow: clip; overflow-clip-margin: 10px;
 }
 #report-title {
   margin: 0; color: #6523bb;
   font: clamp(1.45rem, 5vw, 2.6rem)/1 var(--display);
 }
-#report-score { font: clamp(1.6rem, 6vw, 3.2rem)/1 var(--display); margin: 6px 0 0 }
+#report-score {
+  position: relative; isolation: isolate; width: fit-content; transform-origin: 30% center;
+  font: clamp(1.6rem, 6vw, 3.2rem)/1 var(--display); margin: 8px 0 4px;
+}
+#report-score::before {
+  content: ''; position: absolute; inset: -4% -6px 5%; z-index: -1;
+  background: var(--lime); rotate: -2deg;
+  clip-path: polygon(0 4%, 97% 0, 94% 15%, 100% 12%, 97% 93%, 3% 100%, 6% 81%, 0 84%);
+}
 #report-best { margin: 0 }
 .report-reaction { position: relative; flex: 0 1 165px; min-width: 75px; text-align: center }
-#report-frog { display: block; margin-inline: auto; width: min(100%, 125px); height: auto; rotate: -7deg }
+.burst { position: absolute; width: 100%; left: 0; top: 0 }
+#report-frog { position: relative; display: block; margin-inline: auto; width: min(100%, 125px); height: auto; rotate: -7deg }
 #report-banter {
   position: relative; width: fit-content; margin: -8px auto 0; padding: 3px 6px;
   background: #ffed3c; border: 2px solid var(--ink); border-radius: 6px;
   box-shadow: 2px 2px var(--ink); rotate: 3deg;
   font: clamp(.7rem, 2vw, 1rem)/1.05 var(--display);
+}
+@media (max-height: 360px) {
+  .report-heading { padding-block: 7px }
+  .report-reaction { flex-basis: 122px }
+  #report-frog { width: min(100%, 88px) }
+  #report-title, #report-score { font-size: 1.5rem }
 }
 .report-words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
 .report-words section {
