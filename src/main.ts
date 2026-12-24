@@ -9,7 +9,7 @@ import { GuessingRound } from './round'
 import { countdownCues, setupRoundAudio } from './round-audio'
 import { recordBest, resetBest } from './score'
 import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
-import { categories, difficulties, type Difficulty } from './word-lists'
+import { categories, clueInstructions, difficulties, type Difficulty } from './word-lists'
 
 document.querySelector('#mascot')!.innerHTML = bonce('smile')
 
@@ -88,17 +88,17 @@ const icons: Record<string, string> = {
   Movies: 'M3 12H29V29H3Z M3 12 2 6 28 1 29 7Z M8 5 12 10 M17 3 21 8 M3 18H29',
   Food: 'M3 15Q3 3 16 3T29 15Z M3 18H29V22H3Z M3 25H29Q29 30 24 30H8Q3 30 3 25Z',
   'British History': 'M5 24 2 6 11 14 16 3 21 14 30 6 27 24ZM5 28H27',
-  'Rock Music': note, 'Pop Music': note, 'Dance Music': note, 'Indie Hits': note,
+  'Rock Music': note, 'Pop Music': note, 'Dance Music': note, 'Sing It!': note,
 }
 const categoryIcon = form.querySelector<SVGSVGElement>('.category-icon')!
-function setIcon(svg: SVGSVGElement, name: string) {
-  svg.querySelector('path')!.setAttribute('d', icons[name] ?? star)
+function setIcon(svg: SVGSVGElement, list: typeof selected) {
+  svg.querySelector('path')!.setAttribute('d', icons[list.name] ?? icons[list.topic] ?? star)
 }
 
 function showCategory() {
   const { name } = selected
   category.textContent = name
-  setIcon(categoryIcon, name)
+  setIcon(categoryIcon, selected)
 }
 showCategory()
 
@@ -120,14 +120,20 @@ function filterLists() {
   clearFilters.hidden = !search.value && !topic.value
   summary.textContent = matches.length === 0 ? 'No matching lists'
     : matches.length === 1 ? '1 list' : `${matches.length} lists`
-  results.replaceChildren(...matches.map(list => {
+  results.replaceChildren(...matches.map((list, index) => {
     const button = document.createElement('button')
     const icon = categoryIcon.cloneNode(true) as SVGSVGElement
-    setIcon(icon, list.name)
-    button.append(icon, list.name)
+    setIcon(icon, list)
+    const title = document.createElement('span')
+    title.id = `word-list-name-${index}`
+    title.textContent = list.name
+    button.setAttribute('aria-labelledby', title.id)
+    button.append(icon, title)
     const detail = document.createElement('small')
-    detail.textContent = list.topic
-    detail.setAttribute('aria-hidden', 'true')
+    const instruction = clueInstructions[list.topic]
+    detail.id = `word-list-detail-${index}`
+    detail.textContent = instruction ? `${list.topic} ${instruction}` : list.topic
+    button.setAttribute('aria-describedby', detail.id)
     button.append(detail)
     if (list === selected) button.setAttribute('aria-current', 'true')
     button.onclick = () => {

@@ -1,0 +1,43 @@
+export const videoGameLists = [
+  {
+    name: 'Video Games',
+    words: {
+      Easy: [
+        'Minecraft', 'The Sims', 'Mario', 'Lara Croft', 'Creeper',
+        'Poké Ball', 'Rainbow Road', 'Fortnite', 'Sonic the Hedgehog', 'Pikachu',
+        'Luigi', 'Princess Peach', 'Bowser', 'Donkey Kong', 'Yoshi',
+        'Kirby', 'Pac-Man', 'Tetris', 'Roblox', 'Among Us',
+        'Animal Crossing', 'Rocket League', 'Wii Sports', 'Just Dance', 'Grand Theft Auto',
+        'FIFA', 'Call of Duty', 'Skyrim', 'Halo', 'Portal',
+        'The Legend of Zelda', 'Link', 'Hyrule', 'Mario Kart', 'Blue Shell',
+        'Super Mushroom', 'Question Block', 'Ender Dragon', 'Redstone', 'Steve (Minecraft)',
+        'Tom Nook', 'Isabelle', 'Master Chief', 'Crash Bandicoot', 'Angry Birds',
+        'Subway Surfers', 'Candy Crush Saga', 'Pokémon GO', 'Fall Guys', 'Splatoon',
+      ],
+      Medium: [
+        'Stardew Valley', 'Hades', 'Celeste', 'Hollow Knight', 'Cuphead',
+        'Undertale', 'Terraria', 'Dead Cells', 'Slay the Spire', 'Journey',
+        'Aperture Science', 'GLaDOS', 'Companion Cube', 'Gravity Gun', 'Headcrab',
+        'Pip-Boy', 'Vault Boy', 'Big Daddy', 'Rapture', 'City 17',
+        'Street Fighter', 'Ryu', 'Chun-Li', 'Mortal Kombat', 'Scorpion (Mortal Kombat)',
+        'Tekken', 'King (Tekken)', 'Smash Ball', 'Metroid', 'Samus Aran',
+        'Kanto', 'Team Rocket', 'MissingNo.', 'Rayquaza', 'Green Hill Zone',
+        'Dr. Eggman', 'Chaos Emerald', 'Knuckles', 'Spyro the Dragon', 'Aku Aku',
+        'Aloy', 'Kratos', 'Ellie (The Last of Us)', 'Clicker (The Last of Us)', 'Nathan Drake',
+        'Arthur Morgan', 'Geralt of Rivia', 'Ezio Auditore', 'Doom Slayer', 'BFG 9000',
+      ],
+      Hard: [
+        'Papers, Please', 'Grim Fandango', 'Maniac Mansion', 'Day of the Tentacle', 'Return of the Obra Dinn',
+        'The Secret of Monkey Island', 'Disco Elysium', 'Outer Wilds', 'Kentucky Route Zero', 'Fez',
+        'Ico', 'Shadow of the Colossus', 'Katamari Damacy', 'Vib-Ribbon', 'Jet Set Radio',
+        'PaRappa the Rapper', 'Rez', 'Shenmue', 'Crazy Taxi', 'Space Channel 5',
+        'Amanda Ripley', 'Pyramid Head', 'Silent Hill’s Fog', 'Nemesis (Resident Evil)', 'Raccoon City',
+        'Ink Ribbon (Resident Evil)', 'Deku Scrub', 'Majora’s Mask', 'Koholint Island', 'Clock Town',
+        'Psycho Mantis', 'Shadow Moses Island', 'Diamond Dogs', 'Malkavian', 'Shodan',
+        'Citadel Station', 'Liberty Prime', 'New Vegas Strip', 'Bonfire (Dark Souls)', 'Solaire of Astora',
+        'City of Tears', 'Quirrel', 'Hornet (Hollow Knight)', 'Badeline', 'Golden Strawberry (Celeste)',
+        'Giant’s Deep', 'Kim Kitsuragi', 'Manny Calavera', 'LeChuck', 'Three-Headed Monkey',
+      ],
+    },
+  },
+]

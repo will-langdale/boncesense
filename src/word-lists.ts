@@ -1,7 +1,11 @@
+import { actItLists } from './act-it-word-lists.ts'
+import { britishIndieLists } from './british-indie-word-lists.ts'
 import { britishHistory } from './british-history.ts'
 import { geographyCategories } from './geography-word-lists.ts'
 import { musicCategories } from './music-word-lists.ts'
 import { popCultureCategories } from './pop-culture-word-lists.ts'
+import { singItLists } from './sing-it-word-lists.ts'
+import { videoGameLists } from './video-game-word-lists.ts'
 
 export const difficulties = ['Easy', 'Medium', 'Hard'] as const
 export type Difficulty = typeof difficulties[number]
@@ -10,6 +14,11 @@ type Category = {
   name: string
   topic: string
   words: Record<Difficulty, readonly string[]>
+}
+
+export const clueInstructions: Partial<Record<string, string>> = {
+  'Act It!': 'Act out each prompt silently.',
+  'Sing It!': 'Sing the song for your team to guess.',
 }
 
 export const categories: readonly Category[] = [
@@ -185,4 +194,8 @@ export const categories: readonly Category[] = [
   { ...britishHistory, topic: 'History' },
   ...geographyCategories.map(list => ({ ...list, topic: 'Geography' })),
   ...popCultureCategories,
+  ...britishIndieLists.map(list => ({ ...list, topic: 'Music' })),
+  ...videoGameLists.map(list => ({ ...list, topic: 'Entertainment' })),
+  ...actItLists.map(list => ({ ...list, topic: 'Act It!' })),
+  ...singItLists.map(list => ({ ...list, topic: 'Sing It!' })),
 ]

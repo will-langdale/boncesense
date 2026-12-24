@@ -708,7 +708,23 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   assert.equal(await choices.locator('svg path[d]').count(), categories.length)
   assert.ok(await choices.evaluateAll(rows => rows.every(row => row.scrollHeight <= row.clientHeight)))
   assert.equal(await choices.count(), categories.length)
-  await lists.getByLabel('Topic').selectOption('Music')
+  const topic = lists.getByLabel('Topic')
+  for (const [group, decks, instruction] of [
+    ['Sing It!', ['90s Pop', 'Indie Hits'], 'Sing the song for your team to guess.'],
+    ['Act It!', ['Cheeky Mimes', 'Silly Actions'], 'Act out each prompt silently.'],
+  ]) {
+    await topic.selectOption(group)
+    assert.equal(await choices.count(), decks.length)
+    for (const deck of decks) {
+      const choice = lists.getByRole('button', { name: deck, exact: true })
+      assert.ok(await choice.isVisible())
+      assert.match(await choice.getAttribute('aria-describedby'), /^word-list-detail-/)
+      assert.equal(await choice.locator('small').textContent(), `${group} ${instruction}`)
+    }
+  }
+  await topic.selectOption('Music')
+  assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
+  assert.equal(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).count(), 0)
   await lists.getByRole('searchbox').fill(' ROCK ')
   assert.equal(await choices.count(), 1)
   await lists.getByRole('searchbox').fill('Animals')
