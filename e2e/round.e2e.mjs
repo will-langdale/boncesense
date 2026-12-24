@@ -778,6 +778,7 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
     // Leave croak requests pending until the game's timeout aborts them.
   })
   // The soundcheck must be fully styled even before Phaser downloads.
+  await page.route(/\.woff2?$/, route => route.abort())
   const script = Promise.withResolvers()
   await page.route('**/*.js', async route => {
     await script.promise
@@ -788,8 +789,10 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
   const meter = page.getByRole('progressbar', { name: 'Loading game' })
   await meter.waitFor()
   assert.equal(await meter.evaluate(el => el.position), -1)
-  assert.ok(await page.evaluate(() =>
-    document.fonts.check('32px "Luckiest Guy"') && document.fonts.check('16px Nunito')))
+  const title = page.getByRole('img', { name: 'Soundcheck!' })
+  await title.evaluate(el => el.decode())
+  assert.ok(await title.evaluate(el => el.naturalWidth > 0))
+  assert.ok(await page.locator('#loading span').evaluate(el => getComputedStyle(el).fontFamily.includes('system-ui')))
   assert.equal(await page.locator('#setup').evaluate(el => el.inert), true)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
