@@ -39,13 +39,13 @@ export function setupCalibration(
 
   function intro(message = '') {
     stop()
-    card.innerHTML = `<h2>Calibration</h2>
+    card.innerHTML = `<h2>Collect calibration data</h2>
       <p>Help Bonce tell a nod from a wobble. This test won’t change your settings or score.</p>
       <p>Phone on your forehead, screen facing your friends. Have a friend read each move aloud. <strong>Feel free to repeat the move at your own pace.</strong> Return upright between moves. The Pass sound means it’s time for the next move.</p>
       <p>After a 3-second countdown, you’ll get 10 moves, 5 seconds each. We record motion, screen orientation and browser details for 50 seconds. Only you can share the file.</p>`
     status.textContent = message
     action.hidden = false
-    action.textContent = 'Start calibration'
+    action.textContent = 'Start recording'
     close.textContent = 'Close'
     dialog.scrollTop = 0
   }

@@ -78,7 +78,6 @@ export function setupTiltOptions() {
   function updateStatus() {
     toggle.disabled = quick.disabled = !canRead() || (!hasReadings && permission !== 'prompt')
     calibration.disabled = !canRead() || !hasReadings || !toggle.checked
-    calibration.textContent = calibration.disabled ? 'Enable Tilt to calibrate' : 'Calibration'
     if (canRead() && hasReadings) {
       status.textContent = 'Motion readings are available.'
     } else if (supported && permission === 'prompt') {
