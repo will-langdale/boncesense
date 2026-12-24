@@ -1,7 +1,4 @@
-const neutralThreshold = Math.sin(15 * Math.PI / 180)
-const answerThreshold = Math.sin(22 * Math.PI / 180)
-const cooldownMs = 300
-const uprightMs = 120
+import { tiltDefaults, type TiltSettings } from './tilt-defaults'
 
 // Project vertical onto the screen normal in either screen orientation.
 export function orientationFacingUp(beta: number, gamma: number) {
@@ -13,6 +10,8 @@ export class TiltGesture {
   private uprightSince?: number
   private cooldownUntil = 0
 
+  constructor(private readonly settings: TiltSettings = tiltDefaults) {}
+
   reset() {
     this.armed = false
     this.uprightSince = undefined
@@ -23,24 +22,27 @@ export class TiltGesture {
   }
 
   sampleFacingUp(facingUp: number, now: number): boolean | undefined {
-    const tilt = Math.abs(facingUp)
+    const { restingAngleDeg, acceptAngleDeg, passAngleDeg, neutralAngleDeg, neutralDurationMs, cooldownMs } = this.settings
+    // Round sensor projection noise at inclusive angle boundaries.
+    const angle = Math.asin(Math.max(-1, Math.min(1, facingUp))) * 180 / Math.PI
+    const tilt = Math.round((angle - restingAngleDeg) * 1e6) / 1e6
 
     if (!this.armed) {
-      if (this.uprightSince !== undefined && now - this.uprightSince >= uprightMs) {
+      if (this.uprightSince !== undefined && now - this.uprightSince >= neutralDurationMs) {
         // Some devices only report changes, so the next sample may leave upright.
         this.armed = true
       }
-      if (tilt <= neutralThreshold) {
+      if (Math.abs(tilt) <= neutralAngleDeg) {
         this.uprightSince ??= Math.max(now, this.cooldownUntil)
       } else {
         this.uprightSince = undefined
       }
     }
-    if (!this.armed || tilt < answerThreshold) return
+    if (!this.armed || (tilt > acceptAngleDeg && tilt < passAngleDeg)) return
 
     this.reset()
     this.cooldownUntil = now + cooldownMs
-    return facingUp < 0
+    return tilt <= acceptAngleDeg
   }
 }
 
@@ -50,6 +52,7 @@ export function setupTiltOptions() {
   const dialog = document.querySelector<HTMLDialogElement>('#options')!
   const toggle = document.querySelector<HTMLInputElement>('#tilt-enabled')!
   const quick = document.querySelector<HTMLInputElement>('#quick-tilt')!
+  const calibration = document.querySelector<HTMLButtonElement>('#open-calibration')!
   const status = document.querySelector<HTMLElement>('#tilt-status')!
   const orientation = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {
     requestPermission?: () => Promise<string>
@@ -74,6 +77,8 @@ export function setupTiltOptions() {
 
   function updateStatus() {
     toggle.disabled = quick.disabled = !canRead() || (!hasReadings && permission !== 'prompt')
+    calibration.disabled = !canRead() || !hasReadings || !toggle.checked
+    calibration.textContent = calibration.disabled ? 'Enable Tilt to calibrate' : 'Calibration'
     if (canRead() && hasReadings) {
       status.textContent = 'Motion readings are available.'
     } else if (supported && permission === 'prompt') {

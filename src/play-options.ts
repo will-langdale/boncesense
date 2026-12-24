@@ -36,6 +36,7 @@ export function setupPlayOptions(dialog: HTMLDialogElement) {
   for (const id of ['#open-options', '#round-options', '#results-options']) {
     document.querySelector(id)!.addEventListener('click', () => {
       reset.hidden = id !== '#open-options'
+      document.querySelector<HTMLButtonElement>('#open-calibration')!.hidden = id === '#round-options'
       resetStatus.hidden = true
       dialog.showModal()
     })

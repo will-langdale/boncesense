@@ -1,3 +1,5 @@
+import { setupCalibration } from './calibration'
+import { gestures, gestureArt } from './gestures'
 import { sampleLine } from './banter'
 import { createBoard } from './board'
 import { bonce, moods } from './bonce'
@@ -207,7 +209,8 @@ class Round extends Phaser.Scene {
       lock?: (orientation: 'landscape') => Promise<void>
     }) | undefined
 
-    const landscapePlay = () => setup.hidden && !finished && playOptions.landscape.checked
+    let calibrating = false
+    const landscapePlay = () => setup.hidden && (calibrating || !finished) && playOptions.landscape.checked
     const canLockOrientation = () => landscapePlay() && Boolean(document.fullscreenElement)
 
     async function updateOrientationLock() {
@@ -251,7 +254,7 @@ class Round extends Phaser.Scene {
     }
 
     function advance(correct: boolean) {
-      if (!round || !setup.hidden || starting || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
+      if (calibrating || !round || !setup.hidden || starting || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       if (finished) {
         if (correct) startRound(words)
         else {
@@ -276,7 +279,16 @@ class Round extends Phaser.Scene {
     }
 
     const orientation = matchMedia('(orientation: portrait)')
+    const calibration = setupCalibration(tiltOptions, board, audio, running => {
+      calibrating = running
+      setup.hidden = running || finished
+      report.hidden = running || !finished
+      audio.menu(false)
+      if (running) void audio.unlock()
+      updateLandscape()
+    }, () => audio.menu(!finished))
     const placeTools = () => {
+      if (calibrating) calibration.align(this.game.canvas.getBoundingClientRect())
       const button = tools
       if (button.hidden) return
       const bounds = this.game.canvas.getBoundingClientRect()
@@ -293,17 +305,17 @@ class Round extends Phaser.Scene {
       const sideways = orientation.matches && landscapePlay()
       const portrait = orientation.matches && !sideways
       const boardHeight = portrait ? 1050 : 540
-      tools.hidden = !round || !setup.hidden || finished
-      resultsOptions.hidden = !setup.hidden || !finished
+      tools.hidden = calibrating || !round || !setup.hidden || finished
+      resultsOptions.hidden = calibrating || !setup.hidden || !finished
       document.body.classList.toggle('sideways-round', sideways)
       if (tools.hidden && drawer.open) drawer.close()
-      const buttonsVisible = !starting && !finished && !tiltOptions.active
+      const buttonsVisible = !calibrating && !starting && !finished && !tiltOptions.active
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
       this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
       // Phaser uses the same camera transform for rendering and pointer hit testing.
       this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
-      board.layout(portrait, buttonsVisible, finished)
+      board.layout(portrait, buttonsVisible, finished && !calibrating)
       placeTools()
     }
     layout()
@@ -358,7 +370,7 @@ class Round extends Phaser.Scene {
     }
     tiltOptions.toggle.addEventListener('change', updateTilt)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || !setup.hidden || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
+      if (calibrating || event.defaultPrevented || event.repeat || !setup.hidden || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       advance(event.key === 'ArrowRight')
@@ -384,7 +396,7 @@ class Round extends Phaser.Scene {
         tiltOptions.setHasReadings(Boolean(reading))
         if (round && !finished) layout()
       }
-      if (facingUp === undefined || (!round && !countdown) || finished || exitPromptAt !== undefined ||
+      if (calibrating || facingUp === undefined || (!round && !countdown) || finished || exitPromptAt !== undefined ||
           !setup.hidden || !tiltOptions.active || drawer.open || tiltOptions.dialog.open) return
       const correct = tilt.sampleFacingUp(facingUp, now)
       if (round && correct !== undefined) advance(correct)
@@ -436,6 +448,7 @@ class Round extends Phaser.Scene {
     })
     window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      calibration.destroy()
       active = false
       tools.hidden = resultsOptions.hidden = true
       drawer.removeEventListener('close', resumeTilt)
@@ -575,4 +588,13 @@ new Phaser.Game({
   type: Phaser.CANVAS, parent: 'game', width: 960, height: 540,
   transparent: true, scene: Round,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }
+})
+
+const guide = document.querySelector<HTMLDialogElement>('#guide')!
+guide.querySelector('.moves')!.innerHTML = (Object.keys(gestures) as (keyof typeof gestures)[])
+  .map(move => `<figure>${gestureArt(move)}<figcaption>${gestures[move]}</figcaption></figure>`)
+  .join('')
+document.querySelector('#open-guide')!.addEventListener('click', () => {
+  guide.showModal()
+  guide.scrollTop = 0
 })

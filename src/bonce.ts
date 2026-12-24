@@ -12,7 +12,11 @@ const faces = {
 export type Mood = keyof typeof faces
 export const moods = Object.keys(faces) as Mood[]
 
+// Inline SVG references resolve across the entire document, including hidden dialogs.
+let nextMouth = 0
+
 export function bonce(mood: Mood) {
+  const mouth = `bonce-mouth-${++nextMouth}`
   const head = 'M31 75C8 17 80 -10 98 43Q110 41 122 43C148 -13 214 24 189 76C237 128 182 153 110 153C35 153 -16 125 31 75Z'
   const cap = 'M52 31Q69 -13 131 -5Q165 -1 178 37L163 38Q122 20 75 44L50 48Q-2 53 -7 37Q20 32 52 31Z'
   const worried = mood === 'sweat' || mood === 'panic'
@@ -21,7 +25,7 @@ export function bonce(mood: Mood) {
     const pupil = mood === 'streak' ? '<path fill="#ffea30" d="M0 -24 7 -8 24 -7 11 5 15 22 0 13 -15 22 -11 5 -24 -7 -7 -8Z"/>'
       : mood === 'flat' ? '<path d="M-11 -11 11 11M10 -13 -11 13"/>'
       : mood === 'cheer' || mood === 'best' ? '<path d="M-17 -10 13 2 -17 11" fill="none" stroke-width="8"/>'
-      : `<g transform="translate(${cool ? -7 * direction : 4} ${mood === 'pass' ? -12 : 4}) scale(${worried ? .47 : 1})"><circle r="12"/><circle cx="3" cy="4" r="3" stroke="none" fill="white"/></g>`
+      : `<g class="pupil" style="--direction:${direction}" transform="translate(${cool ? -7 * direction : 4} ${mood === 'pass' ? -12 : 4}) scale(${worried ? .47 : 1})"><circle r="12"/><circle cx="3" cy="4" r="3" stroke="none" fill="white"/></g>`
     return `<g transform="translate(${x} 58) scale(${direction} 1)">
       <circle r="31" fill="#fffee5"/>${pupil}
       ${cool ? `<g transform="rotate(${direction === 1 ? 16 : -8})"><path fill="#88e91a" d="M-33 1a33 32 0 0 1 66 0Z"/><path d="M-17 -9Q-7 -13 9 -10" stroke-width="3" fill="none"/></g>` : ''}
@@ -46,8 +50,8 @@ export function bonce(mood: Mood) {
       <path d="M104 81l-2 -3m14 3 3 -3M26 88l9 9m-9 0 10 -11M186 87l6 2" stroke-width="4"/>
       <path d="M164 25Q178 25 174 40M175 29Q188 33 182 45" stroke-width="7" fill="none"/>
       <path d="M164 25Q178 25 174 40M175 29Q188 33 182 45" stroke-width="3" stroke="#fff" fill="none"/>
-      <clipPath id="mouth"><path d="${faces[mood]}"/></clipPath>
-      <g clip-path="url(#mouth)"><rect width="220" height="155" fill="#210e20"/>
+      <clipPath id="${mouth}"><path d="${faces[mood]}"/></clipPath>
+      <g clip-path="url(#${mouth})"><rect width="220" height="155" fill="#210e20"/>
         <path fill="#ff467e" d="M61 144Q75 117 106 123Q141 110 156 146V160H61Z" stroke-width="3"/>
         ${mood === 'panic' ? '' : '<path fill="white" stroke-width="3" d="M58 87V108Q105 135 163 106V82Z"/><path d="M124 101L125 119L143 114L141 100" fill="#ffda23" stroke-width="3"/>'}
       </g>
