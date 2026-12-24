@@ -1,9 +1,14 @@
-@import '@fontsource/luckiest-guy/latin-400.css';
+/* Ship both faces with the first paint, including on a cold connection. */
+@font-face {
+  font-family: 'Luckiest Guy';
+  src: url('@fontsource/luckiest-guy/files/luckiest-guy-latin-400-normal.woff2?inline') format('woff2');
+  font-display: block;
+}
 @font-face {
   font-family: Nunito;
-  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2');
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?inline') format('woff2');
   font-weight: 200 1000;
-  font-display: swap;
+  font-display: block;
 }
 :root {
   --ink: #100c17;
@@ -202,15 +207,52 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
   pointer-events: none;
 }
 
-#loading:not([hidden]) {
+#loading {
   position: fixed; inset: 0; z-index: 20; display: grid; place-content: center;
-  text-align: center; gap: 1rem; color: var(--paper); background: #5420a1;
+  justify-items: center; overflow: hidden; color: var(--paper);
+  font-size: min(4.4vw, 4.45dvh, 21px);
+  background: radial-gradient(#21074155 1.4px, transparent 1.6px) 0 0 / 9px 9px,
+    radial-gradient(ellipse at center, #9843fc, #5420a1 50%, #251144);
+}
+#loading::before {
+  content: ''; width: 19em; height: 9.5em; margin-bottom: -1.15em;
+  background: url('./soundcheck.svg?inline') center / contain no-repeat;
+  transform-origin: 50% 90%;
 }
 #loading strong {
-  transform: rotate(-4deg); background: var(--lime); color: var(--ink);
-  padding: .6em .5em .35em; box-shadow: 6px 6px var(--ink);
-  font: clamp(1.6rem, 8vw, 4rem)/1 var(--display);
+  position: relative; rotate: -3deg; background: var(--lime); color: var(--ink);
+  padding: .33em .38em .12em; border: .08em solid; border-radius: .13em;
+  box-shadow: .08em .1em #ff3986, .15em .18em var(--ink);
+  font: 2.65em/1 var(--display);
 }
+#loading span { font-weight: 900; text-shadow: 0 2px var(--ink) }
+.level-meter {
+  position: relative; width: 17em; height: 1.45em; margin: 1.9em 0 .7em;
+  border: .2em solid var(--ink); border-radius: .38em; background: #301756;
+  box-shadow: 0 .16em var(--ink), 0 0 0 .1em var(--paper); overflow: hidden;
+}
+.level-meter::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 85%, var(--ink) 85%) 0 0 / 5% 100%;
+}
+.level-meter progress {
+  display: block; width: 100%; height: 100%; border: none; appearance: none;
+  background: transparent; color: var(--lime);
+}
+.level-meter progress::-webkit-progress-bar { background: transparent }
+.level-meter progress::-webkit-progress-value { background: var(--lime) }
+.level-meter progress::-moz-progress-bar { background: var(--lime) }
+.level-meter progress:indeterminate { background: linear-gradient(90deg, var(--lime) 25%, transparent 25%) }
+@media (prefers-reduced-motion: no-preference) {
+  #loading::before { animation: soundcheck-bop .72s ease-in-out infinite alternate }
+  .level-meter progress:indeterminate { animation: meter-scan .9s ease-in-out infinite alternate }
+  .level-meter progress::-webkit-progress-value { transition: width .12s ease-out }
+}
+@keyframes soundcheck-bop {
+  from { transform: rotate(-4deg) }
+  to { transform: translateY(-4%) rotate(6deg) }
+}
+@keyframes meter-scan { to { transform: translateX(75%) } }
 
 #mascot svg + svg { visibility: hidden }
 .sparks {

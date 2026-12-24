@@ -180,7 +180,15 @@ class Round extends Phaser.Scene {
 
   create() {
     const files = import.meta.glob<string>('./audio/*.{wav,mp3}', { eager: true, query: '?url', import: 'default' })
-    const audio = setupRoundAudio(this, { muteMusic, muteEffects }, files)
+    const loading = document.querySelector<HTMLElement>('#loading')!
+    const meter = loading.querySelector('progress')!
+    // The scene is ready. Count the remaining samples, audio setup and tilt check.
+    meter.max = Object.keys(files).length + 3
+    meter.value = 1
+    const checked = () => {
+      if (meter.value < meter.max) meter.value++
+    }
+    const audio = setupRoundAudio(this, { muteMusic, muteEffects }, files, checked)
     syncMusicMute()
     syncEffectsMute()
     const game = this.game
@@ -460,10 +468,21 @@ class Round extends Phaser.Scene {
     tiltOptions.dialog.addEventListener('close', resumeTilt)
     resetHighScore.addEventListener('click', resetHighScoreFromMenu)
     form.addEventListener('submit', submit)
-    void Promise.all([audio.ready, tiltOptions.detectDuringLoading()]).then(() => {
+    const tiltReady = Promise.resolve(tiltOptions.detectDuringLoading()).then(checked)
+    void Promise.all([audio.ready, tiltReady]).then(() => {
       if (!active) return
-      document.querySelector('#loading')?.remove()
+      meter.value = meter.max
+      setup.inert = false
       start.disabled = false
+      loading.style.pointerEvents = 'none'
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        loading.remove()
+      } else {
+        const fade = loading.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 220, easing: 'ease-in', fill: 'forwards',
+        })
+        fade.onfinish = () => loading.remove()
+      }
     })
     window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {

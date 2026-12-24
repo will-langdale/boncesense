@@ -1,13 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background-color: #40187e">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#40187e">
   <title>Boncesense</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <div id="loading" role="status"><strong>🐸 Soundcheck!</strong><span>One, two, testing the swamp…</span></div>
+  <div id="loading" role="status">
+    <strong>Soundcheck!</strong>
+    <div class="level-meter">
+      <progress aria-label="Loading game"></progress>
+    </div>
+    <span>One, two, testing the swamp…</span>
+  </div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="gear" viewBox="0 0 24 24">
@@ -19,7 +26,7 @@
   <div class="art" aria-hidden="true"></div>
   <div id="wipe" aria-hidden="true"></div>
   <main id="game" aria-label="Boncesense guessing game">
-    <section id="setup" aria-labelledby="setup-title">
+    <section id="setup" aria-labelledby="setup-title" inert>
       <h1 id="setup-title" aria-label="Boncesense">
         <svg class="sparks" viewBox="0 0 600 180" aria-hidden="true" stroke="#100c17" stroke-width="6" stroke-linejoin="round">
           <g fill="#ffed3c">

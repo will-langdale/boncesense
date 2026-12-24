@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" stroke="#100c17" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A pair of lightning stickers flanks the headphones. -->
+  <g fill="#ffed3c">
+    <path d="M15 47 68 65 51 77 77 109 26 83 43 72Z"/>
+    <path d="M285 100 307 64 291 59 343 26 318 62 336 68Z"/>
+    <path fill="#ff76ab" d="M71 14 77 32 94 37 77 44 73 60 64 44 48 40 63 32Z"/>
+    <path fill="#ff76ab" d="M325 90 330 104 347 109 332 115 327 130 320 116 304 112 319 105Z"/>
+  </g>
+  <g transform="rotate(-5 180 100)">
+    <!-- White die-cut rim and padded headband -->
+    <path fill="#fff5db" stroke="#fff5db" stroke-width="16" d="M92 91C95-18 265-18 268 91Q291 107 272 147L247 148 214 168H143L111 144Q77 150 82 105Z"/>
+    <path fill="#ff76ab" d="M90 102C86-23 274-23 270 102H256C257 0 103 0 104 102Z"/>
+    <path fill="none" stroke="#fff5db" stroke-width="3" d="M110 50Q132 13 180 13"/>
+    <!-- Bonce -->
+    <path fill="#acff25" d="M110 102C89 40 149 25 171 64H190C213 21 270 49 249 102Q283 162 181 173Q76 164 110 102Z"/>
+    <path fill="#39c44b" stroke="none" d="M106 120Q134 164 208 148L251 122Q249 164 180 170Q109 164 106 120"/>
+    <circle fill="#fff5db" cx="140" cy="79" r="28"/>
+    <circle fill="#fff5db" cx="220" cy="79" r="28"/>
+    <path fill="none" stroke-width="7" d="m130 68 19 12-20 8m101-20-19 12 20 8"/>
+    <path d="m174 94-1-3m13 3 1-3m-68 9 7 6m-6 0 6-7" stroke-width="3"/>
+    <path fill="#100c17" d="M126 111Q179 127 236 106C225 157 148 164 126 111Z"/>
+    <path fill="#fff5db" stroke-width="3" d="M137 115Q181 126 226 111L221 124Q181 137 143 128Z"/>
+    <path fill="#ffed3c" stroke-width="3" d="m193 118 15-2 1 13-15 2Z"/>
+    <path fill="#ff467e" stroke="none" d="M161 142Q171 132 182 137Q198 131 204 139Q182 150 161 142Z"/>
+    <path fill="#ff3859" d="M128 46C137 4 218 13 237 59Q183 41 126 56Q88 59 78 43Q100 47 128 46Z"/>
+    <path fill="#100c17" d="M85 46Q145 42 174 35L141 52Q103 63 85 46Z"/>
+    <path fill="none" stroke="white" stroke-width="3" d="M145 33Q159 22 180 23"/>
+    <path fill="none" d="m199 44 4-7m6 9 4-6"/>
+    <!-- Ear pads -->
+    <g fill="#100c17">
+      <rect x="87" y="83" width="28" height="59" rx="12" transform="rotate(-9 101 112)"/>
+      <rect x="245" y="83" width="28" height="59" rx="12" transform="rotate(9 259 112)"/>
+    </g>
+    <path fill="#ff76ab" d="M96 89Q73 88 78 114T104 137ZM264 89Q287 88 282 114T256 137Z"/>
+    <path fill="none" stroke="#ffed3c" stroke-width="3" d="m104 90 7 41m145-41-7 41"/>
+  </g>
+</svg>

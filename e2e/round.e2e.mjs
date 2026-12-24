@@ -777,11 +777,29 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
     if (!route.request().url().includes('Croak')) return route.abort()
     // Leave croak requests pending until the game's timeout aborts them.
   })
+  // The soundcheck must be fully styled even before Phaser downloads.
+  const script = Promise.withResolvers()
+  await page.route('**/*.js', async route => {
+    await script.promise
+    await route.continue()
+  })
   const pending = page.waitForRequest(/Croak.*wav$/)
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'commit' })
+  const meter = page.getByRole('progressbar', { name: 'Loading game' })
+  await meter.waitFor()
+  assert.equal(await meter.evaluate(el => el.position), -1)
+  assert.ok(await page.evaluate(() =>
+    document.fonts.check('32px "Luckiest Guy"') && document.fonts.check('16px Nunito')))
+  assert.equal(await page.locator('#setup').evaluate(el => el.inert), true)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await page.locator('#loading').evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+  script.resolve()
   await pending
-  assert.equal(await page.locator('#loading').isVisible(), true)
+  await page.waitForFunction(() => document.querySelector('#loading progress')?.value > 1)
+  assert.ok(await meter.evaluate(el => el.position > 0 && el.position < 1))
   await page.clock.fastForward(5100)
+  await page.locator('#loading').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Start Game' }).tap()
   const card = page.locator('#game canvas')
   await page.waitForSelector('#game canvas[aria-label="3"]')
