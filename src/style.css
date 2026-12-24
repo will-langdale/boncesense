@@ -281,6 +281,13 @@ body.sideways-round #round-drawer {
 #round-drawer .quick-settings button { flex: 1 0 44% }
 #quick-landscape { flex-shrink: 0 }
 
+@media (orientation: landscape) and (max-height: 280px) {
+  #round-drawer { width: min(27rem, 90vw) }
+  #round-drawer .quick-settings :is(label, button) { flex-basis: 30% }
+  #round-drawer .quick-settings label { flex-wrap: nowrap }
+  #round-drawer .quick-settings input { flex-shrink: 0 }
+}
+
 dialog label:has(input:disabled) { opacity: .55 }
 dialog input[type=checkbox]:disabled { cursor: default }
 

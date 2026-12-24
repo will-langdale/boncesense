@@ -5,13 +5,19 @@ import croakUrl from './audio/Frog_Croak_Medium.wav?inline'
 import musicUrl from './audio/DavidKBD - 07 - Dancing Under the Palm Trees - Skank the Summer.ogg'
 import type Phaser from 'phaser'
 
-const preferenceKey = 'boncesense.sound-muted'
+const legacyMuteKey = 'boncesense.sound-muted'
+const musicMuteKey = 'boncesense.music-muted'
+const effectsMuteKey = 'boncesense.effects-muted'
 
 export const countdownCues = ['one', 'two', 'three'] as const
 
 type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'applause' | 'end'
 
-export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
+export function setupRoundAudio(
+  scene: Phaser.Scene,
+  { muteMusic, muteEffects }: { muteMusic: HTMLInputElement; muteEffects: HTMLInputElement },
+  files: Record<string, string>,
+) {
   const manager = scene.sound as Phaser.Sound.WebAudioSoundManager
   const context = manager.context
   const clock = createClock(manager)
@@ -21,7 +27,9 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   let disposed = false
 
   try {
-    toggle.checked = localStorage.getItem(preferenceKey) === 'true'
+    const legacyMute = localStorage.getItem(legacyMuteKey)
+    muteMusic.checked = (localStorage.getItem(musicMuteKey) ?? legacyMute) === 'true'
+    muteEffects.checked = (localStorage.getItem(effectsMuteKey) ?? legacyMute) === 'true'
   } catch {
     // The setting remains usable for this visit.
   }
@@ -96,8 +104,9 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   }
 
   async function unlock() {
-    if (disposed || toggle.checked || !context) return
-    if (inMenu && music.paused) void music.play().catch(() => {})
+    if (disposed) return
+    if (inMenu && !muteMusic.checked && music.paused) void music.play().catch(() => {})
+    if (muteEffects.checked || !context) return
     try {
       if (context.state !== 'running') await context.resume()
     } catch {
@@ -105,28 +114,37 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     }
   }
 
-  function changeMute() {
+  function saveMute(key: string, checked: boolean) {
     try {
-      localStorage.setItem(preferenceKey, String(toggle.checked))
+      localStorage.setItem(key, String(checked))
     } catch {
       // Private browsing can restrict storage.
     }
-    if (toggle.checked) {
-      music.pause()
-      stop()
-    }
+  }
+
+  function changeMusicMute() {
+    saveMute(musicMuteKey, muteMusic.checked)
+    if (muteMusic.checked) music.pause()
+    else if (inMenu) void music.play().catch(() => {})
+  }
+
+  function changeEffectsMute() {
+    saveMute(effectsMuteKey, muteEffects.checked)
+    if (muteEffects.checked) stop()
     else void unlock()
   }
+
   async function click(event: MouseEvent) {
     const button = event.target instanceof Element && event.target.closest('button')
     await unlock()
-    if (button && !disposed && !toggle.checked && context?.state === 'running') {
+    if (button && !disposed && !muteEffects.checked && context?.state === 'running') {
       hit('soft_click_01', .16, 0)
     }
   }
   window.addEventListener('click', click)
   window.addEventListener('keydown', unlock)
-  toggle.addEventListener('change', changeMute)
+  muteMusic.addEventListener('change', changeMusicMute)
+  muteEffects.addEventListener('change', changeEffectsMute)
 
   function hit(key: string, volume: number, pitch: number, curve: number[] = [], delay = 0) {
     if (!cache.exists(key)) return
@@ -159,11 +177,11 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
   }
 
   function syncClock(remainingMs: number) {
-    if (!disposed && !toggle.checked) clock.sync(remainingMs)
+    if (!disposed && !muteEffects.checked) clock.sync(remainingMs)
   }
 
   function play(cue: Cue) {
-    if (disposed || toggle.checked || context?.state !== 'running') return
+    if (disposed || muteEffects.checked || context?.state !== 'running') return
     stopVoices()
     if (cue === 'correct') hit('notification_01', .21, 0, [], .045)
     if (cue === 'pass' || cue === 'confused' || cue === 'angry') {
@@ -207,7 +225,8 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
     window.removeEventListener('click', click)
     window.removeEventListener('keydown', unlock)
     controller.abort()
-    toggle.removeEventListener('change', changeMute)
+    muteMusic.removeEventListener('change', changeMusicMute)
+    muteEffects.removeEventListener('change', changeEffectsMute)
     stop()
   }
 

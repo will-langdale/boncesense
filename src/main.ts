@@ -63,8 +63,10 @@ function mirrorCheckbox(setting: HTMLInputElement, shortcut: string) {
 
 const tiltOptions = setupTiltOptions()
 mirrorCheckbox(tiltOptions.toggle, '#quick-tilt')
-const mute = document.querySelector<HTMLInputElement>('#sound-muted')!
-const syncMute = mirrorCheckbox(mute, '#quick-mute')
+const muteMusic = document.querySelector<HTMLInputElement>('#music-muted')!
+const muteEffects = document.querySelector<HTMLInputElement>('#sound-muted')!
+const syncMusicMute = mirrorCheckbox(muteMusic, '#quick-mute-music')
+const syncEffectsMute = mirrorCheckbox(muteEffects, '#quick-mute-effects')
 const playOptions = setupPlayOptions(tiltOptions.dialog)
 mirrorCheckbox(playOptions.landscape, '#quick-landscape')
 const setup = document.querySelector<HTMLElement>('#setup')!
@@ -177,8 +179,9 @@ class Round extends Phaser.Scene {
 
   create() {
     const files = import.meta.glob<string>('./audio/*.{wav,mp3}', { eager: true, query: '?url', import: 'default' })
-    const audio = setupRoundAudio(this, mute, files)
-    syncMute()
+    const audio = setupRoundAudio(this, { muteMusic, muteEffects }, files)
+    syncMusicMute()
+    syncEffectsMute()
     const board = createBoard(this, advance)
     const report = document.querySelector<HTMLElement>('#report')!
     const reportTitle = report.querySelector<HTMLElement>('#report-title')!
