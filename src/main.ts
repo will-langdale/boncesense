@@ -256,7 +256,7 @@ class Round extends Phaser.Scene {
     function advance(correct: boolean) {
       if (calibrating || !round || !setup.hidden || starting || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       if (finished) {
-        if (correct) void startRound(words)
+        if (correct) startRound(words)
         else {
           returnToSetup()
         }
@@ -378,7 +378,7 @@ class Round extends Phaser.Scene {
     const submit = (event: SubmitEvent) => {
       event.preventDefault()
       if (start.disabled) return
-      void startRound(selected.words[difficulty.value as Difficulty])
+      startRound(selected.words[difficulty.value as Difficulty])
     }
 
     function sampleTilt(facingUp: number | undefined, now: number, source: 'orientation' | 'motion') {
@@ -441,7 +441,7 @@ class Round extends Phaser.Scene {
     tiltOptions.dialog.addEventListener('close', resumeTilt)
     resetHighScore.addEventListener('click', resetHighScoreFromMenu)
     form.addEventListener('submit', submit)
-    void audio.ready.then(() => {
+    void Promise.all([audio.ready, tiltOptions.detectDuringLoading()]).then(() => {
       if (!active) return
       document.querySelector('#loading')?.remove()
       start.disabled = false
@@ -478,15 +478,13 @@ class Round extends Phaser.Scene {
       audio.destroy()
     })
 
-    async function startRound(deck: readonly string[]) {
+    function startRound(deck: readonly string[]) {
       starting = true
       start.disabled = true
       passes = 0
       audio.menu(false)
       const audioReady = audio.unlock()
-      const access = tiltOptions.requestSavedAccess()
-      if (access) await access
-      if (!active) return
+      void tiltOptions.requestAccess()
 
       audio.stop()
       words = deck

@@ -13,7 +13,6 @@ test('calibration advances only by time and exports both sensor streams', async 
   page.setDefaultTimeout(5000)
   await page.clock.install()
   await page.addInitScript(() => {
-    DeviceOrientationEvent.requestPermission = async () => window.permission ?? 'denied'
     window.clockStarts = 0
     window.notifications = 0
     window.effects = 0
@@ -36,14 +35,8 @@ test('calibration advances only by time and exports both sensor streams', async 
   await page.click('#open-options')
   const open = page.locator('#open-calibration')
   assert.ok(await open.isDisabled())
-  await page.click('#motion-access')
-  assert.ok(await open.isDisabled())
-  await page.evaluate(() => { window.permission = 'granted' })
-  await page.click('#motion-access')
   await page.evaluate(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 })))
-  assert.ok(await open.isDisabled())
-  await page.check('#tilt-enabled')
-  await page.check('#landscape-enabled')
+  assert.ok(await open.isEnabled())
   const gap = await open.evaluate(button =>
     document.querySelector('#sound-muted').getBoundingClientRect().top - button.getBoundingClientRect().bottom)
   assert.ok(gap >= 14)

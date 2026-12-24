@@ -53,7 +53,6 @@ export function setupTiltOptions() {
   const toggle = document.querySelector<HTMLInputElement>('#tilt-enabled')!
   const quick = document.querySelector<HTMLInputElement>('#quick-tilt')!
   const calibration = document.querySelector<HTMLButtonElement>('#open-calibration')!
-  const allow = document.querySelector<HTMLButtonElement>('#motion-access')!
   const status = document.querySelector<HTMLElement>('#tilt-status')!
   const orientation = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {
     requestPermission?: () => Promise<string>
@@ -62,79 +61,87 @@ export function setupTiltOptions() {
     requestPermission?: () => Promise<string>
   }) | undefined
   const permissionSource = orientation?.requestPermission ? orientation : motion
-  let permission = permissionSource?.requestPermission ? 'prompt' : 'granted'
+  const requestPermission = permissionSource?.requestPermission?.bind(permissionSource)
+  let permission: 'prompt' | 'requesting' | 'granted' | 'denied' = requestPermission ? 'prompt' : 'granted'
   let hasReadings = false
-  let pending: Promise<void> | undefined
+  let finishDetection: (() => void) | undefined
 
   try {
-    toggle.checked = localStorage.getItem(preferenceKey) === 'true'
+    toggle.checked = localStorage.getItem(preferenceKey) !== 'false'
   } catch {
     // The setting remains usable for this visit.
   }
 
   const supported = Boolean(orientation || motion) && window.isSecureContext
-  const canRead = () => supported && permission === 'granted'
+  const canRead = () => supported && (permission === 'granted' || permission === 'prompt')
 
   function updateStatus() {
-    toggle.disabled = quick.disabled = !canRead() || !hasReadings
-    calibration.disabled = toggle.disabled || !toggle.checked
+    toggle.disabled = quick.disabled = !canRead() || (!hasReadings && permission !== 'prompt')
+    calibration.disabled = !canRead() || !hasReadings || !toggle.checked
     calibration.textContent = calibration.disabled ? 'Enable Tilt to calibrate' : 'Calibration'
-    allow.hidden = !supported || !permissionSource?.requestPermission || permission === 'granted'
-    allow.disabled = Boolean(pending)
-    if (!supported || permission === 'denied') {
-      status.textContent = 'Motion access is unavailable. Use the buttons or arrow keys.'
-    } else if (permission === 'prompt') {
-      status.textContent = 'Allow motion access to check whether Tilt is available.'
-    } else if (hasReadings) {
+    if (canRead() && hasReadings) {
       status.textContent = 'Motion readings are available.'
-    } else if (location.protocol === 'file:') {
-      status.textContent = 'Waiting for motion readings. If none arrive, open the game on an HTTPS site to test Tilt.'
+    } else if (supported && permission === 'prompt') {
+      status.textContent = toggle.checked
+        ? 'Your browser may ask for motion access when you start the game.'
+        : 'Tilt is off. Turning it on may ask for motion access.'
+    } else if (finishDetection || permission === 'requesting') {
+      status.textContent = 'Checking for motion readings…'
     } else {
-      status.textContent = 'Waiting for motion readings. Move the phone gently to check availability.'
+      status.textContent = 'Tilt is unavailable. Use the buttons or arrow keys. On a phone, check motion permissions and reload to try again.'
     }
     for (const checkbox of [toggle, quick]) {
       checkbox.closest('label')!.title = toggle.disabled ? status.textContent : ''
     }
   }
 
-  function requestAccess() {
-    if (!supported || !permissionSource?.requestPermission || permission === 'granted') return
-    if (pending) return pending
-    pending = (async () => {
-      try {
-        permission = await permissionSource.requestPermission!()
-      } catch {
-        permission = 'denied'
-      }
-    })()
+  async function requestAccess() {
+    if (!requestPermission || !supported || !toggle.checked || hasReadings || permission !== 'prompt') return
+    permission = 'requesting'
     updateStatus()
-    void pending.then(() => {
-      pending = undefined
-      updateStatus()
-    })
-    return pending
+    try {
+      permission = await requestPermission() === 'granted' ? 'granted' : 'denied'
+    } catch {
+      permission = 'denied'
+    }
+    updateStatus()
   }
 
-  allow.addEventListener('click', requestAccess)
   toggle.addEventListener('change', () => {
-    updateStatus()
     try {
       localStorage.setItem(preferenceKey, String(toggle.checked))
     } catch {
       // The setting remains usable for this visit.
     }
+    updateStatus()
+    void requestAccess()
   })
   updateStatus()
 
   return {
     dialog,
-    requestSavedAccess: () => toggle.checked && permission === 'prompt' ? requestAccess() : undefined,
+    requestAccess,
+    detectDuringLoading() {
+      if (!supported || !toggle.checked || hasReadings || permission !== 'granted') return
+      return new Promise<void>(resolve => {
+        const finish = () => {
+          window.clearTimeout(timer)
+          finishDetection = undefined
+          updateStatus()
+          resolve()
+        }
+        const timer = window.setTimeout(finish, 1200)
+        finishDetection = finish
+        updateStatus()
+      })
+    },
     canRead,
     toggle,
     setHasReadings(available: boolean) {
       if (hasReadings === available) return
       hasReadings = available
-      updateStatus()
+      if (available && finishDetection) finishDetection()
+      else updateStatus()
     },
     get active() {
       return toggle.checked && hasReadings && canRead()
