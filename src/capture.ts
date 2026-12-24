@@ -20,6 +20,7 @@ function screenState() {
     type: screen.orientation?.type ?? null,
     angleDeg: screen.orientation?.angle ?? window.orientation ?? null,
     width: innerWidth, height: innerHeight,
+    boardRotated: document.body.classList.contains('sideways-round'),
   }
 }
 

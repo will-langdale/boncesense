@@ -14,16 +14,32 @@ test('calibration advances only by time and exports both sensor streams', async 
   await page.clock.install()
   await page.addInitScript(() => {
     DeviceOrientationEvent.requestPermission = async () => window.permission ?? 'denied'
+    window.clockStarts = 0
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) window.clockStarts++
+      return start.apply(this, args)
+    }
   })
   await page.goto(server.resolvedUrls.local[0])
   await page.click('#open-options')
-  await page.click('#open-calibration')
-  await page.click('#capture-action')
-  assert.match(await page.textContent('#capture-status'), /unavailable/)
+  const open = page.locator('#open-calibration')
+  assert.ok(await open.isDisabled())
+  await page.click('#motion-access')
+  assert.ok(await open.isDisabled())
   await page.evaluate(() => { window.permission = 'granted' })
+  await page.click('#motion-access')
+  await page.evaluate(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 })))
+  assert.ok(await open.isDisabled())
+  await page.check('#tilt-enabled')
+  await page.check('#landscape-enabled')
+  await open.click()
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 2000)))
   await page.click('#capture-action')
   await page.clock.fastForward(3000)
+  assert.ok(await page.locator('body.sideways-round').count())
+  assert.ok(await page.locator('#game canvas').isVisible())
+  assert.equal(await page.textContent('#capture-status'), 'TIME LEFT  50s · Move 1 / 10 · 5s')
   const moves = ['nod', 'pass', 'nod', 'pass', 'clues', 'annoyed', 'clues', 'annoyed', 'pass', 'nod']
   for (const [index, move] of moves.entries()) {
     await page.evaluate(() => {
@@ -33,12 +49,16 @@ test('calibration advances only by time and exports both sensor streams', async 
         accelerationIncludingGravity: { x: 0, y: 9.8, z: 0 },
       }))
     })
+    if (index === 2) await page.setViewportSize({ width: 667, height: 375 })
     await page.clock.fastForward(4999)
+    assert.equal(await page.textContent('#capture-status'), `TIME LEFT  ${46 - index * 5}s · Move ${index + 1} / 10 · 1s`)
     await page.evaluate(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 140, gamma: 0 })))
     assert.equal(await page.locator('#capture-card .' + move).count(), 1)
     assert.match(await page.textContent('#capture-status'), new RegExp('Move ' + (index + 1) + ' /'))
     await page.clock.fastForward(1)
   }
+  assert.equal(await page.evaluate(() => window.clockStarts), 3)
+  assert.equal(await page.locator('body.sideways-round').count(), 0)
   const download = page.waitForEvent('download')
   await page.click('#capture-action')
   const report = JSON.parse(await readFile(await (await download).path(), 'utf8'))

@@ -2,7 +2,17 @@ import { capture, prompts, windowMs } from './capture'
 import { gestureArt } from './gestures'
 import type { setupTiltOptions } from './tilt'
 
-export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
+import type { createBoard } from './board'
+import { countdownCues, type setupRoundAudio } from './round-audio'
+
+export function setupCalibration(
+  tilt: ReturnType<typeof setupTiltOptions>,
+  board: ReturnType<typeof createBoard>,
+  audio: ReturnType<typeof setupRoundAudio>,
+  setPlaying: (playing: boolean) => void,
+) {
+  const listeners = new AbortController()
+  const open = document.querySelector<HTMLButtonElement>('#open-calibration')!
   const dialog = document.querySelector<HTMLDialogElement>('#calibration')!
   const card = dialog.querySelector<HTMLElement>('#capture-card')!
   const status = dialog.querySelector<HTMLElement>('#capture-status')!
@@ -13,7 +23,12 @@ export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
   let url: string | undefined
 
   function stop() {
-    session?.abort()
+    if (session) {
+      session.abort()
+      dialog.classList.remove('recording')
+      dialog.removeAttribute('style')
+      setPlaying(false)
+    }
     session = undefined
     clearTimeout(timer)
     if (url) URL.revokeObjectURL(url)
@@ -36,6 +51,7 @@ export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
 
   function finish(recording: ReturnType<typeof capture>) {
     stop()
+    audio.play('end')
     const report = recording.report()
     const { orientation, rotation, gravity } = report.validReadings
     if (!orientation && !rotation && !gravity) {
@@ -51,19 +67,24 @@ export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
     action.focus()
   }
 
-  async function start() {
+  function start() {
     if (session) return
-    session = new AbortController()
-    const { signal } = session
-    action.hidden = true
-    close.textContent = 'Cancel'
-    await tilt.requestAccess()
-    if (signal.aborted || !dialog.open) return
-    if (!tilt.canRead()) {
-      intro('Motion access unavailable. Use HTTPS on a phone and allow motion in browser settings.')
+    if (!tilt.active) {
+      intro('Motion readings unavailable. Close this panel and enable Tilt in Options.')
       return
     }
+    session = new AbortController()
+    const { signal } = session
+    tilt.dialog.close()
+    action.hidden = true
+    close.textContent = 'Cancel'
+    card.replaceChildren()
     status.textContent = ''
+    dialog.classList.add('recording')
+    dialog.scrollTop = 0
+    setPlaying(true)
+    close.focus()
+    let beat = 0
     const startAt = performance.now() + 3000
     let recording: ReturnType<typeof capture>
     let current = -1
@@ -71,8 +92,13 @@ export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
       if (!dialog.open || signal.aborted) return
       const now = performance.now()
       if (now < startAt) {
-        card.innerHTML = `<h2>Hold upright</h2><p>Phone on your forehead, screen facing your friends.</p>`
-        status.textContent = `Get ready… ${Math.ceil((startAt - now) / 1000)}`
+        const seconds = Math.ceil((startAt - now) / 1000)
+        if (beat !== seconds) {
+          beat = seconds
+          board.show(String(seconds), 'GET READY', 'Hold your phone upright')
+          board.react(seconds === 3 ? 'smug' : seconds === 2 ? 'smile' : 'cheer')
+          audio.play(countdownCues[seconds - 1])
+        }
         timer = window.setTimeout(tick, Math.min(1000, startAt - now))
         return
       }
@@ -82,7 +108,10 @@ export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
         return
       }
       if (index !== current) {
-        if (!index) recording = capture(now, signal)
+        if (!index) {
+          recording = capture(now, signal)
+          audio.play('start')
+        }
         recording.boundary(index)
         if (index === prompts.length) return finish(recording)
         current = index
@@ -91,7 +120,15 @@ export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
         dialog.scrollTop = 0
       }
       const left = (index + 1) * windowMs + startAt - now
-      status.textContent = `Move ${index + 1} / ${prompts.length} · ${Math.ceil(left / 1000)}s`
+      const remaining = startAt + prompts.length * windowMs - now
+      const seconds = Math.ceil(remaining / 1000)
+      const footer = `Move ${index + 1} / ${prompts.length} · ${Math.ceil(left / 1000)}s`
+      const total = 'TIME LEFT  ' + seconds + 's'
+      audio.syncClock(remaining)
+      board.react(seconds <= 3 ? 'panic' : seconds <= 10 ? 'sweat' : 'smug')
+      board.show(prompts[index][3], total, footer, seconds <= 10, true)
+      const announcement = total + ' · ' + footer
+      if (status.textContent !== announcement) status.textContent = announcement
       timer = window.setTimeout(tick, Math.min(left, 250))
     }
     tick()
@@ -104,12 +141,34 @@ export function setupCalibration(tilt: ReturnType<typeof setupTiltOptions>) {
     link.download = `boncesense-calibration-${Date.now()}.json`
     link.click()
   }
-  document.querySelector('#open-calibration')!.addEventListener('click', () => {
+  const { signal } = listeners
+  open.addEventListener('click', () => {
+    if (!tilt.active) return
     intro()
     dialog.showModal()
-  })
-  dialog.addEventListener('close', stop)
+  }, { signal })
+  dialog.addEventListener('close', stop, { signal })
   document.addEventListener('visibilitychange', () => {
     if (session && document.hidden) intro('Test interrupted. Keep this tab open and try again.')
-  })
+  }, { signal })
+
+  return {
+    align(bounds: DOMRect) {
+      // Match the Phaser camera, including its quarter turn on locked phones.
+      const sideways = document.body.classList.contains('sideways-round')
+      const width = sideways ? bounds.height : bounds.width
+      const height = sideways ? bounds.width : bounds.height
+      dialog.classList.toggle('tall', height > width)
+      Object.assign(dialog.style, {
+        left: `${bounds.left + bounds.width / 2}px`, top: `${bounds.top + bounds.height / 2}px`,
+        width: `${width}px`, height: `${height}px`,
+      })
+    },
+    destroy() {
+      listeners.abort()
+      action.onclick = null
+      stop()
+      dialog.close()
+    },
+  }
 }
