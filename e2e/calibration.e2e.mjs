@@ -15,9 +15,17 @@ test('calibration advances only by time and exports both sensor streams', async 
   await page.addInitScript(() => {
     DeviceOrientationEvent.requestPermission = async () => window.permission ?? 'denied'
     window.clockStarts = 0
+    window.effects = 0
+    window.menuStarts = 0
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      window.menuStarts++
+      return play.call(this)
+    }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       if (this.loop) window.clockStarts++
+      else window.effects++
       return start.apply(this, args)
     }
   })
@@ -55,7 +63,16 @@ test('calibration advances only by time and exports both sensor streams', async 
     await page.evaluate(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 140, gamma: 0 })))
     assert.equal(await page.locator('#capture-card .' + move).count(), 1)
     assert.match(await page.textContent('#capture-status'), new RegExp('Move ' + (index + 1) + ' /'))
+    if (move === 'clues') {
+      assert.ok(await page.locator('#capture-card clipPath').evaluate(clip =>
+        document.getElementById(clip.id) === clip &&
+        clip.nextElementSibling.getAttribute('clip-path') === `url(#${clip.id})`))
+    }
+    const before = await page.evaluate(() => [window.effects, window.menuStarts])
     await page.clock.fastForward(1)
+    if (index === moves.length - 1) {
+      assert.deepEqual(await page.evaluate(() => [window.effects, window.menuStarts]), [before[0] + 1, before[1]])
+    }
   }
   assert.equal(await page.evaluate(() => window.clockStarts), 3)
   assert.equal(await page.locator('body.sideways-round').count(), 0)

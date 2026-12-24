@@ -10,6 +10,7 @@ export function setupCalibration(
   board: ReturnType<typeof createBoard>,
   audio: ReturnType<typeof setupRoundAudio>,
   setPlaying: (playing: boolean) => void,
+  resumeMenu: () => void,
 ) {
   const listeners = new AbortController()
   const open = document.querySelector<HTMLButtonElement>('#open-calibration')!
@@ -40,7 +41,7 @@ export function setupCalibration(
     stop()
     card.innerHTML = `<h2>Calibration</h2>
       <p>Help Bonce tell a nod from a wobble. This test won’t change your settings or score.</p>
-      <p>Phone on your forehead, screen facing your friends. Have a friend read each move aloud. Do it once, then return upright.</p>
+      <p>Phone on your forehead, screen facing your friends. Have a friend read each move aloud. <strong>Do each move once, then return upright.</strong> Wait for the next card. Moves won’t trigger feedback.</p>
       <p>After a 3-second countdown, you’ll get 10 moves, 5 seconds each. We record motion, screen orientation and browser details for 50 seconds. Only you can share the file.</p>`
     status.textContent = message
     action.hidden = false
@@ -51,13 +52,13 @@ export function setupCalibration(
 
   function finish(recording: ReturnType<typeof capture>) {
     stop()
-    audio.play('end')
     const report = recording.report()
     const { orientation, rotation, gravity } = report.validReadings
     if (!orientation && !rotation && !gravity) {
       intro('No usable motion readings. Check motion access on your phone and try again.')
       return
     }
+    audio.play('applause')
     url = URL.createObjectURL(new Blob([JSON.stringify(report)], { type: 'application/json' }))
     card.innerHTML = `<h2>All done!</h2><p>Save the JSON and send it to the person who asked you to test.</p>`
     status.textContent = `Complete readings — orientation: ${orientation || 'missing'}, rotation rate: ${rotation || 'missing'}, gravity included: ${gravity || 'missing'}.`
@@ -147,7 +148,10 @@ export function setupCalibration(
     intro()
     dialog.showModal()
   }, { signal })
-  dialog.addEventListener('close', stop, { signal })
+  dialog.addEventListener('close', () => {
+    stop()
+    resumeMenu()
+  }, { signal })
   document.addEventListener('visibilitychange', () => {
     if (session && document.hidden) intro('Test interrupted. Keep this tab open and try again.')
   }, { signal })

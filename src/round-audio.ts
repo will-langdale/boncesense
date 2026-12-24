@@ -6,7 +6,7 @@ const preferenceKey = 'boncesense.sound-muted'
 
 export const countdownCues = ['one', 'two', 'three'] as const
 
-type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'end'
+type Cue = typeof countdownCues[number] | 'start' | 'correct' | 'pass' | 'confused' | 'angry' | 'applause' | 'end'
 
 export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, files: Record<string, string>) {
   const manager = scene.sound as Phaser.Sound.WebAudioSoundManager
@@ -177,6 +177,7 @@ export function setupRoundAudio(scene: Phaser.Scene, toggle: HTMLInputElement, f
       case 'angry':
         hit('Frog_Jump_02_Heavy', .4, -200)
         return croak(-350, [160, -100, 160, -100, 160, -180], .5)
+      case 'applause': return hit('Applause', .48, 0)
       case 'end':
         hit('Victory', .30, 0, [], .18)
         hit('Applause', .48, 0, [], .35)

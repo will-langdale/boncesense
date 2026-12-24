@@ -283,10 +283,10 @@ class Round extends Phaser.Scene {
       calibrating = running
       setup.hidden = running || finished
       report.hidden = running || !finished
-      audio.menu(!running && !finished)
+      audio.menu(false)
       if (running) void audio.unlock()
       updateLandscape()
-    })
+    }, () => audio.menu(!finished))
     const placeTools = () => {
       if (calibrating) calibration.align(this.game.canvas.getBoundingClientRect())
       const button = tools
