@@ -384,3 +384,51 @@ dialog input[type=checkbox]:disabled { cursor: default }
   padding: 5px; font: clamp(.95rem, 3.5vw, 1.3rem)/1 var(--display);
   box-shadow: inset 0 3px #ffffff88, 0 3px var(--ink);
 }
+
+#open-guide {
+  position: fixed; top: 14px; left: 16px; height: 46px;
+  border-radius: 50px; background: #ffef29;
+}
+@media (max-height: 540px), (max-width: 460px) {
+  #open-guide { top: 6px; left: 6px; padding-inline: 10px }
+}
+#guide { width: min(95vw, 540px); padding: 0 16px 18px }
+#guide form {
+  position: sticky; top: 0; z-index: 1; background: var(--paper);
+  align-items: center; justify-content: space-between; padding: 12px 0;
+}
+#guide h2 { font-size: clamp(24px, 7vw, 34px); margin: 0 }
+#guide button { flex: none }
+#guide p { margin-top: 0 }
+.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.moves figure {
+  background: white; border: 3px solid; border-radius: 12px; box-shadow: 2px 3px;
+  margin: 0; padding: 4px 6px 10px; text-align: center; font-weight: 950;
+}
+.gesture { width: 100%; max-width: 185px; display: block; margin: auto }
+.gesture-head { transform-origin: 91px 80px; transform: var(--pose) }
+.nod { --pose: rotate(38deg) }
+.pass { --pose: rotate(-38deg) }
+.annoyed { --pose: translateY(8px) }
+.clues { --pose: translateX(12px) skewY(4deg) }
+@media (prefers-reduced-motion: no-preference) {
+  .gesture-head { animation: demonstrate 1.4s steps(1) infinite }
+  .clues .gesture-head { animation: scan 2s steps(1) infinite }
+}
+@keyframes demonstrate {
+  0% { transform: none }
+  50% { transform: var(--pose) }
+}
+@keyframes scan {
+  0% { transform: translateX(-12px) skewY(-4deg) }
+  25%, 75% { transform: none }
+  50% { transform: var(--pose) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clues .pupil { animation: glance 2s steps(1) infinite }
+}
+@keyframes glance {
+  0% { translate: calc(-14px * var(--direction)) }
+  25%, 75% { translate: none }
+  50% { translate: calc(14px * var(--direction)) }
+}

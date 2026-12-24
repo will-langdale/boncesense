@@ -1,3 +1,4 @@
+import { gestures, gestureArt } from './gestures'
 import { sampleLine } from './banter'
 import { createBoard } from './board'
 import { bonce, moods } from './bonce'
@@ -577,4 +578,13 @@ new Phaser.Game({
   type: Phaser.CANVAS, parent: 'game', width: 960, height: 540,
   transparent: true, scene: Round,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }
+})
+
+const guide = document.querySelector<HTMLDialogElement>('#guide')!
+guide.querySelector('.moves')!.innerHTML = (Object.keys(gestures) as (keyof typeof gestures)[])
+  .map(move => `<figure>${gestureArt(move)}<figcaption>${gestures[move]}</figcaption></figure>`)
+  .join('')
+document.querySelector('#open-guide')!.addEventListener('click', () => {
+  guide.showModal()
+  guide.scrollTop = 0
 })
