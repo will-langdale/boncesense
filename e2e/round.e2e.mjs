@@ -651,16 +651,9 @@ test('loading detects tilt automatically and respects a saved opt-out', async t 
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
-  await page.addInitScript(() => {
-    // Keep the simulated sensor active until the game has processed a reading.
-    const readings = setInterval(() => {
-      const tilt = document.querySelector('#tilt-enabled')
-      if (!tilt) return
-      if (tilt.checked && !document.querySelector('#loading')) return clearInterval(readings)
-      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 }))
-      if (!tilt.disabled) clearInterval(readings)
-    }, 50)
-  })
+  // Use Chromium's sensor so native unavailable readings can't overwrite synthetic events.
+  const session = await page.context().newCDPSession(page)
+  await session.send('DeviceOrientation.setDeviceOrientationOverride', { alpha: 0, beta: 90, gamma: 0 })
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached' })
   const options = page.getByRole('button', { name: 'Options', exact: true })
