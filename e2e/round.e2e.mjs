@@ -652,13 +652,17 @@ test('loading detects tilt automatically and respects a saved opt-out', async t 
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.addInitScript(() => {
+    // Keep the simulated sensor active until the game has processed a reading.
     const readings = setInterval(() => {
-      if (!document.querySelector('#loading')) return
+      const tilt = document.querySelector('#tilt-enabled')
+      if (!tilt) return
+      if (tilt.checked && !document.querySelector('#loading')) return clearInterval(readings)
       window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 90, gamma: 0 }))
+      if (!tilt.disabled) clearInterval(readings)
     }, 50)
-    document.addEventListener('click', () => clearInterval(readings), { once: true })
   })
   await page.goto(server.resolvedUrls.local[0])
+  await page.locator('#loading').waitFor({ state: 'detached' })
   const options = page.getByRole('button', { name: 'Options', exact: true })
   const tilt = page.getByRole('checkbox', { name: 'Tilt controls' })
   await options.click()
@@ -666,7 +670,10 @@ test('loading detects tilt automatically and respects a saved opt-out', async t 
   assert.equal(await tilt.isChecked(), true)
   await tilt.uncheck()
   await page.reload()
+  await page.locator('#loading').waitFor({ state: 'detached' })
+  await page.locator('#tilt-enabled:enabled').waitFor({ state: 'attached' })
   await options.click()
+  assert.equal(await tilt.isEnabled(), true)
   assert.equal(await tilt.isChecked(), false)
 })
 
