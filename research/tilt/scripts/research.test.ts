@@ -4,7 +4,7 @@ import { tiltDefaults } from '../../../src/tilt-defaults'
 
 test('method 1 replays use the same settings across sessions', () => {
   expect(tiltDefaults).toEqual({
-    acceptAngleDeg: -45, passAngleDeg: 45, restingAngleDeg: 0,
+    minNodSpeedDegPerSec: 150, acceptAngleDeg: -45, passAngleDeg: 45, restingAngleDeg: 0,
     neutralAngleDeg: 20, neutralDurationMs: 120, cooldownMs: 300,
   })
 })

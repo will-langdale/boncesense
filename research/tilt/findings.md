@@ -2,9 +2,9 @@
 
 ## Recommendation for gameplay
 
-[The six live defaults](../../src/tilt-defaults.ts) are fixed for all players.
+[The six original angle and timing settings](../../src/tilt-defaults.ts) are fixed for all players.
 Use the signed angle of the screen relative to vertical, offset by the resting
-angle. Score once on reaching either trigger. Requiring a return to a narrower
+angle. Pass at +45°. Got it also requires [downward speed](speed.md) of at least 150°/s over the last 100 ms. Requiring a return to a narrower
 neutral band prevents a held gesture from scoring repeatedly.
 
 | Setting | Value | Evidence |
