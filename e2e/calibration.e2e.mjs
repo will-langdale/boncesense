@@ -70,9 +70,9 @@ test('calibration advances only by time and exports both sensor streams', async 
     }
     const before = await page.evaluate(() => [window.effects, window.menuStarts])
     await page.clock.fastForward(1)
-    if (index === moves.length - 1) {
-      assert.deepEqual(await page.evaluate(() => [window.effects, window.menuStarts]), [before[0] + 1, before[1]])
-    }
+    // Pass layers the notification, jump and croak. Only applause plays at the end.
+    const effects = index === moves.length - 1 ? 1 : 3
+    assert.deepEqual(await page.evaluate(() => [window.effects, window.menuStarts]), [before[0] + effects, before[1]])
   }
   assert.equal(await page.evaluate(() => window.clockStarts), 3)
   assert.equal(await page.locator('body.sideways-round').count(), 0)
