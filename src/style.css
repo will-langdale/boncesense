@@ -226,10 +226,13 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Pan the printed wall as one layer, with spare paper beyond every edge. */
-  .art { inset: -11vmin }
+  .art {
+    inset: -11vmin;
+    animation: wall-pan 30s ease-in-out infinite paused;
+  }
   body:has(#setup:not([hidden])) .art {
     opacity: .58;
-    animation: wall-pan 16s ease-in-out infinite;
+    animation-play-state: running;
   }
   #setup:not([hidden]) #mascot { animation: frog-bop 3.8s ease-in-out infinite }
   #setup:not([hidden]) #mascot svg:first-child { animation: grin 3.8s steps(1) infinite }
@@ -401,13 +404,16 @@ dialog input[type=checkbox]:disabled { cursor: default }
 @media (prefers-reduced-motion: no-preference) {
   #wipe { display: block }
   #setup:not([hidden]) .logo { animation: logo-kick 4.7s ease-in-out infinite }
+  #wipe.preparing ~ #game #report:not([hidden]) :is(#report-frog, #report-score, #report-banter, .burst) {
+    animation-play-state: paused;
+  }
   /* Let the checker edge clear the right side before Bonce skates in. */
   #report:not([hidden]) #report-frog {
-    animation: skate-in .7s .8s backwards, victory-hop 3.6s 1.5s infinite;
+    animation: skate-in .7s backwards, victory-hop 3.6s .7s infinite;
   }
-  #report:not([hidden]) .burst { animation: ink-burst .65s 1.15s both }
-  #report:not([hidden]) #report-score { animation: stamp .4s .6s both }
-  #report:not([hidden]) #report-banter { animation: stamp .32s 1.45s both }
+  #report:not([hidden]) .burst { animation: ink-burst .65s .35s both }
+  #report:not([hidden]) #report-score { animation: stamp .4s both }
+  #report:not([hidden]) #report-banter { animation: stamp .32s .65s both }
 }
 @keyframes logo-kick {
   0%, 69%, 87%, 100% { rotate: -4deg }

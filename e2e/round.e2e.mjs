@@ -35,15 +35,16 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
       if (wipe.dataset.screen !== 'report' || window.sweepFrames) return
 
       // Measure time on screen, excluding the overscan on either side.
+      const frog = document.querySelector('#report-frog')
+      window.coverReady = sweep.currentTime === 0 && getComputedStyle(frog).animationPlayState.startsWith('paused')
       window.sweepFrames = []
       function sampleEdge() {
         const bounds = wipe.getBoundingClientRect()
         const edge = bounds.left + (bounds.width - wipe.offsetWidth) / 2
         if (edge >= 0 && edge <= innerWidth) window.sweepFrames.push(sweep.currentTime)
-        if (sweep.playState === 'running') requestAnimationFrame(sampleEdge)
+        if (sweep.playState !== 'idle') requestAnimationFrame(sampleEdge)
       }
       requestAnimationFrame(sampleEdge)
-      window.sweepDuration = sweep.effect.getTiming().duration
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-screen'] })
 
     const NativeAudio = window.Audio
@@ -257,13 +258,15 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     assert.notEqual(await report.locator(selector).evaluate(el => getComputedStyle(el).animationName), 'none')
   }
   await page.waitForFunction(() => !document.querySelector('#wipe').getAnimations().length)
+  assert.ok(await page.evaluate(() => window.coverReady))
   const visibleTime = await page.evaluate(() => window.sweepFrames.at(-1) - window.sweepFrames[0])
+  assert.ok(await page.evaluate(() => window.sweepFrames.every((time, i, frames) =>
+    !i || time - frames[i - 1] <= 51)), 'A slow frame skipped part of the wipe')
   assert.ok(visibleTime > 300, `Checker edge visible for only ${visibleTime} ms`)
   const frog = report.locator('#report-frog')
   assert.ok(await frog.evaluate(el => {
     const style = getComputedStyle(el)
-    const entranceDelay = parseFloat(style.animationDelay) * 1000
-    return entranceDelay >= window.sweepDuration && style.animationIterationCount.includes('infinite')
+    return style.animationPlayState.startsWith('running') && style.animationIterationCount.includes('infinite')
   }))
   assert.equal(await report.locator('#report-score').textContent(), 'Score 2')
   assert.deepEqual(await report.locator('#report-correct li').allTextContents(), [firstCorrect, secondCorrect])

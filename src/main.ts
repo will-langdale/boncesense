@@ -17,13 +17,33 @@ document.querySelector('#mascot')!.innerHTML = bonce('smile') + bonce('streak')
 const wipe = document.querySelector<HTMLElement>('#wipe')!
 function reveal(screen: 'setup' | 'play' | 'report') {
   wipe.getAnimations().forEach(animation => animation.cancel())
+  wipe.classList.remove('preparing')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   wipe.dataset.screen = screen
-  // Constant speed keeps the checker edge visible across the middle of the screen.
-  wipe.animate([
+  wipe.classList.add('preparing')
+  const sweep = wipe.animate([
     { transform: 'translateX(0) skewX(-12deg)' },
     { transform: 'translateX(103%) skewX(-12deg)' },
   ], { duration: 800, easing: 'linear' })
+
+  // A slow first paint can eat most of a wall-clock animation. Advance from
+  // rendered frames instead, limiting the jump after a stall to 1/16 of a wipe.
+  sweep.pause()
+  let previous: number | undefined
+  let elapsed = 0
+  function advance(timestamp: number) {
+    if (sweep.playState === 'idle') return // A newer transition cancelled it.
+    if (previous !== undefined) elapsed += Math.min(50, timestamp - previous)
+    previous = timestamp
+    if (elapsed >= 800) {
+      wipe.classList.remove('preparing')
+      sweep.cancel()
+      return
+    }
+    sweep.currentTime = elapsed
+    requestAnimationFrame(advance)
+  }
+  requestAnimationFrame(advance)
 }
 
 const tools = document.querySelector<HTMLButtonElement>('#round-tools')!
@@ -331,6 +351,11 @@ class Round extends Phaser.Scene {
       resultsOptions.hidden = calibrating || !setup.hidden || !finished
       document.body.classList.toggle('sideways-round', sideways)
       if (tools.hidden && drawer.open) drawer.close()
+      // The menu and report are DOM screens. Avoid resizing and drawing the
+      // hidden Phaser board (including measuring the last word) during a wipe.
+      const onBoard = setup.hidden && report.hidden
+      this.cameras.main.setVisible(onBoard)
+      if (!onBoard) return
       const buttonsVisible = !calibrating && !starting && !finished && !tiltOptions.active
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
