@@ -1,3 +1,7 @@
 node_modules/
 dist/
 .env*
+
+# Local sensor recordings
+boncesense-calibration-*.json
+research/tilt/raw/
