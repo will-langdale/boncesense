@@ -21,7 +21,7 @@ export function bonce(mood: Mood) {
     const pupil = mood === 'streak' ? '<path fill="#ffea30" d="M0 -24 7 -8 24 -7 11 5 15 22 0 13 -15 22 -11 5 -24 -7 -7 -8Z"/>'
       : mood === 'flat' ? '<path d="M-11 -11 11 11M10 -13 -11 13"/>'
       : mood === 'cheer' || mood === 'best' ? '<path d="M-17 -10 13 2 -17 11" fill="none" stroke-width="8"/>'
-      : `<g transform="translate(${cool ? -7 * direction : 4} ${mood === 'pass' ? -12 : 4}) scale(${worried ? .47 : 1})"><circle r="12"/><circle cx="3" cy="4" r="3" stroke="none" fill="white"/></g>`
+      : `<g class="pupil" style="--direction:${direction}" transform="translate(${cool ? -7 * direction : 4} ${mood === 'pass' ? -12 : 4}) scale(${worried ? .47 : 1})"><circle r="12"/><circle cx="3" cy="4" r="3" stroke="none" fill="white"/></g>`
     return `<g transform="translate(${x} 58) scale(${direction} 1)">
       <circle r="31" fill="#fffee5"/>${pupil}
       ${cool ? `<g transform="rotate(${direction === 1 ? 16 : -8})"><path fill="#88e91a" d="M-33 1a33 32 0 0 1 66 0Z"/><path d="M-17 -9Q-7 -13 9 -10" stroke-width="3" fill="none"/></g>` : ''}

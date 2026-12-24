@@ -51,6 +51,7 @@
         </label>
         <button type="submit" disabled>Start Game</button>
       </form>
+      <button type="button" id="open-guide" aria-haspopup="dialog">How to Play</button>
       <button type="button" id="open-options" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#gear"/></svg>Options</button>
     </section>
     <section id="report" aria-labelledby="report-title" hidden>
@@ -82,6 +83,11 @@
       </div>
     </section>
   </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog"><h2 id="guide-title">How to Play</h2><button>Close</button></form>
+    <p>Phone on your forehead, screen facing your friends. Guess the word, then return upright after each move.</p>
+    <div class="moves"></div>
+  </dialog>
   <header>
     <button type="button" id="round-tools" aria-label="Round tools" aria-haspopup="dialog" aria-controls="round-drawer" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>
     <button type="button" id="results-options" aria-label="Options" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#gear"/></svg></button>

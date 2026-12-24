@@ -705,3 +705,30 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   await page.keyboard.press('Escape')
   assert.equal(await category.textContent(), 'British History')
 })
+
+test('read the gesture guide in both phone orientations', async t => {
+  const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+  t.after(() => server.httpServer.close())
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  await page.goto(server.resolvedUrls.local[0])
+  const open = page.getByRole('button', { name: 'How to Play' })
+  const guide = page.getByRole('dialog', { name: 'How to Play' })
+  await open.tap()
+  assert.deepEqual(await guide.locator('figcaption').allTextContents(), [
+    'Nod forward to accept.', 'Throw back to pass.', 'Look to your friends for clues.',
+    'If you get annoyed, tilt back to pass.',
+  ])
+  assert.equal(await guide.locator('.gesture-head').evaluateAll(heads =>
+    heads.filter(head => head.getAnimations().length).length), 4)
+  for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
+    await page.setViewportSize(viewport)
+    await guide.locator('figure').last().scrollIntoViewIfNeeded()
+    assert.ok(await guide.evaluate(el => el.scrollWidth <= el.clientWidth))
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await guide.evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+  await guide.getByRole('button', { name: 'Close' }).tap()
+  assert.equal(await guide.isVisible(), false)
+})
