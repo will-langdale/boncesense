@@ -25,6 +25,34 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   page.on('pageerror', (error) => errors.push(error.message))
   await page.clock.install()
   await page.addInitScript(() => {
+    // Capture even short reveals before the simulated clock advances.
+    window.reveals = []
+    new MutationObserver(() => {
+      const wipe = document.querySelector('#wipe')
+      const [sweep] = wipe.getAnimations()
+      if (!sweep) return
+      window.reveals.push(wipe.dataset.screen)
+      if (wipe.dataset.screen !== 'report' || window.sweepFrames) return
+
+      // The leading strip must be visible before the outgoing board changes.
+      const report = document.querySelector('#report')
+      const frog = document.querySelector('#report-frog')
+      const bounds = wipe.getBoundingClientRect()
+      window.startedOnBoard = report.hidden && bounds.right > 0 && bounds.right < innerWidth
+      window.sweepFrames = []
+      function sampleEdge() {
+        if (sweep.playState === 'idle') return
+        const bounds = wipe.getBoundingClientRect()
+        const edge = bounds.left + (bounds.width - wipe.offsetWidth) / 2
+        if (!report.hidden && window.coverReady === undefined) {
+          window.coverReady = edge <= 0 && getComputedStyle(frog).animationPlayState.startsWith('paused')
+        }
+        if (edge >= 0 && edge <= innerWidth) window.sweepFrames.push(sweep.currentTime)
+        requestAnimationFrame(sampleEdge)
+      }
+      requestAnimationFrame(sampleEdge)
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-screen'] })
+
     const NativeAudio = window.Audio
     window.Audio = class extends NativeAudio {
       constructor() {
@@ -231,6 +259,22 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 
   await page.clock.fastForward(60_000)
   await report.waitFor()
+  assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report'])
+  for (const selector of ['#report-frog', '#report-score', '.burst']) {
+    assert.notEqual(await report.locator(selector).evaluate(el => getComputedStyle(el).animationName), 'none')
+  }
+  await page.waitForFunction(() => !document.querySelector('#wipe').getAnimations().length)
+  assert.ok(await page.evaluate(() => window.startedOnBoard))
+  assert.ok(await page.evaluate(() => window.coverReady))
+  const visibleTime = await page.evaluate(() => window.sweepFrames.at(-1) - window.sweepFrames[0])
+  assert.ok(await page.evaluate(() => window.sweepFrames.every((time, i, frames) =>
+    !i || time - frames[i - 1] <= 51)), 'A slow frame skipped part of the wipe')
+  assert.ok(visibleTime > 300, `Checker edge visible for only ${visibleTime} ms`)
+  const frog = report.locator('#report-frog')
+  assert.ok(await frog.evaluate(el => {
+    const style = getComputedStyle(el)
+    return style.animationPlayState.startsWith('running') && style.animationIterationCount.includes('infinite')
+  }))
   assert.equal(await report.locator('#report-score').textContent(), 'Score 2')
   assert.deepEqual(await report.locator('#report-correct li').allTextContents(), [firstCorrect, secondCorrect])
   assert.deepEqual(await report.locator('#report-passed li').allTextContents(), [wordBeforePass, wordAfterRotate])
@@ -243,6 +287,8 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   assert.ok(finale.every(duration => duration > 350))
 
   await playAgain.tap()
+  assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await hearCountdown(22)
   await label('Score  0     •     Best  2')
   assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
@@ -260,6 +306,9 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
   const unansweredWord = await prompt()
   await page.clock.fastForward(7000)
   await report.waitFor()
+  assert.equal(await report.evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+  assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   assert.equal(await report.locator('#report-score').textContent(), 'Score 0')
   assert.equal(await report.getByText('No correct guesses this round.').isVisible(), true)
   assert.deepEqual(await report.locator('#report-passed li').allTextContents(), [unansweredWord])
@@ -280,6 +329,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await page.clock.fastForward(60_000)
     await report.waitFor()
     await changeList.tap()
+    assert.equal(await page.evaluate(() => window.reveals.at(-1)), 'setup')
     await difficulty.selectOption(level)
     await start.click()
     await finishCountdown()
@@ -727,14 +777,35 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
     if (!route.request().url().includes('Croak')) return route.abort()
     // Leave croak requests pending until the game's timeout aborts them.
   })
+  // The soundcheck must be fully styled even before Phaser downloads.
+  await page.route(/\.woff2?$/, route => route.abort())
+  const script = Promise.withResolvers()
+  await page.route('**/*.js', async route => {
+    await script.promise
+    await route.continue()
+  })
   const pending = page.waitForRequest(/Croak.*wav$/)
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'commit' })
+  const meter = page.getByRole('progressbar', { name: 'Loading game' })
+  await meter.waitFor()
+  assert.equal(await meter.evaluate(el => el.position), -1)
+  const title = page.getByRole('img', { name: 'Soundcheck!' })
+  await title.evaluate(el => el.decode())
+  assert.ok(await title.evaluate(el => el.naturalWidth > 0))
+  assert.ok(await page.locator('#loading span').evaluate(el => getComputedStyle(el).fontFamily.includes('system-ui')))
+  assert.equal(await page.locator('#setup').evaluate(el => el.inert), true)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await page.locator('#loading').evaluate(el => el.getAnimations({ subtree: true }).length), 0)
+  script.resolve()
   await pending
-  assert.equal(await page.locator('#loading').isVisible(), true)
+  await page.waitForFunction(() => document.querySelector('#loading progress')?.value > 1)
+  assert.ok(await meter.evaluate(el => el.position > 0 && el.position < 1))
   await page.clock.fastForward(5100)
+  await page.locator('#loading').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Start Game' }).tap()
   const card = page.locator('#game canvas')
-  assert.equal(await card.getAttribute('aria-label'), '3')
+  await page.waitForSelector('#game canvas[aria-label="3"]')
   await page.clock.fastForward(3100)
   assert.equal(await card.getAttribute('aria-label'), '2')
   await page.clock.runFor(1100)

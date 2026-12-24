@@ -1,13 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background-color: #40187e">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#40187e">
   <title>Boncesense</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <div id="loading" role="status"><strong>🐸 Soundcheck!</strong><span>One, two, testing the swamp…</span></div>
+  <div id="loading" role="status">
+    <strong><img src="/src/soundcheck-title.svg?inline" alt="Soundcheck!"></strong>
+    <div class="level-meter">
+      <progress aria-label="Loading game"></progress>
+    </div>
+    <span>One, two, testing the swamp…</span>
+  </div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="gear" viewBox="0 0 24 24">
@@ -17,9 +24,21 @@
     </defs>
   </svg>
   <div class="art" aria-hidden="true"></div>
+  <div id="wipe" aria-hidden="true"></div>
   <main id="game" aria-label="Boncesense guessing game">
-    <section id="setup" aria-labelledby="setup-title">
+    <section id="setup" aria-labelledby="setup-title" inert>
       <h1 id="setup-title" aria-label="Boncesense">
+        <svg class="sparks" viewBox="0 0 600 180" aria-hidden="true" stroke="#100c17" stroke-width="6" stroke-linejoin="round">
+          <g fill="#ffed3c">
+            <path d="M40 50 118 68 97 86 157 135 61 108 81 91Z"/>
+            <path fill="#ff76ab" d="M119 4 164 22 145 31 168 70 117 40 136 32Z"/>
+            <path d="M54 128 68 143 92 137 79 157 91 172 67 167 51 178 53 158 32 145 54 146Z"/>
+          </g>
+          <g fill="#ffed3c">
+            <path d="M503 17 514 52 555 53 523 76 532 114 500 91 465 110 479 73 451 46 491 51Z"/>
+            <path fill="#ff76ab" d="M564 96 571 118 595 122 574 134 577 158 559 142 536 151 546 129 533 111 555 115Z"/>
+          </g>
+        </svg>
         <span id="mascot"></span>
         <svg class="logo" viewBox="0 0 600 145" aria-hidden="true">
           <defs>
@@ -62,6 +81,11 @@
           <p id="report-best"></p>
         </div>
         <div class="report-reaction">
+          <svg class="burst" viewBox="0 0 170 100" aria-hidden="true">
+            <path fill="#ff62b5" stroke="#100c17" stroke-width="3" stroke-linejoin="round"
+              d="M16 70 38 55 9 30 51 37 42 8 74 27 92 3 102 26 139 9 129 36 164 29 141 55 158 75 123 71 115 96 74 82 37 93 44 70Z"/>
+            <path fill="#ffed3c" d="M22 39 64 51 52 22 88 45 122 30 116 51 147 40 112 73 53 73Z"/>
+          </svg>
           <img id="report-frog" src="/src/celebration-frog.png" width="500" height="392" alt="">
           <p id="report-banter"></p>
         </div>

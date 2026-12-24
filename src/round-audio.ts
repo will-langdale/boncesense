@@ -17,6 +17,7 @@ export function setupRoundAudio(
   scene: Phaser.Scene,
   { muteMusic, muteEffects }: { muteMusic: HTMLInputElement; muteEffects: HTMLInputElement },
   files: Record<string, string>,
+  onSampleChecked: () => void,
 ) {
   const manager = scene.sound as Phaser.Sound.WebAudioSoundManager
   const context = manager.context
@@ -41,16 +42,14 @@ export function setupRoundAudio(
     ['Frog_Croak_Medium', croakUrl],
   ])
 
-  function loadSamples(signal: AbortSignal) {
-    return Promise.allSettled(Object.entries(files).map(async ([path, url]) => {
-      const key = path.split('/').pop()!.replace(/\.[^.]+$/, '')
-      if (cache.exists(key)) return
-      const inline = bundled.get(key)
-      const response = inline ? await fetch(inline) : await fetch(url, { signal })
-      if (!response.ok) return
-      const buffer = await context.decodeAudioData(await response.arrayBuffer())
-      if (!disposed && (!signal.aborted || inline)) cache.add(key, buffer)
-    }))
+  async function loadSample(path: string, url: string, signal: AbortSignal) {
+    const key = path.split('/').pop()!.replace(/\.[^.]+$/, '')
+    if (cache.exists(key)) return
+    const inline = bundled.get(key)
+    const response = inline ? await fetch(inline) : await fetch(url, { signal })
+    if (!response.ok) return
+    const buffer = await context.decodeAudioData(await response.arrayBuffer())
+    if (!disposed && (!signal.aborted || inline)) cache.add(key, buffer)
   }
 
   async function load() {
@@ -68,10 +67,13 @@ export function setupRoundAudio(
       signal.addEventListener('abort', settle)
       if (music.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA || music.error) settle()
     })
+    // Count each check once, including missing or undecodable optional effects.
+    const samples = Object.entries(files).map(([path, url]) =>
+      (context ? loadSample(path, url, signal) : Promise.resolve()).finally(onSampleChecked))
     // A stalled media request or decoder must still release the loading screen.
     await Promise.race([
       new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true })),
-      Promise.all([musicReady, context ? loadSamples(signal) : undefined]),
+      Promise.allSettled([musicReady, ...samples]),
     ])
     clearTimeout(timeout)
   }

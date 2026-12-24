@@ -31,12 +31,16 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   let cardHeight = 277
   let playing = false
 
-  function spring(target: Phaser.GameObjects.Image | Phaser.GameObjects.Container) {
+  function spring(target: Phaser.GameObjects.Image | Phaser.GameObjects.Container | Phaser.GameObjects.Text, kick: number) {
     scene.tweens.killTweensOf(target)
     if (reduced.matches) return
-    const scale = target.scaleX
-    target.setScale(scale * .82)
-    scene.tweens.add({ targets: target, scale, duration: 320, ease: 'Back.Out' })
+    const { scaleX, scaleY, angle } = target
+    target.setScale(scaleX * .68, scaleY * .78).setAngle(angle + kick)
+    scene.tweens.add({ targets: target, scaleX, scaleY, angle, duration: 370, ease: 'Back.Out' })
+  }
+
+  function countIn() {
+    spring(prompt.setAngle(0), word === '2' ? 16 : -16)
   }
 
   function react(next: Mood, line = '', force = false) {
@@ -51,18 +55,12 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
         bubble.fillStyle(color).fillRoundedRect(-w - pad, -24 - pad, 2 * (w + pad), 48 + pad * 2, 9)
         bubble.fillTriangle(-w + 19, 6 - pad, -w - 17 - pad, 20 + pad, -w + 22, 18 + pad)
       }
-      spring(speech.setScale(portrait ? 1.28 : 1))
+      spring(speech.setScale(portrait ? 1.28 : 1).setAngle(-5), 13)
     }
     mood = next
     frog.setTexture(next).setDisplaySize(portrait ? 300 : 154, portrait ? 235 : 120)
     frog.setAngle(next === 'pass' ? 10 : next === 'streak' ? -12 : -4)
-    if (next === 'best' && !reduced.matches) {
-      scene.tweens.killTweensOf(frog)
-      scene.tweens.add({
-        targets: frog, angle: 9, y: frog.y - (portrait ? 24 : 11),
-        duration: 240, yoyo: true, repeat: 1, ease: 'Sine.InOut',
-      })
-    } else spring(frog)
+    spring(frog, next === 'pass' ? -28 : next === 'streak' ? 34 : 18)
   }
 
   function card(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, color: number) {
@@ -77,7 +75,6 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     const zone = scene.add.zone(0, 0, 1, 1).setInteractive({ useHandCursor: true })
     zone.on('pointerup', () => {
       if (!showButtons) return
-      spring(group.setScale(1))
       answer(correct)
     })
     return (finished: boolean) => {
@@ -93,7 +90,6 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
       }
       zone.setPosition(x, y).setSize(width, height).setInteractive({ useHandCursor: true })
       card(shape.clear(), -width / 2, -height / 2, width, height, color)
-      // Keep the touch zone fixed while the button face springs back.
       shape.lineStyle(5, 0xffffff, .55).lineBetween(-width / 2 + 16, -height / 2 + 9, width / 2 - 16, -height / 2 + 9)
       caption.setFontSize(portrait ? 51 : sideBySide ? 34 : 38).setText(
         finished ? (correct ? 'Play again' : 'Change list') : (correct ? 'Got it' : 'Pass')
@@ -141,6 +137,8 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
         low = size + 1
       }
     }
+    scene.tweens.killTweensOf(prompt)
+    prompt.setAngle(0).setAlpha(1)
     prompt.setText(lines).setScale(Math.min(width / prompt.width, height / prompt.height))
     scene.game.canvas.setAttribute('aria-label', text)
   }
@@ -180,8 +178,6 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     prompt.setVisible(!illustrated)
     if (word !== text) {
       fit(text)
-      scene.tweens.killTweensOf(prompt)
-      prompt.setAlpha(1)
       if (playing && message.startsWith('TIME LEFT') && !reduced.matches) {
         prompt.setAlpha(.72)
         scene.tweens.add({ targets: prompt, alpha: 1, duration: 145, ease: 'Sine.Out' })
@@ -194,5 +190,5 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
     }
   }
   const toolsAnchor = (tall: boolean) => ({ x: tall ? 230 : 295, y: frogY(tall) })
-  return { layout, show, react, toolsAnchor }
+  return { layout, show, react, countIn, toolsAnchor }
 }

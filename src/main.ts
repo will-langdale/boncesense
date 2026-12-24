@@ -1,3 +1,4 @@
+import { cancelTransition, transition } from './transition'
 import { setupCalibration } from './calibration'
 import { gestures, gestureArt } from './gestures'
 import { sampleLine } from './banter'
@@ -11,7 +12,7 @@ import { recordBest, resetBest } from './score'
 import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
 import { categories, clueInstructions, difficulties, type Difficulty } from './word-lists'
 
-document.querySelector('#mascot')!.innerHTML = bonce('smile')
+document.querySelector('#mascot')!.innerHTML = bonce('smile') + bonce('streak')
 
 const tools = document.querySelector<HTMLButtonElement>('#round-tools')!
 const resultsOptions = document.querySelector<HTMLButtonElement>('#results-options')!
@@ -179,9 +180,18 @@ class Round extends Phaser.Scene {
 
   create() {
     const files = import.meta.glob<string>('./audio/*.{wav,mp3}', { eager: true, query: '?url', import: 'default' })
-    const audio = setupRoundAudio(this, { muteMusic, muteEffects }, files)
+    const loading = document.querySelector<HTMLElement>('#loading')!
+    const meter = loading.querySelector('progress')!
+    // The scene is ready. Count the remaining samples, audio setup and tilt check.
+    meter.max = Object.keys(files).length + 3
+    meter.value = 1
+    const checked = () => {
+      if (meter.value < meter.max) meter.value++
+    }
+    const audio = setupRoundAudio(this, { muteMusic, muteEffects }, files, checked)
     syncMusicMute()
     syncEffectsMute()
+    const game = this.game
     const board = createBoard(this, advance)
     const report = document.querySelector<HTMLElement>('#report')!
     const reportTitle = report.querySelector<HTMLElement>('#report-title')!
@@ -265,6 +275,7 @@ class Round extends Phaser.Scene {
     function advance(correct: boolean) {
       if (calibrating || !round || !setup.hidden || starting || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       if (finished) {
+        if (report.hidden) return
         if (correct) startRound(words)
         else {
           returnToSetup()
@@ -318,6 +329,11 @@ class Round extends Phaser.Scene {
       resultsOptions.hidden = calibrating || !setup.hidden || !finished
       document.body.classList.toggle('sideways-round', sideways)
       if (tools.hidden && drawer.open) drawer.close()
+      // The menu and report are DOM screens. Avoid resizing and drawing the
+      // hidden Phaser board (including measuring the last word) during a wipe.
+      const onBoard = setup.hidden && report.hidden
+      this.cameras.main.setVisible(onBoard)
+      if (!onBoard) return
       const buttonsVisible = !calibrating && !starting && !finished && !tiltOptions.active
       // The media query can change before Phaser updates its cached parent bounds.
       this.scale.getParentBounds()
@@ -334,14 +350,16 @@ class Round extends Phaser.Scene {
     }
     function returnToSetup() {
       round = undefined
-      report.hidden = true
-      setup.hidden = false
       audio.menu(true)
-      updateLandscape()
-      category.focus()
+      transition('setup', () => {
+        report.hidden = true
+        setup.hidden = false
+        updateLandscape()
+        category.focus()
+      })
     }
     function openExitPrompt() {
-      if (tools.hidden || !round || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
+      if (tools.hidden || !round || finished || exitPromptAt !== undefined || drawer.open || tiltOptions.dialog.open) return
       const now = performance.now()
       if (round.millisecondsRemaining(now) === 0) {
         render(now)
@@ -450,13 +468,25 @@ class Round extends Phaser.Scene {
     tiltOptions.dialog.addEventListener('close', resumeTilt)
     resetHighScore.addEventListener('click', resetHighScoreFromMenu)
     form.addEventListener('submit', submit)
-    void Promise.all([audio.ready, tiltOptions.detectDuringLoading()]).then(() => {
+    const tiltReady = Promise.resolve(tiltOptions.detectDuringLoading()).then(checked)
+    void Promise.all([audio.ready, tiltReady]).then(() => {
       if (!active) return
-      document.querySelector('#loading')?.remove()
+      meter.value = meter.max
+      setup.inert = false
       start.disabled = false
+      loading.style.pointerEvents = 'none'
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        loading.remove()
+      } else {
+        const fade = loading.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 220, easing: 'ease-in', fill: 'forwards',
+        })
+        fade.onfinish = () => loading.remove()
+      }
     })
     window.addEventListener('keydown', onKeyDown)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      cancelTransition()
       calibration.destroy()
       active = false
       tools.hidden = resultsOptions.hidden = true
@@ -499,28 +529,31 @@ class Round extends Phaser.Scene {
       words = deck
       round = undefined
       finished = false
-      report.hidden = true
-      const preparation = {
-        deadline: performance.now() + 1000,
-        seconds: 3,
-        duration: playOptions.durationSeconds,
-      }
-      countdown = preparation
-      streak = reactionUntil = 0
-      timerMood = undefined
-      board.react('smug')
-      ready(3)
-      setup.hidden = true
-      updateLandscape()
-      resumeTilt()
-      void audioReady.then(() => {
-        if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
+      transition('play', () => {
+        report.hidden = true
+        const preparation = {
+          deadline: performance.now() + 1000,
+          seconds: 3,
+          duration: playOptions.durationSeconds,
+        }
+        countdown = preparation
+        streak = reactionUntil = 0
+        timerMood = undefined
+        setup.hidden = true
+        updateLandscape()
+        board.react('smug')
+        ready(3)
+        resumeTilt()
+        void audioReady.then(() => {
+          if (active && countdown === preparation && preparation.seconds === 3) audio.play('three')
+        })
       })
     }
 
     function ready(seconds: number) {
       const instruction = tiltOptions.active ? 'Hold your phone upright' : 'Hold the screen facing your teammates'
       board.show(String(seconds), 'GET READY', instruction)
+      board.countIn()
     }
 
     function updateCountdown(now: number) {
@@ -556,21 +589,29 @@ class Round extends Phaser.Scene {
         const record = round.score > best
         const result = record ? 'best' : 'flat'
         saveBest(round.score)
-        reportScore.textContent = `Score ${round.score}`
-        reportBest.textContent = record ? 'New personal best!' : `Personal best • ${best}`
-        reportBanter.textContent = sampleLine(result)
-        const missedWords = [...round.passedWords, round.word]
-        for (const [list, words] of [[correctList, round.correctWords], [passedList, missedWords]] as const) {
-          list.replaceChildren(...words.map((word) => {
-            const item = document.createElement('li')
-            item.textContent = word
-            return item
-          }))
-        }
-        report.hidden = false
-        report.scrollTop = 0
-        reportTitle.focus({ preventScroll: true })
-        updateLandscape()
+        const completed = round
+        // Hold the last card still while the tape travels over it. The wipe
+        // uses the browser frame clock, independently of Phaser.
+        if (drawer.open) drawer.close()
+        game.pause()
+        transition('report', () => {
+          game.resume()
+          reportScore.textContent = `Score ${completed.score}`
+          reportBest.textContent = record ? 'New personal best!' : `Personal best • ${best}`
+          reportBanter.textContent = sampleLine(result)
+          const missedWords = [...completed.passedWords, completed.word]
+          for (const [list, words] of [[correctList, completed.correctWords], [passedList, missedWords]] as const) {
+            list.replaceChildren(...words.map((word) => {
+              const item = document.createElement('li')
+              item.textContent = word
+              return item
+            }))
+          }
+          report.hidden = false
+          report.scrollTop = 0
+          reportTitle.focus({ preventScroll: true })
+          updateLandscape()
+        })
         return
       }
 
