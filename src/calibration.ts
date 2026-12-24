@@ -115,7 +115,7 @@ export function setupCalibration(
         }
         recording.boundary(index)
         if (index === prompts.length) return finish(recording)
-        if (index > 0) audio.play('move')
+        if (index > 0) audio.play('pass')
         current = index
         const [, move, , caption] = prompts[index]
         card.innerHTML = `${gestureArt(move)}<h2>${caption}</h2>`

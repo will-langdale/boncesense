@@ -31,7 +31,7 @@ test('calibration advances only by time and exports both sensor streams', async 
       return start.apply(this, args)
     }
   })
-  await page.route('**/cozy_cancel*.wav', route => route.abort())
+  await page.route(/(cozy_cancel|Frog_Croak|Frog_Jump_02_Medium).*[.]wav$/, route => route.abort())
   await page.goto(server.resolvedUrls.local[0])
   await page.click('#open-options')
   const open = page.locator('#open-calibration')
