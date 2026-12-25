@@ -77,7 +77,12 @@ jobs:
           artifact-ids: ${{ needs.build.outputs.artifact }}
           merge-multiple: true
           path: dist
-      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+      - run: bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} ${{ matrix.browser }}
+      - name: Provide a virtual audio output for Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
       - run: bun run test:e2e
         env:
           PLAYWRIGHT_BROWSER: ${{ matrix.browser }}
