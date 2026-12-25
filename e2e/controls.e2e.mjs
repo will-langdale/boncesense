@@ -162,6 +162,9 @@ test('syncs quick audio controls and restores independent mute preferences', { t
   assert.equal(await muteEffects.isChecked(), false)
   assert.equal(await page.evaluate(() => Boolean(window.menuPlaying)), false)
   await done.tap()
+  // Web Audio resumes on real time after reload. Wait for the button cue
+  // before advancing the simulated countdown.
+  await page.waitForFunction(() => window.clicks > 0)
   await start.tap()
   await finishCountdown()
   await label('TIME LEFT  60s')
