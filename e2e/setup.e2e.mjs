@@ -173,10 +173,8 @@ test('browse word lists and read the gesture guide on a phone', async t => {
   // British History is a plain-text deck with a unique search result for keyboard selection.
   await page.keyboard.type('history')
   assert.equal(await choices.count(), 1)
-  await page.keyboard.press('Tab') // Topic
-  await page.keyboard.press('Tab') // Mode
-  await page.keyboard.press('Tab') // Clear filters
-  await page.keyboard.press('Tab') // British History
+  // macOS keyboard settings can exclude buttons from the Tab order.
+  await choices.first().focus()
   await page.keyboard.press('Enter')
   assert.equal(await category.textContent(), 'British History')
   assert.equal(await page.getByLabel('Difficulty').inputValue(), 'Hard')

@@ -60,7 +60,9 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   await tools.click()
   await enter.click()
   await exit.waitFor()
-  await openOptions()
+  // Fullscreen changes pointer coordinates in headless WebKit.
+  if (!await drawer.isVisible()) await tools.press('Enter')
+  await options.press('Enter')
   await page.locator('#options').getByRole('button', { name: 'Exit fullscreen' }).waitFor()
   await done.tap()
   await page.evaluate(() => document.exitFullscreen())

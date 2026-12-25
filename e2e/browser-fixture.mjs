@@ -36,23 +36,19 @@ after(async () => {
 export async function browserPage(t, options) {
   const page = await browser.newPage(options)
   t.after(() => page.close())
-  await page.addInitScript(() => {
-    const decode = AudioContext.prototype.decodeAudioData
-    AudioContext.prototype.decodeAudioData = async function (...args) {
-      try {
-        return await decode.apply(this, args)
-      } catch (error) {
-        console.log('Decode error', error.message)
-        throw error
+  if (browserName === 'webkit') {
+    // WebKit exposes sensor interfaces but rejects their public constructors.
+    await page.addInitScript(() => {
+      class SensorReading extends Event {
+        constructor(type, fields) {
+          super(type)
+          Object.assign(this, fields)
+        }
       }
-    }
-  })
-  page.on('console', message => {
-    if (message.type() === 'log') console.log(message.text().slice(0, 150))
-  })
-  t.after(async () => {
-    if (!page.isClosed()) console.log(await page.evaluate(() => [window.soundDurations, window.effects]))
-  })
+      window.DeviceOrientationEvent = class extends SensorReading {}
+      window.DeviceMotionEvent = class extends SensorReading {}
+    })
+  }
   page.setDefaultTimeout(5_000)
   return { page, url: server.resolvedUrls.local[0] }
 }
