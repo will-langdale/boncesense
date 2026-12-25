@@ -33,7 +33,8 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   }
 
   await page.goto(url)
-  await start.waitFor()
+  // Advancing the clock during loading aborts pending audio requests.
+  await page.locator('#loading').waitFor({ state: 'detached' })
   assert.equal(await page.getByRole('button', { name: 'Fullscreen', exact: true }).count(), 0)
   await page.clock.fastForward(61_000)
   assert.equal(await prompt(), '')
@@ -65,7 +66,7 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   await options.press('Enter')
   await page.locator('#options').getByRole('button', { name: 'Exit fullscreen' }).waitFor()
   await done.tap()
-  await page.evaluate(() => document.exitFullscreen())
+  await page.evaluate(() => { void document.exitFullscreen() })
   await tools.click()
   await enter.waitFor()
   await page.evaluate(() => {
