@@ -3,7 +3,9 @@ import { once } from 'node:events'
 import { test } from 'node:test'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { categories, difficulties } from '../src/word-lists.ts'
+import { wordListCatalogue, difficulties } from '../src/word-lists.ts'
+
+const { categories } = wordListCatalogue
 
 test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: categories.length * 20_000 }, async (t) => {
   const server = await preview({
@@ -849,24 +851,71 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   assert.ok(await choices.evaluateAll(rows => rows.every(row => row.scrollHeight <= row.clientHeight)))
   assert.equal(await choices.count(), categories.length)
   const topic = lists.getByLabel('Topic')
-  for (const [group, decks, instruction] of [
-    ['Sing It!', ['90s Pop', 'Indie Hits'], 'Sing the song for your team to guess.'],
-    ['Act It!', ['Cheeky Mimes', 'Silly Actions'], 'Act out each prompt silently.'],
+  const mode = lists.getByLabel('Mode')
+  for (const [label, decks] of [
+    ['Sing It!', {
+      '90s Pop': ['Music', 'Sing the song for your team to guess.'],
+      'Indie Hits': ['Music', 'Sing the song for your team to guess.'],
+      'Guitar Riffs': ['Music', 'Hum or sing the guitar riff for your team to guess.'],
+    }],
+    ['Act It!', {
+      'Cheeky Mimes': ['Everyday life', 'Act out each prompt silently.'],
+      'Silly Actions': ['Everyday life', 'Act out each prompt silently.'],
+      Emojis: ['Technology', 'Act out each prompt silently.'],
+    }],
   ]) {
-    await topic.selectOption(group)
-    assert.equal(await choices.count(), decks.length)
-    for (const deck of decks) {
+    await mode.selectOption({ label })
+    assert.equal(await choices.count(), Object.keys(decks).length)
+    for (const [deck, [subject, instruction]] of Object.entries(decks)) {
       const choice = lists.getByRole('button', { name: deck, exact: true })
       assert.ok(await choice.isVisible())
       assert.match(await choice.getAttribute('aria-describedby'), /^word-list-detail-/)
-      assert.equal(await choice.locator('small').textContent(), `${group} ${instruction}`)
+      assert.equal(await choice.locator('small').textContent(), `${subject} · ${label}. ${instruction}`)
     }
   }
-  await topic.selectOption('Music')
-  assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
-  assert.equal(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).count(), 0)
-  await lists.getByRole('searchbox').fill(' ROCK ')
+  await topic.selectOption({ label: 'Technology' })
   assert.equal(await choices.count(), 1)
+  assert.ok(await lists.getByRole('button', { name: 'Emojis', exact: true }).isVisible())
+  await mode.selectOption({ label: 'Sing It!' })
+  assert.equal(await lists.getByRole('status').textContent(), 'No matching lists')
+  await lists.getByText('Clear filters').tap()
+  assert.equal(await topic.inputValue(), '')
+  assert.equal(await mode.inputValue(), '')
+  assert.equal(await choices.count(), categories.length)
+  await topic.selectOption({ label: 'Geography' })
+  assert.ok(await lists.getByRole('button', { name: 'British Geography', exact: true }).isVisible())
+  await topic.selectOption({ label: 'Science & ideas' })
+  assert.equal(await choices.count(), 2)
+  assert.ok(await lists.getByRole('button', { name: 'Maths', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Famous Thinkers', exact: true }).isVisible())
+  await topic.selectOption({ label: 'Art' })
+  assert.equal(await choices.count(), 2)
+  assert.ok(await lists.getByRole('button', { name: 'Famous Artists', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Famous Works of Art', exact: true }).isVisible())
+  for (const [group, deck] of [
+    ['Entertainment', 'British TV & Film Characters'],
+    ['Books', 'Books & Book Characters'],
+    ['Everyday life', 'Jobs & Everyday Life'],
+    ['Language', 'British Sayings & Slang'],
+    ['Games', 'Board & Playground Games'],
+    ['Sport', 'Sports & Games'],
+  ]) {
+    await topic.selectOption({ label: group })
+    assert.ok(await lists.getByRole('button', { name: deck, exact: true }).isVisible())
+  }
+  await topic.selectOption({ label: 'Music' })
+  assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).isVisible())
+  await mode.selectOption({ label: 'Sing It!' })
+  assert.equal(await choices.count(), 3)
+  await lists.getByRole('searchbox').fill('riff')
+  assert.equal(await choices.count(), 1)
+  assert.ok(await lists.getByRole('button', { name: 'Guitar Riffs', exact: true }).isVisible())
+  await mode.selectOption({ label: 'Describe It!' })
+  await lists.getByRole('searchbox').fill(' ROCK ')
+  assert.equal(await choices.count(), 2)
+  assert.ok(await lists.getByRole('button', { name: 'Classic Rock Bands', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Rock Music', exact: true }).isVisible())
   await lists.getByRole('searchbox').fill('Animals')
   assert.equal(await choices.count(), 0)
   await lists.getByText('Clear filters').tap()
@@ -879,6 +928,7 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   await page.keyboard.type('history')
   assert.equal(await choices.count(), 1)
   await page.keyboard.press('Tab') // Topic
+  await page.keyboard.press('Tab') // Mode
   await page.keyboard.press('Tab') // Clear filters
   await page.keyboard.press('Tab') // British History
   await page.keyboard.press('Enter')
@@ -889,6 +939,16 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   assert.equal(await lists.getByRole('button', { name: 'British History' }).getAttribute('aria-current'), 'true')
   await page.keyboard.press('Escape')
   assert.equal(await category.textContent(), 'British History')
+
+  for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 240 }]) {
+    await page.setViewportSize(viewport)
+    await category.tap()
+    assert.ok(await lists.locator('.list-filters').evaluate(filters => filters.scrollWidth <= filters.clientWidth))
+    assert.ok(await lists.locator('#list-results').evaluate(results => results.clientHeight > 0))
+    await mode.selectOption({ label: 'Sing It!' })
+    assert.equal(await choices.count(), 3)
+    await lists.getByText('Cancel').tap()
+  }
 })
 
 test('read the gesture guide in both phone orientations', async t => {

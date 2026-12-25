@@ -31,9 +31,24 @@ Choose one label from **Labels** in the GitHub issue sidebar.
 
 ## Adding word lists
 
-Add a category in `src/word-lists.ts` with a display name, topic and arrays for Easy,
-Medium and Hard. The setup screen uses those entries to populate the category
-picker. Each round shuffles a copy of the selected array.
+Add a stable, untranslated ID to `src/word-lists/decks.ts` with its topic and
+clue mode. Players can filter by topic and clue mode independently in the picker.
+
+Add that ID to the matching subject file in `src/word-lists/en-GB/` with a
+display name and prompt arrays for Easy, Medium and Hard. A deck can override
+the locale’s standard clue instruction. Register a new subject file and its
+topic label in the locale’s `index.ts`. Each round shuffles a copy of the
+selected prompt array.
+
+Keep the deck title short and easy to scan in the mobile picker. Remove
+repeated words where the meaning is clear, as in **Board & Playground Games**.
+
+For another language, create a locale folder with its own labels, instructions
+and deck content, then pass the locale tag and content to
+`createWordListCatalogue`. Reuse a deck ID when the deck has the same purpose.
+Add a new ID for a locale-specific deck with a different purpose. Each locale
+can supply its own prompts and difficulty assignments, and the catalogue
+includes only decks supplied by that locale. The game currently uses en-GB.
 
 Give these instructions to an LLM when drafting a category. Assume players are British and judge familiarity using British
 culture, everyday life and schooling. Produce at least 50 unique, short prompts per difficulty,

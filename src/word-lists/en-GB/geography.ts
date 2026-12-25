@@ -1,5 +1,8 @@
-export const geographyCategories = [
-  {
+import type { DeckId } from '../decks.ts'
+import type { DeckContent } from '../types.ts'
+
+export const geography = {
+  'famous-cities': {
     name: 'Famous Cities',
     words: {
       Easy: [
@@ -25,7 +28,7 @@ export const geographyCategories = [
       ],
     },
   },
-  {
+  'geography': {
     name: 'Geography',
     words: {
       Easy: [
@@ -51,7 +54,7 @@ export const geographyCategories = [
       ],
     },
   },
-  {
+  'countries': {
     name: 'Countries',
     words: {
       Easy: [
@@ -77,4 +80,45 @@ export const geographyCategories = [
       ],
     },
   },
-]
+  'british-geography': {
+    name: 'British Geography',
+    words: {
+      Easy: [
+        'England', 'Scotland', 'Wales', 'London', 'Edinburgh',
+        'Cardiff', 'Glasgow', 'Manchester', 'Liverpool', 'Birmingham',
+        'Leeds', 'Bristol', 'Newcastle upon Tyne', 'Oxford', 'Cambridge',
+        'York', 'Bath', 'Brighton', 'Blackpool', 'Nottingham',
+        'Sheffield', 'Leicester', 'Coventry', 'Southampton', 'Portsmouth',
+        'Plymouth', 'Aberdeen', 'Dundee', 'Swansea', 'River Thames',
+        'River Severn', 'Ben Nevis', 'Snowdon (Yr Wyddfa)', 'Lake District', 'Peak District',
+        'Scottish Highlands', 'Cornwall', 'Devon', 'Kent', 'Essex',
+        'Dorset', 'Norfolk', 'Isle of Wight', 'Loch Ness', 'English Channel',
+        'North Sea', 'White Cliffs of Dover', 'Stonehenge', 'Land’s End', 'Hadrian’s Wall',
+      ],
+      Medium: [
+        'Cotswolds', 'Yorkshire Dales', 'North York Moors', 'South Downs', 'New Forest',
+        'Dartmoor', 'Exmoor', 'Bannau Brycheiniog (Brecon Beacons)', 'Eryri (Snowdonia)', 'Cairngorms',
+        'Pennines', 'Cheviot Hills', 'Malvern Hills', 'Chiltern Hills', 'Mendip Hills',
+        'Jurassic Coast', 'Lyme Bay', 'Wash', 'Solent', 'Bristol Channel',
+        'Menai Strait', 'Strait of Dover', 'Morecambe Bay', 'Firth of Forth', 'Firth of Clyde',
+        'River Tyne', 'River Mersey', 'River Trent', 'River Wye', 'River Tay',
+        'River Clyde', 'Loch Lomond', 'Windermere', 'Rutland Water', 'Isle of Skye',
+        'Isle of Anglesey', 'Outer Hebrides', 'Orkney', 'Shetland', 'Isles of Scilly',
+        'Isle of Arran', 'Pembrokeshire Coast', 'Gower Peninsula', 'Lizard Point', 'John o’ Groats',
+        'The Needles', 'Durdle Door', 'Cheddar Gorge', 'Scafell Pike', 'Arthur’s Seat',
+      ],
+      Hard: [
+        'An Teallach', 'Suilven', 'Liathach', 'Beinn Eighe', 'Schiehallion',
+        'Ben Lawers', 'Buachaille Etive Mòr', 'Blà Bheinn', 'Braeriach', 'Glyder Fawr',
+        'Cadair Idris', 'Pen y Fan', 'Pumlumon', 'Cross Fell', 'Great Gable',
+        'High Willhays', 'Brown Willy', 'Roseberry Topping', 'Loch Maree', 'Loch Awe',
+        'Loch Shiel', 'Loch Morar', 'Loch Katrine', 'Wast Water', 'Ennerdale Water',
+        'Haweswater', 'Ullswater', 'Llyn Tegid', 'Kielder Water', 'Ribblehead Viaduct',
+        'Rannoch Moor', 'Flow Country', 'Salisbury Plain', 'Forest of Bowland', 'Kintyre',
+        'Mull of Galloway', 'Duncansby Head', 'Cape Wrath', 'Ardnamurchan Point', 'St Abb’s Head',
+        'Flamborough Head', 'Spurn Point', 'Skomer', 'Lundy', 'Bardsey Island',
+        'St Kilda', 'Staffa', 'Fair Isle', 'Sound of Mull', 'Pentland Firth',
+      ],
+    },
+  },
+} satisfies Partial<Record<DeckId, DeckContent>>
