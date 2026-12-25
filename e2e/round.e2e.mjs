@@ -66,13 +66,14 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   await options.press('Enter')
   await page.locator('#options').getByRole('button', { name: 'Exit fullscreen' }).waitFor()
   await done.tap()
-  await page.evaluate(() => { void document.exitFullscreen() })
+  await page.evaluate(() => document.exitFullscreen())
   await tools.click()
   await enter.waitFor()
   await page.evaluate(() => {
     document.documentElement.requestFullscreen = async () => { throw new Error('Denied') }
   })
-  await enter.click()
+  // Avoid pointer stability checks while WebKit resizes after fullscreen exit.
+  await enter.press('Enter')
   await page.waitForSelector('#quick-fullscreen[title="Fullscreen request denied"]')
 
   const quickLandscape = drawer.getByRole('checkbox', { name: 'Landscape play' })
