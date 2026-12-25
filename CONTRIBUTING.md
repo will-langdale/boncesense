@@ -15,17 +15,18 @@ bun run dev
 - `bun run check` checks types.
 - `bun run build` checks types and builds static files into dist/.
 - `bun run preview` serves the production build locally.
-- `bun run test:e2e` plays rounds across all difficulties in headless Chromium,
-  including rotated touch controls under a GitHub Pages-style path. Run
-  `bunx playwright install chromium` once and `bun run build` before testing.
+- `bun run test:e2e` runs the full browser suite against the production build.
+  Run `bun run build` and `bunx playwright install chromium` first. Chromium is
+  the default. To run another engine, install it with Playwright and set
+  `PLAYWRIGHT_BROWSER` to `firefox` or `webkit`.
+
+CI builds once on Ubuntu. Each matrix job tests that same build with the full
+suite in Chromium and Firefox on Ubuntu, WebKit on macOS, or Chromium on Windows.
+All jobs run to completion even if another browser fails.
 
 ### Screen wake lock
 
-CI runs the wake lock test in Chromium on Linux and WebKit on macOS with
-an iPhone viewport and touch input. To repeat the WebKit check after building,
-run `bunx playwright install webkit` and then
-`WAKE_LOCK_BROWSER=webkit node --test e2e/wake-lock.e2e.mjs`.
-
+The WebKit wake lock test uses an iPhone viewport and touch input.
 The test simulates the Wake Lock API. To verify actual screen behavior, set
 Auto-Lock to 30 seconds on an iPhone with Low Power Mode off. Open the HTTPS
 site in Safari, enable Keep screen awake, and leave a 60-second round untouched

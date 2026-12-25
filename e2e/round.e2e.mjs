@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test } from 'node:test'
-import { chromium } from 'playwright'
+import { launchBrowser } from './browser.mjs'
 import { preview } from 'vite'
 import { wordListCatalogue, difficulties } from '../src/word-lists.ts'
 
@@ -19,7 +19,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
     await closed
   })
 
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  const browser = await launchBrowser()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true })
   page.setDefaultTimeout(5_000)
@@ -753,7 +753,7 @@ test('plays all categories and difficulties, including touch, keyboard, and opti
 test('loading detects tilt automatically and respects a saved opt-out', async t => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
   t.after(() => server.httpServer.close())
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  const browser = await launchBrowser()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.addInitScript(() => {
@@ -789,7 +789,7 @@ test('loading detects tilt automatically and respects a saved opt-out', async t 
 test('a stalled soundcheck and unavailable music still allow the first round', async t => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
   t.after(() => server.httpServer.close())
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  const browser = await launchBrowser()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.clock.install()
@@ -838,7 +838,7 @@ test('a stalled soundcheck and unavailable music still allow the first round', a
 test('browse word lists by touch and keyboard on a phone', async t => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
   t.after(() => server.httpServer.close())
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  const browser = await launchBrowser()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.goto(server.resolvedUrls.local[0])
@@ -954,7 +954,7 @@ test('browse word lists by touch and keyboard on a phone', async t => {
 test('read the gesture guide in both phone orientations', async t => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
   t.after(() => server.httpServer.close())
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  const browser = await launchBrowser()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.goto(server.resolvedUrls.local[0])

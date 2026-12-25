@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { chromium } from 'playwright'
+import { launchBrowser } from './browser.mjs'
 import { preview } from 'vite'
 
 test('calibration advances only by time and exports both sensor streams', async t => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
   t.after(() => server.httpServer.close())
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  const browser = await launchBrowser()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 375, height: 667 } })
   page.setDefaultTimeout(5000)

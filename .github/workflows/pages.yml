@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   build:
+    outputs:
+      artifact: ${{ steps.game.outputs.artifact-id }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,17 +27,28 @@ jobs:
       - run: bun test
       - run: python3 -m unittest discover -s .github
       - run: bun run build
-      - run: bunx playwright install --with-deps chromium
-      - run: bun run test:e2e
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        id: game
         with:
           name: game-${{ github.event.pull_request.number || 'main' }}-${{ github.run_attempt }}
           path: dist
           if-no-files-found: error
 
-  wake-lock-webkit:
-    runs-on: macos-latest
+  e2e:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            browser: chromium
+          - os: ubuntu-latest
+            browser: firefox
+          - os: macos-latest
+            browser: webkit
+          - os: windows-latest
+            browser: chromium
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -45,8 +58,12 @@ jobs:
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
-      - run: bun run build
-      - run: bunx playwright install webkit
-      - run: node --test e2e/wake-lock.e2e.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+      - run: bun run test:e2e
         env:
-          WAKE_LOCK_BROWSER: webkit
+          PLAYWRIGHT_BROWSER: ${{ matrix.browser }}
