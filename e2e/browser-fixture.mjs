@@ -16,6 +16,8 @@ before(async () => {
   })
   browser = await browsers[browserName].launch({
     executablePath: browserName === 'chromium' ? process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE : undefined,
+    // Let Web Audio start before tests advance the simulated game clock.
+    firefoxUserPrefs: browserName === 'firefox' ? { 'media.autoplay.block-webaudio': false } : undefined,
   })
 })
 after(async () => {
@@ -34,6 +36,9 @@ after(async () => {
 export async function browserPage(t, options) {
   const page = await browser.newPage(options)
   t.after(() => page.close())
+  page.on("console", message => {
+    if (message.type() === "warning" || message.type() === "error") console.warn(message.text().slice(0, 250))
+  })
   page.setDefaultTimeout(5_000)
   return { page, url: server.resolvedUrls.local[0] }
 }
