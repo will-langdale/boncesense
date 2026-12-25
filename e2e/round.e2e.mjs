@@ -159,12 +159,13 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   assert.equal(finale.length, 6)
   assert.ok(finale.every(duration => duration > 350))
 
+  // Pause on the untimed report so slow browser calls cannot consume a countdown beat.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 5_000)))
   await playAgain.tap()
   assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.runFor(100)
   await hearCountdown(22)
-  // Keep runner latency between timer assertions out of the replay clock.
-  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 100)))
   await label('Score  0     •     Best  2')
   assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
   await assertWord('Easy')
