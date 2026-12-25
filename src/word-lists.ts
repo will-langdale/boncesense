@@ -1,4 +1,5 @@
 import { actItLists } from './act-it-word-lists.ts'
+import { britishAudienceLists } from './british-audience-word-lists.ts'
 import { britishIndieLists } from './british-indie-word-lists.ts'
 import { britishHistory } from './british-history.ts'
 import { geographyCategories } from './geography-word-lists.ts'
@@ -426,6 +427,7 @@ export const categories: readonly Category[] = [
   { ...britishHistory, topic: 'History' },
   ...geographyCategories.map(list => ({ ...list, topic: 'Geography' })),
   ...popCultureCategories,
+  ...britishAudienceLists,
   ...britishIndieLists.map(list => ({ ...list, topic: 'Music' })),
   ...videoGameLists.map(list => ({ ...list, topic: 'Entertainment' })),
   ...actItLists.map(list => ({ ...list, topic: 'Act It!' })),

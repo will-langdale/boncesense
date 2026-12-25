@@ -880,6 +880,17 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   assert.equal(await choices.count(), 2)
   assert.ok(await lists.getByRole('button', { name: 'Famous Artists', exact: true }).isVisible())
   assert.ok(await lists.getByRole('button', { name: 'Famous Works of Art', exact: true }).isVisible())
+  for (const [group, deck] of [
+    ['Entertainment', 'British TV & Film Characters'],
+    ['Books', 'Books & Book Characters'],
+    ['Everyday life', 'Jobs & Everyday Life'],
+    ['Language', 'British Sayings & Slang'],
+    ['Games', 'Board Games & Playground Games'],
+    ['Sport', 'Sports & Games'],
+  ]) {
+    await topic.selectOption(group)
+    assert.ok(await lists.getByRole('button', { name: deck, exact: true }).isVisible())
+  }
   await topic.selectOption('Music')
   assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
   assert.equal(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).count(), 0)
