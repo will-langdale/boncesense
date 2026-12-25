@@ -340,8 +340,15 @@ class Round extends Phaser.Scene {
       if (!onBoard) return
       const buttonsVisible = !calibrating && !starting && !finished && !tiltOptions.active
       // The media query can change before Phaser updates its cached parent bounds.
-      this.scale.getParentBounds()
-      this.scale.setGameSize(sideways ? boardHeight : 960, sideways ? 960 : boardHeight)
+      const boundsChanged = this.scale.getParentBounds()
+      const width = sideways ? boardHeight : 960
+      const height = sideways ? 960 : boardHeight
+      // setGameSize resets the canvas even when only its CSS size changed.
+      if (this.scale.width !== width || this.scale.height !== height) {
+        this.scale.setGameSize(width, height)
+      } else if (boundsChanged) {
+        this.scale.refresh()
+      }
       // Phaser uses the same camera transform for rendering and pointer hit testing.
       this.cameras.main.centerOn(480, boardHeight / 2).setAngle(sideways ? 90 : 0)
       board.layout(portrait, buttonsVisible, finished && !calibrating)
@@ -529,7 +536,6 @@ class Round extends Phaser.Scene {
       const audioReady = audio.unlock()
       void tiltOptions.requestAccess()
 
-      audio.stop()
       words = deck
       round = undefined
       finished = false
