@@ -849,19 +849,29 @@ test('browse word lists by touch and keyboard on a phone', async t => {
   assert.ok(await choices.evaluateAll(rows => rows.every(row => row.scrollHeight <= row.clientHeight)))
   assert.equal(await choices.count(), categories.length)
   const topic = lists.getByLabel('Topic')
-  for (const [group, decks, instruction] of [
-    ['Sing It!', ['90s Pop', 'Indie Hits'], 'Sing the song for your team to guess.'],
-    ['Act It!', ['Cheeky Mimes', 'Silly Actions'], 'Act out each prompt silently.'],
+  for (const [group, decks] of [
+    ['Sing It!', {
+      '90s Pop': 'Sing the song for your team to guess.',
+      'Indie Hits': 'Sing the song for your team to guess.',
+      'Guitar Riffs': 'Hum or sing the guitar riff for your team to guess.',
+    }],
+    ['Act It!', {
+      'Cheeky Mimes': 'Act out each prompt silently.',
+      'Silly Actions': 'Act out each prompt silently.',
+      Emojis: 'Act out each prompt silently.',
+    }],
   ]) {
     await topic.selectOption(group)
-    assert.equal(await choices.count(), decks.length)
-    for (const deck of decks) {
+    assert.equal(await choices.count(), Object.keys(decks).length)
+    for (const [deck, instruction] of Object.entries(decks)) {
       const choice = lists.getByRole('button', { name: deck, exact: true })
       assert.ok(await choice.isVisible())
       assert.match(await choice.getAttribute('aria-describedby'), /^word-list-detail-/)
       assert.equal(await choice.locator('small').textContent(), `${group} ${instruction}`)
     }
   }
+  await topic.selectOption('Geography')
+  assert.ok(await lists.getByRole('button', { name: 'British Geography', exact: true }).isVisible())
   await topic.selectOption('Music')
   assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
   assert.equal(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).count(), 0)

@@ -133,7 +133,7 @@ function filterLists() {
     button.setAttribute('aria-labelledby', title.id)
     button.append(icon, title)
     const detail = document.createElement('small')
-    const instruction = clueInstructions[list.topic]
+    const instruction = clueInstructions[list.name] ?? clueInstructions[list.topic]
     detail.id = `word-list-detail-${index}`
     detail.textContent = instruction ? `${list.topic} ${instruction}` : list.topic
     button.setAttribute('aria-describedby', detail.id)

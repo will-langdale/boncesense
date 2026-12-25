@@ -19,6 +19,7 @@ type Category = {
 export const clueInstructions: Partial<Record<string, string>> = {
   'Act It!': 'Act out each prompt silently.',
   'Sing It!': 'Sing the song for your team to guess.',
+  'Guitar Riffs': 'Hum or sing the guitar riff for your team to guess.',
 }
 
 export const categories: readonly Category[] = [
