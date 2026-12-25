@@ -10,24 +10,26 @@ export function createWordListCatalogue(locale: string, content: LocaleContent) 
     if (!localised) return []
 
     const { topic, mode } = decks[id]
-    const filter = mode === 'describe'
-      ? { id: topic, label: content.topicLabels[topic] }
-      : { id: mode, label: content.modeLabels[mode] }
-
     return [{
       ...localised,
       id,
       topic,
       mode,
-      filter,
+      topicLabel: content.topicLabels[topic],
+      modeLabel: content.modeLabels[mode],
       instruction: localised.instruction ?? (mode === 'describe' ? undefined : content.modeInstructions[mode]),
     }]
   })
 
-  const filters = [...new Map(categories.map(deck => [deck.filter.id, deck.filter])).values()]
+  const topics = [...new Set(categories.map(deck => deck.topic))]
+    .map(id => ({ id, label: content.topicLabels[id] }))
     .sort((a, b) => a.label.localeCompare(b.label, locale))
 
-  return { locale, categories, filters, difficultyLabels: content.difficultyLabels }
+  const modes = (['describe', 'act', 'sing'] as const)
+    .filter(id => categories.some(deck => deck.mode === id))
+    .map(id => ({ id, label: content.modeLabels[id] }))
+
+  return { locale, categories, topics, modes, difficultyLabels: content.difficultyLabels }
 }
 
 export const wordListCatalogue = createWordListCatalogue('en-GB', enGB)

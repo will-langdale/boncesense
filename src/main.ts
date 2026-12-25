@@ -81,7 +81,7 @@ const resetStatus = document.querySelector<HTMLElement>('#reset-score-status')!
 const exitRound = document.querySelector<HTMLButtonElement>('#exit-round')!
 const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
 
-const { categories, filters, locale, difficultyLabels } = wordListCatalogue
+const { categories, topics, modes, locale, difficultyLabels } = wordListCatalogue
 let selected = categories[0]
 difficulty.replaceChildren(...difficulties.map(level => new Option(difficultyLabels[level], level)))
 
@@ -108,20 +108,22 @@ showCategory()
 
 const lists = document.querySelector<HTMLDialogElement>('#lists')!
 const search = lists.querySelector('input')!
-const topic = lists.querySelector('select')!
+const topic = lists.querySelector<HTMLSelectElement>('#list-topic')!
+const mode = lists.querySelector<HTMLSelectElement>('#list-mode')!
 const results = lists.querySelector<HTMLElement>('#list-results')!
 const summary = lists.querySelector('[role=status]')!
 const clearFilters = lists.querySelector<HTMLButtonElement>('#clear-lists')!
 const alphabetical = [...categories].sort((a, b) => a.name.localeCompare(b.name, locale))
-for (const { id, label } of filters) {
-  topic.add(new Option(label, id))
-}
+for (const { id, label } of topics) topic.add(new Option(label, id))
+for (const { id, label } of modes) mode.add(new Option(label, id))
 
 function filterLists() {
   const query = search.value.trim().toLocaleLowerCase(locale)
   const matches = alphabetical.filter(list =>
-    (!topic.value || list.filter.id === topic.value) && list.name.toLocaleLowerCase(locale).includes(query))
-  clearFilters.hidden = !search.value && !topic.value
+    (!topic.value || list.topic === topic.value) &&
+    (!mode.value || list.mode === mode.value) &&
+    list.name.toLocaleLowerCase(locale).includes(query))
+  clearFilters.hidden = !search.value && !topic.value && !mode.value
   summary.textContent = matches.length === 0 ? 'No matching lists'
     : matches.length === 1 ? '1 list' : `${matches.length} lists`
   results.replaceChildren(...matches.map(list => {
@@ -134,9 +136,10 @@ function filterLists() {
     button.setAttribute('aria-labelledby', title.id)
     button.append(icon, title)
     const detail = document.createElement('small')
-    const { instruction, filter } = list
+    const { instruction, topicLabel, modeLabel } = list
+    const labels = `${topicLabel} · ${modeLabel}`
     detail.id = `word-list-detail-${list.id}`
-    detail.textContent = instruction ? `${filter.label} ${instruction}` : filter.label
+    detail.textContent = instruction ? `${labels}. ${instruction}` : labels
     button.setAttribute('aria-describedby', detail.id)
     button.append(detail)
     if (list === selected) button.setAttribute('aria-current', 'true')
@@ -151,7 +154,7 @@ function filterLists() {
 }
 
 function resetLists() {
-  search.value = topic.value = ''
+  search.value = topic.value = mode.value = ''
   filterLists()
 }
 
@@ -159,7 +162,7 @@ category.onclick = () => {
   resetLists()
   lists.showModal()
 }
-search.oninput = topic.onchange = filterLists
+search.oninput = topic.onchange = mode.onchange = filterLists
 clearFilters.onclick = () => {
   resetLists()
   topic.focus()

@@ -14,7 +14,7 @@ type PerformanceMode = Exclude<ClueMode, 'describe'>
 export type LocaleContent = {
   difficultyLabels: Record<Difficulty, string>
   topicLabels: Record<TopicId, string>
-  modeLabels: Record<PerformanceMode, string>
+  modeLabels: Record<ClueMode, string>
   modeInstructions: Record<PerformanceMode, string>
   decks: Partial<Record<DeckId, DeckContent>>
 }

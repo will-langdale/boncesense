@@ -34,7 +34,7 @@ export const enGB = {
     'sport': 'Sport',
     'technology': 'Technology',
   },
-  modeLabels: { act: 'Act It!', sing: 'Sing It!' },
+  modeLabels: { describe: 'Describe It!', act: 'Act It!', sing: 'Sing It!' },
   modeInstructions: {
     act: 'Act out each prompt silently.',
     sing: 'Sing the song for your team to guess.',

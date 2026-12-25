@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { createWordListCatalogue, difficulties, wordListCatalogue } from './word-lists.ts'
 import { enGB } from './word-lists/en-GB/index.ts'
 
-test('the British catalogue has playable decks and keeps clue modes in the picker', () => {
-  const { categories, filters } = wordListCatalogue
+test('the British catalogue has playable decks and exposes topics and clue modes separately', () => {
+  const { categories, topics, modes } = wordListCatalogue
   expect(categories[0].id).toBe('animals')
   expect<string[]>(categories.map(deck => deck.id).sort()).toEqual(Object.keys(enGB.decks).sort())
   for (const deck of categories) {
@@ -13,11 +13,16 @@ test('the British catalogue has playable decks and keeps clue modes in the picke
   expect(categories.find(deck => deck.id === 'guitar-riffs')).toMatchObject({
     topic: 'music',
     mode: 'sing',
-    filter: { id: 'sing', label: 'Sing It!' },
+    topicLabel: 'Music',
+    modeLabel: 'Sing It!',
     instruction: 'Hum or sing the guitar riff for your team to guess.',
   })
-  expect(filters).toContainEqual({ id: 'music', label: 'Music' })
-  expect(filters).toContainEqual({ id: 'act', label: 'Act It!' })
+  expect(topics).toContainEqual({ id: 'music', label: 'Music' })
+  expect(modes).toEqual([
+    { id: 'describe', label: 'Describe It!' },
+    { id: 'act', label: 'Act It!' },
+    { id: 'sing', label: 'Sing It!' },
+  ])
 })
 
 test('another locale can supply its own prompts, labels and clue instructions', () => {
@@ -27,7 +32,7 @@ test('another locale can supply its own prompts, labels and clue instructions', 
     ...enGB,
     difficultyLabels: { Easy: 'Facile', Medium: 'Moyen', Hard: 'Difficile' },
     topicLabels: { ...enGB.topicLabels, nature: 'Nature' },
-    modeLabels: { ...enGB.modeLabels, act: 'Mimez !' },
+    modeLabels: { describe: 'Décrivez !', act: 'Mimez !', sing: 'Chantez !' },
     modeInstructions: { ...enGB.modeInstructions, act: 'Mimez en silence.' },
     decks: { animals, emojis },
   })
@@ -37,8 +42,10 @@ test('another locale can supply its own prompts, labels and clue instructions', 
   expect(catalogue.categories[0]).toMatchObject(animals)
   expect(catalogue.categories[1]).toMatchObject({
     ...emojis,
-    filter: { id: 'act', label: 'Mimez !' },
+    topicLabel: 'Technology',
+    modeLabel: 'Mimez !',
     instruction: 'Mimez en silence.',
   })
-  expect(catalogue.filters.map(filter => filter.id)).toEqual(['act', 'nature'])
+  expect(catalogue.topics.map(topic => topic.id)).toEqual(['nature', 'technology'])
+  expect(catalogue.modes.map(mode => mode.id)).toEqual(['describe', 'act'])
 })

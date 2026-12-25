@@ -32,8 +32,7 @@ Choose one label from **Labels** in the GitHub issue sidebar.
 ## Adding word lists
 
 Add a stable, untranslated ID to `src/word-lists/decks.ts` with its topic and
-clue mode. Describe decks appear under their topic in the picker. Act and sing
-decks appear under their clue mode.
+clue mode. Players can filter by topic and clue mode independently in the picker.
 
 Add that ID to the matching subject file in `src/word-lists/en-GB/` with a
 display name and prompt arrays for Easy, Medium and Hard. A deck can override
