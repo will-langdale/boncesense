@@ -3,7 +3,7 @@ import type { DeckContent } from '../types.ts'
 
 export const games = {
   'board-games-and-playground-games': {
-    name: 'Board Games & Playground Games',
+    name: 'Board & Playground Games',
     words: {
       Easy: [
         'Snap', 'Conkers', 'Hopscotch', 'British Bulldog', 'Cluedo',

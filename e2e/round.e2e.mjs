@@ -887,7 +887,7 @@ test('browse word lists by touch and keyboard on a phone', async t => {
     ['Books', 'Books & Book Characters'],
     ['Everyday life', 'Jobs & Everyday Life'],
     ['Language', 'British Sayings & Slang'],
-    ['Games', 'Board Games & Playground Games'],
+    ['Games', 'Board & Playground Games'],
     ['Sport', 'Sports & Games'],
   ]) {
     await topic.selectOption({ label: group })
