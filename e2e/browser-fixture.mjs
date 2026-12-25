@@ -1,7 +1,11 @@
 import { once } from 'node:events'
 import { after, before } from 'node:test'
-import { chromium } from 'playwright'
+import { chromium, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
+
+export const browserName = process.env.PLAYWRIGHT_BROWSER ?? 'chromium'
+const browsers = { chromium, firefox, webkit }
+if (!Object.hasOwn(browsers, browserName)) throw new Error(`Unknown Playwright browser: ${browserName}`)
 
 let server
 let browser
@@ -10,7 +14,11 @@ before(async () => {
     base: '/boncesense/codex-game-42/',
     preview: { host: '127.0.0.1', port: 0, open: false },
   })
-  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE })
+  browser = await browsers[browserName].launch({
+    executablePath: browserName === 'chromium' ? process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE : undefined,
+    // Let Web Audio start before tests advance the simulated game clock.
+    firefoxUserPrefs: browserName === 'firefox' ? { 'media.autoplay.default': 0 } : undefined,
+  })
 })
 after(async () => {
   try {
@@ -28,6 +36,20 @@ after(async () => {
 export async function browserPage(t, options) {
   const page = await browser.newPage(options)
   t.after(() => page.close())
-  page.setDefaultTimeout(5_000)
+  if (browserName === 'webkit') {
+    // WebKit exposes sensor interfaces but rejects their public constructors.
+    await page.addInitScript(() => {
+      class SensorReading extends Event {
+        constructor(type, fields) {
+          super(type)
+          Object.assign(this, fields)
+        }
+      }
+      window.DeviceOrientationEvent = class extends SensorReading {}
+      window.DeviceMotionEvent = class extends SensorReading {}
+    })
+  }
+  page.setDefaultTimeout(10_000)
+  page.setDefaultNavigationTimeout(30_000)
   return { page, url: server.resolvedUrls.local[0] }
 }

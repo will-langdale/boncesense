@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { wordListCatalogue } from '../src/word-lists.ts'
 import { roundPage } from './round-page.mjs'
 
-test('uses the selected deck and duration and preserves the best score when exiting', { timeout: 45_000 }, async t => {
+test('uses the selected deck and duration and preserves the best score when exiting', { timeout: 90_000 }, async t => {
   const {
     page, url, label, timeLeft, sounds, best, options, tools, drawer, openOptions, done,
     landscape, canvas, report, playAgain, changeList, start, category, chooseList, difficulty,

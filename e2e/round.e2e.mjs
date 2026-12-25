@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { roundPage } from './round-page.mjs'
 
-test('plays a round with keyboard and touch, then replays with reduced motion', { timeout: 45_000 }, async t => {
+test('plays a round with keyboard and touch, then replays with reduced motion', { timeout: 90_000 }, async t => {
   const {
     page, url, label, timeLeft, sounds, waitForSounds, best, options, tools, drawer,
     openOptions, done, landscape, canvas, report, playAgain, start, category, prompt, assertWord,
@@ -33,7 +33,8 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   }
 
   await page.goto(url)
-  await start.waitFor()
+  // Advancing the clock during loading aborts pending audio requests.
+  await page.locator('#loading').waitFor({ state: 'detached' })
   assert.equal(await page.getByRole('button', { name: 'Fullscreen', exact: true }).count(), 0)
   await page.clock.fastForward(61_000)
   assert.equal(await prompt(), '')
@@ -60,10 +61,12 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   await tools.click()
   await enter.click()
   await exit.waitFor()
-  await openOptions()
+  // Fullscreen changes pointer coordinates in headless WebKit.
+  if (!await drawer.isVisible()) await tools.press('Enter')
+  await options.press('Enter')
   await page.locator('#options').getByRole('button', { name: 'Exit fullscreen' }).waitFor()
   await done.tap()
-  await page.evaluate(() => document.exitFullscreen())
+  await page.evaluate(() => { void document.exitFullscreen() })
   await tools.click()
   await enter.waitFor()
   await page.evaluate(() => {
@@ -160,6 +163,8 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await hearCountdown(22)
+  // Keep runner latency between timer assertions out of the replay clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 100)))
   await label('Score  0     •     Best  2')
   assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
   await assertWord('Easy')

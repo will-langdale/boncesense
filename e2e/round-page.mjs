@@ -98,9 +98,13 @@ export async function roundPage(t, { reducedMotion = 'no-preference', savedBest,
     return Number(timer.match(/(\d+)s/)[1])
   })
   const sounds = () => page.evaluate(() => window.soundDurations)
-  const waitForSounds = (count) => page.waitForFunction(
-    (expected) => window.soundDurations.length >= expected, count,
-  )
+  const waitForSounds = async count => {
+    try {
+      await page.waitForFunction(expected => window.soundDurations.length >= expected, count)
+    } catch (error) {
+      throw new Error(`Expected ${count} sounds, recorded durations: ${await sounds()}`, { cause: error })
+    }
+  }
   const best = () => page.evaluate(() => localStorage.getItem('boncesense.best'))
   const options = page.getByRole('button', { name: 'Options', exact: true })
   const tools = page.getByRole('button', { name: 'Round tools', exact: true })

@@ -16,15 +16,29 @@ bun run dev
 - `bun run build` checks types and builds static files into dist/.
 - `bun run preview` serves the production build locally.
 - `bun run test:e2e` runs the browser suite used by CI. It covers representative
-  rounds, touch, keyboard, tilt, sound, settings, and calibration in headless Chromium.
+  rounds, touch, keyboard, tilt, sound, settings, and calibration.
   Bun tests check catalogue integrity, locale support, and deck cycling.
 
 Build with `bun run build` and rerun the browser suite against that build until
 the app changes. Install Chromium once with `bunx playwright install chromium`,
-or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed browser. CI uses Google
-Chrome already installed on its runner. In Cloud, use
+or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed browser. Chromium is
+the default. To test another engine, install it with Playwright
+and set `PLAYWRIGHT_BROWSER` to `firefox` or `webkit`. In Cloud, use
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium bun run test:e2e`
 when Chromium is available at that path.
+
+CI builds once on Ubuntu. Each matrix job tests that same build with the full
+suite in Chromium and Firefox on Ubuntu, WebKit on macOS, or Chromium on Windows.
+All jobs run to completion even if another browser fails.
+
+### Screen wake lock
+
+The WebKit wake lock test uses an iPhone viewport and touch input.
+The test simulates the Wake Lock API. To verify actual screen behavior, set
+Auto-Lock to 30 seconds on an iPhone with Low Power Mode off. Open the HTTPS
+site in Safari, enable Keep screen awake, and leave a 60-second round untouched
+past 30 seconds. Repeat after switching apps and returning. Check that disabling
+the option allows normal Auto-Lock. Restore the original phone settings afterward.
 
 ## Issues
 
