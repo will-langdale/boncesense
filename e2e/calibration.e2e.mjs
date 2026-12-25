@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { launchBrowser } from './browser.mjs'
-import { preview } from 'vite'
+import { browserPage } from './browser-fixture.mjs'
 
 test('calibration advances only by time and exports both sensor streams', async t => {
-  const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-  t.after(() => server.httpServer.close())
-  const browser = await launchBrowser()
-  t.after(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 375, height: 667 } })
-  page.setDefaultTimeout(5000)
+  const { page, url } = await browserPage(t, { viewport: { width: 375, height: 667 } })
   await page.clock.install()
   await page.addInitScript(() => {
     window.clockStarts = 0
@@ -31,7 +25,8 @@ test('calibration advances only by time and exports both sensor streams', async 
     }
   })
   await page.route(/(cozy_cancel|Frog_Croak|Frog_Jump_02_Medium).*[.]wav$/, route => route.abort())
-  await page.goto(server.resolvedUrls.local[0])
+  await page.route('**/*.ogg', route => route.abort())
+  await page.goto(url)
   await page.click('#open-options')
   const open = page.locator('#open-calibration')
   assert.ok(await open.isHidden())

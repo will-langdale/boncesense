@@ -11,14 +11,21 @@ bun run dev
 
 ## Checks
 
-- `bun test` checks round timing, deck cycling and scoring persistence.
+- `bun test` checks round timing, deck cycling, word-list integrity and scoring persistence.
 - `bun run check` checks types.
 - `bun run build` checks types and builds static files into dist/.
 - `bun run preview` serves the production build locally.
-- `bun run test:e2e` runs the full browser suite against the production build.
-  Run `bun run build` and `bunx playwright install chromium` first. Chromium is
-  the default. To run another engine, install it with Playwright and set
-  `PLAYWRIGHT_BROWSER` to `firefox` or `webkit`.
+- `bun run test:e2e` runs the browser suite used by CI. It covers representative
+  rounds, touch, keyboard, tilt, sound, settings, and calibration.
+  Bun tests check catalogue integrity, locale support, and deck cycling.
+
+Build with `bun run build` and rerun the browser suite against that build until
+the app changes. Install Chromium once with `bunx playwright install chromium`,
+or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed browser. Chromium is
+the default. To test another engine, install it with Playwright
+and set `PLAYWRIGHT_BROWSER` to `firefox` or `webkit`. In Cloud, use
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium bun run test:e2e`
+when Chromium is available at that path.
 
 CI builds once on Ubuntu. Each matrix job tests that same build with the full
 suite in Chromium and Firefox on Ubuntu, WebKit on macOS, or Chromium on Windows.

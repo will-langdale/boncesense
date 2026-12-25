@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { devices } from 'playwright'
-import { launchBrowser } from './browser.mjs'
-import { preview } from 'vite'
+import { browserName, browserPage } from './browser-fixture.mjs'
 
 test('wake lock recovers on tap and after revocation, and respects opt-out', async t => {
-  const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-  t.after(() => server.httpServer.close())
-  const browser = await launchBrowser()
-  t.after(() => browser.close())
-  const page = await browser.newPage(browser.browserType().name() === 'webkit' ? devices['iPhone 13'] : { hasTouch: true })
-  page.setDefaultTimeout(5000)
+  const { page, url } = await browserPage(t, browserName === 'webkit' ? devices['iPhone 13'] : { hasTouch: true })
   await page.addInitScript(() => {
     window.requests = 0
     Object.defineProperty(navigator, 'wakeLock', { value: {
@@ -28,7 +22,7 @@ test('wake lock recovers on tap and after revocation, and respects opt-out', asy
     } })
     document.addEventListener('click', () => { window.allowed = true }, true)
   })
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(url)
   const status = page.locator('#wake-lock-status')
   await page.waitForFunction(() => !document.querySelector('#wake-lock-status')?.hidden && window.requests)
   const before = await page.evaluate(() => window.requests)
