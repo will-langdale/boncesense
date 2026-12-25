@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { categories } from '../src/word-lists.ts'
+import { wordListCatalogue } from '../src/word-lists.ts'
 import { browserPage } from './browser-fixture.mjs'
 
 export async function roundPage(t, { reducedMotion = 'no-preference', savedBest, tilt = false } = {}) {
@@ -131,7 +131,8 @@ export async function roundPage(t, { reducedMotion = 'no-preference', savedBest,
   }
   const difficulty = page.getByLabel('Difficulty')
   const prompt = () => page.evaluate(() => window.gamePrompt)
-  const [animals] = categories
+  // Animals / Easy is the default plain-text deck used by the basic round.
+  const [animals] = wordListCatalogue.categories
   const assertWord = async (level) => {
     const word = await prompt()
     assert.ok(animals.words[level].includes(word), `${word} should be in Animals / ${level}`)

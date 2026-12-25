@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { categories } from '../src/word-lists.ts'
+import { wordListCatalogue } from '../src/word-lists.ts'
 import { roundPage } from './round-page.mjs'
 
 test('uses the selected deck and duration and preserves the best score when exiting', { timeout: 45_000 }, async t => {
@@ -23,27 +23,28 @@ test('uses the selected deck and duration and preserves the best score when exit
   await roundLength.selectOption('30')
   await landscape.check()
   await done.tap()
-  await chooseList('British History')
+  // Emojis / Hard exercises a non-default difficulty with multi-codepoint prompts.
+  await chooseList('Emojis')
   await openOptions()
   assert.equal(await roundLength.inputValue(), '30')
   assert.equal(await landscape.isChecked(), true)
   await done.tap()
   await page.clock.fastForward(31_000)
   assert.equal(await prompt(), '')
-  assert.equal(await category.textContent(), 'British History')
+  assert.equal(await category.textContent(), 'Emojis')
   assert.equal(await difficulty.inputValue(), 'Hard')
 
   await start.tap()
   await finishCountdown()
   await label('TIME LEFT  30s')
   await page.waitForSelector('#game canvas[width="540"][height="960"]')
-  const history = categories.find(({ name }) => name === 'British History')
-  assert.ok(history.words.Hard.includes(await prompt()))
+  const emojis = wordListCatalogue.categories.find(({ id }) => id === 'emojis')
+  assert.ok(emojis.words.Hard.includes(await prompt()))
   await openOptions()
   await landscape.uncheck()
   await done.tap()
   await page.waitForSelector('#game canvas[height="1050"]')
-  assert.ok(history.words.Hard.includes(await prompt()))
+  assert.ok(emojis.words.Hard.includes(await prompt()))
   const exitRound = drawer.getByRole('button', { name: 'Exit round' })
   const confirmation = page.getByRole('dialog', { name: 'Exit round?' })
   const keepPlaying = confirmation.getByRole('button', { name: 'Keep playing' })
@@ -103,7 +104,7 @@ test('uses the selected deck and duration and preserves the best score when exit
   await exitRound.tap()
   await confirmExit.tap()
   await start.waitFor()
-  assert.equal(await category.textContent(), 'British History')
+  assert.equal(await category.textContent(), 'Emojis')
   assert.equal(await difficulty.inputValue(), 'Hard')
   assert.equal(await best(), '2')
   assert.equal(await category.evaluate((select) => select === document.activeElement), true)
@@ -144,7 +145,7 @@ test('uses the selected deck and duration and preserves the best score when exit
   await finishCountdown()
   await label('TIME LEFT  30s')
   await label('Score  0     •     Best  2')
-  assert.ok(history.words.Hard.includes(await prompt()))
+  assert.ok(emojis.words.Hard.includes(await prompt()))
   assert.notEqual(await prompt(), abandonedWord)
   const portraitBoard = await canvas.boundingBox()
   const beforePortraitPass = await prompt()

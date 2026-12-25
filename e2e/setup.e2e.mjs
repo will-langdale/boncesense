@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { categories } from '../src/word-lists.ts'
+import { wordListCatalogue } from '../src/word-lists.ts'
 import { browserPage } from './browser-fixture.mjs'
 
 test('loading detects tilt automatically and respects a saved opt-out', async t => {
@@ -91,51 +91,112 @@ test('browse word lists and read the gesture guide on a phone', async t => {
   await page.getByLabel('Difficulty').selectOption('Hard')
   await category.tap()
   const choices = lists.locator('#list-results button')
-  assert.equal(await choices.locator('svg path[d]').count(), categories.length)
+  assert.equal(await choices.locator('svg path[d]').count(), wordListCatalogue.categories.length)
   assert.ok(await choices.evaluateAll(rows => rows.every(row => row.scrollHeight <= row.clientHeight)))
-  assert.equal(await choices.count(), categories.length)
+  assert.equal(await choices.count(), wordListCatalogue.categories.length)
   const topic = lists.getByLabel('Topic')
-  for (const [group, decks, instruction] of [
-    ['Sing It!', ['90s Pop', 'Indie Hits'], 'Sing the song for your team to guess.'],
-    ['Act It!', ['Cheeky Mimes', 'Silly Actions'], 'Act out each prompt silently.'],
+  const mode = lists.getByLabel('Mode')
+  // Guitar Riffs has a custom clue instruction. Emojis mixes the acting mode with a technology topic.
+  for (const [label, decks] of [
+    ['Sing It!', {
+      '90s Pop': ['Music', 'Sing the song for your team to guess.'],
+      'Indie Hits': ['Music', 'Sing the song for your team to guess.'],
+      'Guitar Riffs': ['Music', 'Hum or sing the guitar riff for your team to guess.'],
+    }],
+    ['Act It!', {
+      'Cheeky Mimes': ['Everyday life', 'Act out each prompt silently.'],
+      'Silly Actions': ['Everyday life', 'Act out each prompt silently.'],
+      Emojis: ['Technology', 'Act out each prompt silently.'],
+    }],
   ]) {
-    await topic.selectOption(group)
-    assert.equal(await choices.count(), decks.length)
-    for (const deck of decks) {
+    await mode.selectOption({ label })
+    assert.equal(await choices.count(), Object.keys(decks).length)
+    for (const [deck, [subject, instruction]] of Object.entries(decks)) {
       const choice = lists.getByRole('button', { name: deck, exact: true })
       assert.ok(await choice.isVisible())
       assert.match(await choice.getAttribute('aria-describedby'), /^word-list-detail-/)
-      assert.equal(await choice.locator('small').textContent(), `${group} ${instruction}`)
+      assert.equal(await choice.locator('small').textContent(), `${subject} · ${label}. ${instruction}`)
     }
   }
-  await topic.selectOption('Music')
-  assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
-  assert.equal(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).count(), 0)
-  await lists.getByRole('searchbox').fill(' ROCK ')
+  await topic.selectOption({ label: 'Technology' })
   assert.equal(await choices.count(), 1)
+  assert.ok(await lists.getByRole('button', { name: 'Emojis', exact: true }).isVisible())
+  await mode.selectOption({ label: 'Sing It!' })
+  assert.equal(await lists.getByRole('status').textContent(), 'No matching lists')
+  await lists.getByText('Clear filters').tap()
+  assert.equal(await topic.inputValue(), '')
+  assert.equal(await mode.inputValue(), '')
+  assert.equal(await choices.count(), wordListCatalogue.categories.length)
+  await topic.selectOption({ label: 'Geography' })
+  assert.ok(await lists.getByRole('button', { name: 'British Geography', exact: true }).isVisible())
+  await topic.selectOption({ label: 'Science & ideas' })
+  assert.equal(await choices.count(), 2)
+  assert.ok(await lists.getByRole('button', { name: 'Maths', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Famous Thinkers', exact: true }).isVisible())
+  await topic.selectOption({ label: 'Art' })
+  assert.equal(await choices.count(), 2)
+  assert.ok(await lists.getByRole('button', { name: 'Famous Artists', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Famous Works of Art', exact: true }).isVisible())
+  for (const [group, deck] of [
+    ['Entertainment', 'British TV & Film Characters'],
+    ['Books', 'Books & Book Characters'],
+    ['Everyday life', 'Jobs & Everyday Life'],
+    ['Language', 'British Sayings & Slang'],
+    ['Games', 'Board & Playground Games'],
+    ['Sport', 'Sports & Games'],
+  ]) {
+    await topic.selectOption({ label: group })
+    assert.ok(await lists.getByRole('button', { name: deck, exact: true }).isVisible())
+  }
+  await topic.selectOption({ label: 'Music' })
+  assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).isVisible())
+  await mode.selectOption({ label: 'Sing It!' })
+  assert.equal(await choices.count(), 3)
+  await lists.getByRole('searchbox').fill('riff')
+  assert.equal(await choices.count(), 1)
+  assert.ok(await lists.getByRole('button', { name: 'Guitar Riffs', exact: true }).isVisible())
+  await mode.selectOption({ label: 'Describe It!' })
+  await lists.getByRole('searchbox').fill(' ROCK ')
+  assert.equal(await choices.count(), 2)
+  assert.ok(await lists.getByRole('button', { name: 'Classic Rock Bands', exact: true }).isVisible())
+  assert.ok(await lists.getByRole('button', { name: 'Rock Music', exact: true }).isVisible())
   await lists.getByRole('searchbox').fill('Animals')
   assert.equal(await choices.count(), 0)
   await lists.getByText('Clear filters').tap()
-  assert.equal(await choices.count(), categories.length)
+  assert.equal(await choices.count(), wordListCatalogue.categories.length)
   await lists.getByText('Cancel').tap()
   assert.equal(await category.textContent(), 'Animals')
   await category.press('Enter')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
+  // British History is a plain-text deck with a unique search result for keyboard selection.
   await page.keyboard.type('history')
   assert.equal(await choices.count(), 1)
   await page.keyboard.press('Tab') // Topic
+  await page.keyboard.press('Tab') // Mode
   await page.keyboard.press('Tab') // Clear filters
   await page.keyboard.press('Tab') // British History
   await page.keyboard.press('Enter')
   assert.equal(await category.textContent(), 'British History')
   assert.equal(await page.getByLabel('Difficulty').inputValue(), 'Hard')
   await category.tap()
-  assert.equal(await choices.count(), categories.length)
+  assert.equal(await choices.count(), wordListCatalogue.categories.length)
   assert.equal(await lists.getByRole('button', { name: 'British History' }).getAttribute('aria-current'), 'true')
   await page.keyboard.press('Escape')
   assert.equal(await category.textContent(), 'British History')
 
+  for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 240 }]) {
+    await page.setViewportSize(viewport)
+    await category.tap()
+    assert.ok(await lists.locator('.list-filters').evaluate(filters => filters.scrollWidth <= filters.clientWidth))
+    assert.ok(await lists.locator('#list-results').evaluate(results => results.clientHeight > 0))
+    await mode.selectOption({ label: 'Sing It!' })
+    assert.equal(await choices.count(), 3)
+    await lists.getByText('Cancel').tap()
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 })
   const open = page.getByRole('button', { name: 'How to Play' })
   const guide = page.getByRole('dialog', { name: 'How to Play' })
   await open.tap()

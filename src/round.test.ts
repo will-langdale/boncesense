@@ -45,3 +45,22 @@ test('the deadline locks the score and replay starts with a full minute', () => 
   expect(replay.passedWords).toEqual([])
   expect(replay.word).toBe('Pirate')
 })
+
+test('deals each card once per shuffle without repeating at the boundary', () => {
+  const deck = ['Robot', 'Pirate', 'Wizard']
+  // The second shuffle would otherwise put the last card back on top.
+  const deals = [[...deck], [...deck].reverse()]
+  const round = new GuessingRound(() => deals.shift() ?? [...deck], 0)
+
+  let previousWord: string | undefined
+  for (let cycle = 0; cycle < 2; cycle++) {
+    expect(round.word).not.toBe(previousWord)
+    const cards = []
+    for (const _ of deck) {
+      previousWord = round.word
+      cards.push(previousWord)
+      round.answer(false, 0)
+    }
+    expect(cards.sort()).toEqual([...deck].sort())
+  }
+})
