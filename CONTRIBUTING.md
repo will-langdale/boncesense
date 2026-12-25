@@ -11,13 +11,20 @@ bun run dev
 
 ## Checks
 
-- `bun test` checks round timing, deck cycling and scoring persistence.
+- `bun test` checks round timing, deck cycling, word-list integrity and scoring persistence.
 - `bun run check` checks types.
 - `bun run build` checks types and builds static files into dist/.
 - `bun run preview` serves the production build locally.
-- `bun run test:e2e` plays rounds across all difficulties in headless Chromium,
-  including rotated touch controls under a GitHub Pages-style path. Run
-  `bunx playwright install chromium` once and `bun run build` before testing.
+- `bun run test:e2e` runs the browser suite used by CI. It covers representative
+  rounds, touch, keyboard, tilt, sound, settings, and calibration in headless Chromium.
+  Bun tests check catalogue integrity, locale support, and deck cycling.
+
+Build with `bun run build` and rerun the browser suite against that build until
+the app changes. Install Chromium once with `bunx playwright install chromium`,
+or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed browser. CI uses Google
+Chrome already installed on its runner. In Cloud, use
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium bun run test:e2e`
+when Chromium is available at that path.
 
 ## Issues
 

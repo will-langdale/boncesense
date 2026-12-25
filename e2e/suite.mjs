@@ -1,0 +1,5 @@
+import './round.e2e.mjs'
+import './controls.e2e.mjs'
+import './settings.e2e.mjs'
+import './calibration.e2e.mjs'
+import './setup.e2e.mjs'
