@@ -163,6 +163,8 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await hearCountdown(22)
+  // Keep runner latency between timer assertions out of the replay clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 100)))
   await label('Score  0     •     Best  2')
   assert.deepEqual((await sounds()).slice(22, 26), [three, two, one, startSound])
   await assertWord('Easy')
