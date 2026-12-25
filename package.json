@@ -8,7 +8,7 @@
     "check": "bunx --bun tsc --noEmit",
     "build": "bun run check && bunx --bun vite build",
     "preview": "bunx --bun vite preview",
-    "test:e2e": "node --test e2e/*.e2e.mjs"
+    "test:e2e": "node --test e2e/suite.mjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
