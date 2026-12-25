@@ -15,27 +15,51 @@ export function setupScreenWakeLock() {
 
   const shouldHoldLock = () => toggle.checked && document.visibilityState === 'visible'
 
-  async function updateLock() {
+  function showFailure() {
+    status.hidden = !toggle.checked
+    status.textContent = wakeLock
+      ? 'Screen may sleep. Tap to retry or check your device’s Auto-Lock settings.'
+      : 'Screen wake lock is unavailable in this browser or connection.'
+  }
+
+  async function updateLock(retryRelease = true) {
     if (!shouldHoldLock()) {
-      if (lock && !lock.released) await lock.release()
+      status.hidden = true
+      const previous = lock
+      lock = undefined
+      if (previous && !previous.released) await previous.release().catch(() => {})
       return
     }
-    if (!wakeLock || requesting || (lock && !lock.released)) return
+    if (!wakeLock) return showFailure()
+    if (requesting || (lock && !lock.released)) return
 
     requesting = true
     try {
-      lock = await wakeLock.request('screen')
-      if (!shouldHoldLock()) await lock.release()
+      const acquired = await wakeLock.request('screen')
+      if (!shouldHoldLock()) {
+        await acquired.release()
+        return
+      }
+      if (acquired.released) return showFailure()
+      lock = acquired
+      status.hidden = true
+      acquired.addEventListener('release', () => {
+        if (lock !== acquired) return
+        lock = undefined
+        if (!shouldHoldLock()) return
+        // Limit automatic retries if the OS repeatedly revokes the lock.
+        if (retryRelease) void updateLock(false)
+        else showFailure()
+      }, { once: true })
     } catch {
-      // The browser or operating system may deny the request.
+      if (shouldHoldLock()) showFailure()
     } finally {
       requesting = false
     }
   }
 
-  function updateStatus() {
-    status.hidden = !toggle.checked || Boolean(wakeLock)
-    status.textContent = 'Screen wake lock is unavailable in this browser or connection.'
+  function refresh() {
+    void updateLock()
   }
 
   toggle.addEventListener('change', () => {
@@ -44,10 +68,12 @@ export function setupScreenWakeLock() {
     } catch {
       // The setting remains usable for this visit.
     }
-    updateStatus()
-    void updateLock()
+    refresh()
   })
-  document.addEventListener('visibilitychange', updateLock)
-  updateStatus()
-  void updateLock()
+  document.addEventListener('visibilitychange', refresh)
+  window.addEventListener('pageshow', refresh)
+  window.addEventListener('focus', refresh)
+  // Retry denied requests within a user gesture, including taps on Play.
+  document.addEventListener('click', refresh, true)
+  refresh()
 }

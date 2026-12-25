@@ -19,6 +19,19 @@ bun run dev
   including rotated touch controls under a GitHub Pages-style path. Run
   `bunx playwright install chromium` once and `bun run build` before testing.
 
+### Screen wake lock
+
+CI runs the wake lock test in Chromium on Linux and WebKit on macOS with
+an iPhone viewport and touch input. To repeat the WebKit check after building,
+run `bunx playwright install webkit` and then
+`WAKE_LOCK_BROWSER=webkit node --test e2e/wake-lock.e2e.mjs`.
+
+The test simulates the Wake Lock API. To verify actual screen behavior, set
+Auto-Lock to 30 seconds on an iPhone with Low Power Mode off. Open the HTTPS
+site in Safari, enable Keep screen awake, and leave a 60-second round untouched
+past 30 seconds. Repeat after switching apps and returning. Check that disabling
+the option allows normal Auto-Lock. Restore the original phone settings afterward.
+
 ## Issues
 
 Choose one label from **Labels** in the GitHub issue sidebar.

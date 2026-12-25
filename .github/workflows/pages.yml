@@ -33,3 +33,20 @@ jobs:
           name: game-${{ github.event.pull_request.number || 'main' }}-${{ github.run_attempt }}
           path: dist
           if-no-files-found: error
+
+  wake-lock-webkit:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bunx playwright install webkit
+      - run: node --test e2e/wake-lock.e2e.mjs
+        env:
+          WAKE_LOCK_BROWSER: webkit
