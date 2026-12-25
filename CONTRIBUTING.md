@@ -41,6 +41,9 @@ the locale’s standard clue instruction. Register a new subject file and its
 topic label in the locale’s `index.ts`. Each round shuffles a copy of the
 selected prompt array.
 
+Keep the deck title short and easy to scan in the mobile picker. Remove
+repeated words where the meaning is clear, as in **Board & Playground Games**.
+
 For another language, create a locale folder with its own labels, instructions
 and deck content, then pass the locale tag and content to
 `createWordListCatalogue`. Reuse a deck ID when the deck has the same purpose.
