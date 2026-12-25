@@ -36,7 +36,8 @@ body {
 }
 /* The stickers fade together, so the lower layers never show through the top ones. */
 .art {
-  background: url('./stickers.svg?inline') center / 100% auto repeat;
+  /* Pre-render stickers.svg at 1920×1200 so resizing never reruns its dilation filter. */
+  background: url('./stickers.webp') center / 100% auto repeat;
   opacity: .49;
   mask-image: radial-gradient(ellipse, transparent 15%, #0005 39%, #000 72%);
 }
@@ -271,6 +272,8 @@ body.sideways-round #options { width: min(620px, calc(100dvh - 28px)) }
   }
   body:has(#setup:not([hidden])) .art {
     opacity: .58;
+  }
+  body:has(#setup:not([hidden])):has(#wipe:not(.preparing)) .art {
     animation-play-state: running;
   }
   #setup:not([hidden]) #mascot { animation: frog-bop 3.8s ease-in-out infinite }
@@ -457,6 +460,9 @@ dialog input[type=checkbox]:disabled { cursor: default }
 @media (prefers-reduced-motion: no-preference) {
   #wipe { display: block }
   #setup:not([hidden]) .logo { animation: logo-kick 4.7s ease-in-out infinite }
+  /* Hold the menu still while the checker strip crosses it in either direction. */
+  #wipe.preparing ~ #game #setup :is(.logo, #mascot, #mascot svg, .sparks g),
+  #wipe.preparing ~ #game #setup form::after,
   #wipe.preparing ~ #game #report:not([hidden]) :is(#report-frog, #report-score, #report-banter, .burst) {
     animation-play-state: paused;
   }

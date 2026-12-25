@@ -29,7 +29,7 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   let word = ''
   let cardWidth = 876
   let cardHeight = 277
-  let playing = false
+  let playing: boolean | undefined
 
   function spring(target: Phaser.GameObjects.Image | Phaser.GameObjects.Container | Phaser.GameObjects.Text, kick: number) {
     scene.tweens.killTweensOf(target)
@@ -144,6 +144,8 @@ export function createBoard(scene: Phaser.Scene, answer: (correct: boolean) => v
   }
 
   function layout(tall: boolean, visible: boolean, finished: boolean) {
+    // Keep active tweens and fitted text intact on viewport-only resizes.
+    if (playing === !finished && portrait === tall && showButtons === visible) return
     portrait = tall
     showButtons = visible
     playing = !finished
