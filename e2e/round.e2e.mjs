@@ -66,13 +66,14 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   await options.press('Enter')
   await page.locator('#options').getByRole('button', { name: 'Exit fullscreen' }).waitFor()
   await done.tap()
-  await page.evaluate(() => { void document.exitFullscreen() })
+  await page.evaluate(() => document.exitFullscreen())
   await tools.click()
   await enter.waitFor()
   await page.evaluate(() => {
     document.documentElement.requestFullscreen = async () => { throw new Error('Denied') }
   })
-  await enter.click()
+  // Avoid pointer stability checks while WebKit resizes after fullscreen exit.
+  await enter.press('Enter')
   await page.waitForSelector('#quick-fullscreen[title="Fullscreen request denied"]')
 
   const quickLandscape = drawer.getByRole('checkbox', { name: 'Landscape play' })
@@ -164,6 +165,8 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   await playAgain.tap()
   assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  // WebKit can apply the media change after emulateMedia resolves. Poll outside the paused frame loop.
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches, undefined, { polling: 50 })
   await page.clock.runFor(100)
   await hearCountdown(22)
   await label('Score  0     •     Best  2')
