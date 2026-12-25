@@ -165,6 +165,8 @@ test('plays a round with keyboard and touch, then replays with reduced motion', 
   await playAgain.tap()
   assert.deepEqual(await page.evaluate(() => window.reveals), ['play', 'report', 'play'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  // WebKit can apply the media change after emulateMedia resolves. Poll outside the paused frame loop.
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches, undefined, { polling: 50 })
   await page.clock.runFor(100)
   await hearCountdown(22)
   await label('Score  0     •     Best  2')
