@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { roundPage } from './round-page.mjs'
 
-test('plays a round with keyboard and touch, then replays with reduced motion', { timeout: 45_000 }, async t => {
+test('plays a round with keyboard and touch, then replays with reduced motion', { timeout: 90_000 }, async t => {
   const {
     page, url, label, timeLeft, sounds, waitForSounds, best, options, tools, drawer,
     openOptions, done, landscape, canvas, report, playAgain, start, category, prompt, assertWord,

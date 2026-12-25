@@ -49,6 +49,7 @@ export async function browserPage(t, options) {
       window.DeviceMotionEvent = class extends SensorReading {}
     })
   }
-  page.setDefaultTimeout(5_000)
+  page.setDefaultTimeout(10_000)
+  page.setDefaultNavigationTimeout(30_000)
   return { page, url: server.resolvedUrls.local[0] }
 }

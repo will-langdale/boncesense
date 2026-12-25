@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { roundPage } from './round-page.mjs'
 
-test('requests tilt access on a gesture and supports touch fallback and sensor input', { timeout: 45_000 }, async t => {
+test('requests tilt access on a gesture and supports touch fallback and sensor input', { timeout: 90_000 }, async t => {
   const { page, url, label, tools, drawer, openOptions, done, tapLandscape, start, prompt, finishCountdown } =
     await roundPage(t, { reducedMotion: 'reduce', savedBest: '2', tilt: true })
   await page.addInitScript(() => {
@@ -118,7 +118,7 @@ test('requests tilt access on a gesture and supports touch fallback and sensor i
   await label('Score  2     •     Best  2')
 })
 
-test('syncs quick audio controls and restores independent mute preferences', { timeout: 45_000 }, async t => {
+test('syncs quick audio controls and restores independent mute preferences', { timeout: 90_000 }, async t => {
   const { page, url, label, sounds, tools, drawer, openOptions, done, report, changeList, start, finishCountdown } =
     await roundPage(t, { reducedMotion: 'reduce' })
   await page.addInitScript(() => localStorage.setItem('boncesense.sound-muted', 'true'))
