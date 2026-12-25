@@ -1,5 +1,49 @@
-export const actItLists = [
-  {
+import type { DeckId } from '../decks.ts'
+import type { DeckContent } from '../types.ts'
+
+export const everydayLife = {
+  'jobs-and-everyday-life': {
+    name: 'Jobs & Everyday Life',
+    words: {
+      Easy: [
+        'Teacher', 'Doctor', 'Nurse', 'Dentist', 'Vet',
+        'Police Officer', 'Firefighter', 'Postie', 'Bin Collector', 'Bus Driver',
+        'Train Driver', 'Taxi Driver', 'Pilot', 'Chef', 'Baker',
+        'Butcher', 'Farmer', 'Gardener', 'Builder', 'Plumber',
+        'Electrician', 'Painter and Decorator', 'Window Cleaner', 'Cleaner', 'Hairdresser',
+        'Barber', 'Shop Assistant', 'Librarian', 'Receptionist', 'Delivery Driver',
+        'Mechanic', 'Carpenter', 'Photographer', 'Journalist', 'Actor',
+        'Singer', 'Dancer', 'Footballer', 'Lifeguard', 'School Crossing Patrol',
+        'Putting the Kettle On', 'Making the Bed', 'Brushing Your Teeth', 'Packing a School Bag', 'Feeding the Cat',
+        'Walking the Dog', 'Taking the Bins Out', 'Washing Up', 'Doing the Laundry', 'Hoovering',
+      ],
+      Medium: [
+        'Optician', 'Pharmacist', 'Paramedic', 'Midwife', 'Physiotherapist',
+        'Dietitian', 'Speech Therapist', 'Care Worker', 'Social Worker', 'Teaching Assistant',
+        'Childminder', 'Headteacher', 'Exam Invigilator', 'School Dinner Cook', 'Traffic Warden',
+        'Driving Instructor', 'Train Conductor', 'Air Traffic Controller', 'Cabin Crew', 'Ferry Captain',
+        'Lorry Driver', 'Cycle Courier', 'Roadworker', 'Scaffolder', 'Roofer',
+        'Bricklayer', 'Glazier', 'Locksmith', 'Chimney Sweep', 'Florist',
+        'Fishmonger', 'Greengrocer', 'Tailor', 'Shoemaker', 'Wedding Planner',
+        'Estate Agent', 'Solicitor', 'Accountant', 'Bank Teller', 'Court Clerk',
+        'Museum Guide', 'Cinema Usher', 'Ordering a Takeaway', 'Reading the Meter', 'Putting Up a Shelf',
+        'Booking a GP Appointment', 'Changing a Duvet Cover', 'Defrosting the Freezer', 'Unblocking the Sink', 'Returning a Library Book',
+      ],
+      Hard: [
+        'Audiologist', 'Podiatrist', 'Orthoptist', 'Radiographer', 'Sonographer',
+        'Dental Hygienist', 'Occupational Therapist', 'Orthotist', 'Anaesthetist', 'Biomedical Scientist',
+        'Medical Secretary', 'Coroner', 'Mortuary Technician', 'Barrister', 'Court Stenographer',
+        'Paralegal', 'Claims Adjuster', 'Actuary', 'Loss Prevention Officer', 'Buyers’ Agent',
+        'Chartered Surveyor', 'Building Control Officer', 'Quantity Surveyor', 'Landscape Architect', 'Conservation Officer',
+        'Arborist', 'Farrier', 'Saddler', 'Gamekeeper', 'Beekeeper',
+        'Orchard Manager', 'Auctioneer', 'Valuer', 'Antique Restorer', 'Picture Framer',
+        'Piano Tuner', 'Signwriter', 'Typesetter', 'Proofreader', 'Archivist',
+        'Museum Conservator', 'Upholsterer', 'Wheelwright', 'Stonemason', 'Thatcher',
+        'Rigger', 'Stage Manager', 'Foley Artist', 'Location Scout', 'Colourist',
+      ],
+    },
+  },
+  'silly-actions': {
     name: 'Silly Actions',
     words: {
       Easy: [
@@ -40,7 +84,7 @@ export const actItLists = [
       ],
     },
   },
-  {
+  'cheeky-mimes': {
     name: 'Cheeky Mimes',
     words: {
       Easy: [
@@ -81,30 +125,4 @@ export const actItLists = [
       ],
     },
   },
-  {
-    name: 'Emojis',
-    words: {
-      Easy: [
-        '😂', '😭', '😴', '😡', '😱', '😉', '😘', '🤣', '😊', '😋',
-        '😎', '😇', '😍', '😛', '😮', '🥶', '🥵', '🤢', '🤮', '🤧',
-        '🤫', '🤔', '😤', '😳', '👍', '👎', '👋', '👏', '🙏', '💪',
-        '🐶', '🐱', '🐸', '🐵', '🐔', '🐘', '🦁', '🐧', '🐍', '🐭',
-        '🐷', '🐰', '🐴', '🦈', '🦆', '👻', '🤖', '🤡', '🧟', '🐝',
-      ],
-      Medium: [
-        '🤓', '🥳', '😬', '🙄', '😒', '😏', '🤤', '🤯', '🥱', '🤐',
-        '🤒', '🤕', '😵', '🤑', '🙈', '🙉', '🙊', '🤷', '🤦', '💃',
-        '🕺', '🏃', '🏊', '🚴', '🤸', '🧘', '🤹', '🏄', '🏇', '🏂',
-        '🏌️', '🤺', '🏋️', '🧗', '🎤', '🎸', '🎻', '🥁', '🎺', '📸',
-        '🎣', '🥊', '🏹', '🚣', '🪥', '🪒', '🧹', '🪁', '🪄', '🤝',
-      ],
-      Hard: [
-        '🥸', '🫡', '🫢', '🫣', '🫠', '🥴', '🥹', '🤥', '😶‍🌫️', '🤨',
-        '🫤', '😮‍💨', '🙃', '😵‍💫', '🤭', '🧏', '🧑‍🦯', '🧑‍🚀', '🧑‍🚒', '🧑‍⚖️',
-        '🧑‍🔧', '🧑‍🍳', '🧑‍🔬', '🧑‍🎨', '🧑‍⚕️', '🧑‍🌾', '🧑‍✈️', '🧑‍🏫', '🧑‍💻', '🕵️',
-        '🥷', '👷', '💂', '🤵', '🧛', '🧜', '🧞', '🧚', '🦥', '🦩',
-        '🦀', '🦘', '🦭', '🦔', '🦨', '🐙', '🦚', '🦞', '🐌', '🦍',
-      ],
-    },
-  },
-]
+} satisfies Partial<Record<DeckId, DeckContent>>

@@ -1,5 +1,8 @@
-export const geographyCategories = [
-  {
+import type { DeckId } from '../decks.ts'
+import type { DeckContent } from '../types.ts'
+
+export const geography = {
+  'famous-cities': {
     name: 'Famous Cities',
     words: {
       Easy: [
@@ -25,7 +28,7 @@ export const geographyCategories = [
       ],
     },
   },
-  {
+  'geography': {
     name: 'Geography',
     words: {
       Easy: [
@@ -51,7 +54,7 @@ export const geographyCategories = [
       ],
     },
   },
-  {
+  'countries': {
     name: 'Countries',
     words: {
       Easy: [
@@ -77,7 +80,7 @@ export const geographyCategories = [
       ],
     },
   },
-  {
+  'british-geography': {
     name: 'British Geography',
     words: {
       Easy: [
@@ -118,4 +121,4 @@ export const geographyCategories = [
       ],
     },
   },
-]
+} satisfies Partial<Record<DeckId, DeckContent>>

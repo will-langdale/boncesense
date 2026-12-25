@@ -10,7 +10,7 @@ import { GuessingRound } from './round'
 import { countdownCues, setupRoundAudio } from './round-audio'
 import { recordBest, resetBest } from './score'
 import { orientationFacingUp, setupTiltOptions, TiltGesture } from './tilt'
-import { categories, clueInstructions, difficulties, type Difficulty } from './word-lists'
+import { wordListCatalogue, difficulties, type Difficulty } from './word-lists'
 
 document.querySelector('#mascot')!.innerHTML = bonce('smile') + bonce('streak')
 
@@ -81,21 +81,22 @@ const resetStatus = document.querySelector<HTMLElement>('#reset-score-status')!
 const exitRound = document.querySelector<HTMLButtonElement>('#exit-round')!
 const confirmExit = document.querySelector<HTMLDialogElement>('#confirm-exit')!
 
+const { categories, filters, locale, difficultyLabels } = wordListCatalogue
 let selected = categories[0]
-difficulty.replaceChildren(...difficulties.map((level) => new Option(level)))
+difficulty.replaceChildren(...difficulties.map(level => new Option(difficultyLabels[level], level)))
 
 const star = 'M16 2 21 11 31 12 24 19 26 30 16 25 6 30 8 19 1 12 11 11Z'
 const note = 'M12 20V6L29 2V21A5 5 0 1 1 25 16V10L16 12V25A5 5 0 1 1 12 20Z'
 const icons: Record<string, string> = {
-  Animals: 'M7 22Q16 6 25 22C32 34 18 27 16 27S0 34 7 22Z M2 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0 M9 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0 M18 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0 M25 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0',
-  Movies: 'M3 12H29V29H3Z M3 12 2 6 28 1 29 7Z M8 5 12 10 M17 3 21 8 M3 18H29',
-  Food: 'M3 15Q3 3 16 3T29 15Z M3 18H29V22H3Z M3 25H29Q29 30 24 30H8Q3 30 3 25Z',
-  'British History': 'M5 24 2 6 11 14 16 3 21 14 30 6 27 24ZM5 28H27',
-  'Rock Music': note, 'Pop Music': note, 'Dance Music': note, 'Sing It!': note,
+  animals: 'M7 22Q16 6 25 22C32 34 18 27 16 27S0 34 7 22Z M2 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0 M9 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0 M18 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0 M25 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0',
+  movies: 'M3 12H29V29H3Z M3 12 2 6 28 1 29 7Z M8 5 12 10 M17 3 21 8 M3 18H29',
+  food: 'M3 15Q3 3 16 3T29 15Z M3 18H29V22H3Z M3 25H29Q29 30 24 30H8Q3 30 3 25Z',
+  'british-history': 'M5 24 2 6 11 14 16 3 21 14 30 6 27 24ZM5 28H27',
+  'rock-music': note, 'pop-music': note, 'dance-music': note,
 }
 const categoryIcon = form.querySelector<SVGSVGElement>('.category-icon')!
 function setIcon(svg: SVGSVGElement, list: typeof selected) {
-  svg.querySelector('path')!.setAttribute('d', icons[list.name] ?? icons[list.topic] ?? star)
+  svg.querySelector('path')!.setAttribute('d', icons[list.id] ?? (list.mode === 'sing' ? note : star))
 }
 
 function showCategory() {
@@ -111,31 +112,31 @@ const topic = lists.querySelector('select')!
 const results = lists.querySelector<HTMLElement>('#list-results')!
 const summary = lists.querySelector('[role=status]')!
 const clearFilters = lists.querySelector<HTMLButtonElement>('#clear-lists')!
-const alphabetical = [...categories].sort((a, b) => a.name.localeCompare(b.name))
-for (const label of [...new Set(categories.map(list => list.topic))].sort()) {
-  topic.add(new Option(label))
+const alphabetical = [...categories].sort((a, b) => a.name.localeCompare(b.name, locale))
+for (const { id, label } of filters) {
+  topic.add(new Option(label, id))
 }
 
 function filterLists() {
-  const query = search.value.trim().toLowerCase()
+  const query = search.value.trim().toLocaleLowerCase(locale)
   const matches = alphabetical.filter(list =>
-    (!topic.value || list.topic === topic.value) && list.name.toLowerCase().includes(query))
+    (!topic.value || list.filter.id === topic.value) && list.name.toLocaleLowerCase(locale).includes(query))
   clearFilters.hidden = !search.value && !topic.value
   summary.textContent = matches.length === 0 ? 'No matching lists'
     : matches.length === 1 ? '1 list' : `${matches.length} lists`
-  results.replaceChildren(...matches.map((list, index) => {
+  results.replaceChildren(...matches.map(list => {
     const button = document.createElement('button')
     const icon = categoryIcon.cloneNode(true) as SVGSVGElement
     setIcon(icon, list)
     const title = document.createElement('span')
-    title.id = `word-list-name-${index}`
+    title.id = `word-list-name-${list.id}`
     title.textContent = list.name
     button.setAttribute('aria-labelledby', title.id)
     button.append(icon, title)
     const detail = document.createElement('small')
-    const instruction = clueInstructions[list.name] ?? clueInstructions[list.topic]
-    detail.id = `word-list-detail-${index}`
-    detail.textContent = instruction ? `${list.topic} ${instruction}` : list.topic
+    const { instruction, filter } = list
+    detail.id = `word-list-detail-${list.id}`
+    detail.textContent = instruction ? `${filter.label} ${instruction}` : filter.label
     button.setAttribute('aria-describedby', detail.id)
     button.append(detail)
     if (list === selected) button.setAttribute('aria-current', 'true')

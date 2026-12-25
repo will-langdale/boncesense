@@ -3,7 +3,9 @@ import { once } from 'node:events'
 import { test } from 'node:test'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { categories, difficulties } from '../src/word-lists.ts'
+import { wordListCatalogue, difficulties } from '../src/word-lists.ts'
+
+const { categories } = wordListCatalogue
 
 test('plays all categories and difficulties, including touch, keyboard, and optional tilt', { timeout: categories.length * 20_000 }, async (t) => {
   const server = await preview({
@@ -861,7 +863,7 @@ test('browse word lists by touch and keyboard on a phone', async t => {
       Emojis: 'Act out each prompt silently.',
     }],
   ]) {
-    await topic.selectOption(group)
+    await topic.selectOption({ label: group })
     assert.equal(await choices.count(), Object.keys(decks).length)
     for (const [deck, instruction] of Object.entries(decks)) {
       const choice = lists.getByRole('button', { name: deck, exact: true })
@@ -870,13 +872,13 @@ test('browse word lists by touch and keyboard on a phone', async t => {
       assert.equal(await choice.locator('small').textContent(), `${group} ${instruction}`)
     }
   }
-  await topic.selectOption('Geography')
+  await topic.selectOption({ label: 'Geography' })
   assert.ok(await lists.getByRole('button', { name: 'British Geography', exact: true }).isVisible())
-  await topic.selectOption('Science & ideas')
+  await topic.selectOption({ label: 'Science & ideas' })
   assert.equal(await choices.count(), 2)
   assert.ok(await lists.getByRole('button', { name: 'Maths', exact: true }).isVisible())
   assert.ok(await lists.getByRole('button', { name: 'Famous Thinkers', exact: true }).isVisible())
-  await topic.selectOption('Art')
+  await topic.selectOption({ label: 'Art' })
   assert.equal(await choices.count(), 2)
   assert.ok(await lists.getByRole('button', { name: 'Famous Artists', exact: true }).isVisible())
   assert.ok(await lists.getByRole('button', { name: 'Famous Works of Art', exact: true }).isVisible())
@@ -888,10 +890,10 @@ test('browse word lists by touch and keyboard on a phone', async t => {
     ['Games', 'Board Games & Playground Games'],
     ['Sport', 'Sports & Games'],
   ]) {
-    await topic.selectOption(group)
+    await topic.selectOption({ label: group })
     assert.ok(await lists.getByRole('button', { name: deck, exact: true }).isVisible())
   }
-  await topic.selectOption('Music')
+  await topic.selectOption({ label: 'Music' })
   assert.ok(await lists.getByRole('button', { name: '2010s British Indie Bands', exact: true }).isVisible())
   assert.equal(await lists.getByRole('button', { name: 'Indie Hits', exact: true }).count(), 0)
   await lists.getByRole('searchbox').fill(' ROCK ')
