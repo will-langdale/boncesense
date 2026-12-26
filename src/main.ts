@@ -363,6 +363,7 @@ class Round extends Phaser.Scene {
       round = undefined
       audio.menu(true)
       transition('setup', () => {
+        finished = false
         report.hidden = true
         setup.hidden = false
         updateLandscape()
