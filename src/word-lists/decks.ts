@@ -34,6 +34,7 @@ export const decks = {
   'video-games': { topic: 'entertainment', mode: 'describe' },
   'silly-actions': { topic: 'everyday-life', mode: 'act' },
   'cheeky-mimes': { topic: 'everyday-life', mode: 'act' },
+  '2010s-internet-culture': { topic: 'technology', mode: 'describe' },
   'emojis': { topic: 'technology', mode: 'act' },
   '90s-pop': { topic: 'music', mode: 'sing' },
   'guitar-riffs': { topic: 'music', mode: 'sing' },
